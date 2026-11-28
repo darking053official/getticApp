@@ -387,8 +387,10 @@ class SupabaseService {
             final t = DateTime.tryParse(e.toString());
             return t == null || t.isAfter(DateTime.now().toUtc());
           }).toList();
+          // Açılış hızı: yalnızca son 150 mesaj çözülür (uzun sohbetlerde ilk açılışı hızlandırır)
+          final recent = rows.length > 150 ? rows.sublist(rows.length - 150) : rows;
           // Şifre çözmeleri paralel çalıştır (sıra korunur)
-          return Future.wait(rows.map((j) =>
+          return Future.wait(recent.map((j) =>
               E2eeChat.instance.toMessage(Map<String, dynamic>.from(j))));
         });
   }
