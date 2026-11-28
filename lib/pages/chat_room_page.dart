@@ -1,8 +1,3 @@
-// ============================================================
-// lib/pages/chat_room_page.dart
-// (.txt olarak verildi. Projeye eklerken adını chat_room_page.dart yapın.)
-// ============================================================
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -1385,6 +1380,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   Widget _buildMentionList() {
+    if (!widget.isGroup || _mentionQuery == null) return const SizedBox.shrink();
     final me = _service.currentUser?.id;
     final q = (_mentionQuery ?? '').toLowerCase();
     final items = _memberNames.entries
@@ -2355,8 +2351,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               ),
             ),
 
-          if (widget.isGroup && _mentionQuery != null) _buildMentionList(),
-          if (_replyTo != null) _buildReplyPreview(),
+          _buildMentionList(),
+          _buildReplyPreview(),
 
           _isRecording ? _buildRecordingBar() : _buildInputBar(),
           if (_showEmoji && !_isRecording) _buildEmojiPanel(),
@@ -3034,6 +3030,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   // YANIT ÖNİZLEME / GİRİŞ / KAYIT ÇUBUKLARI
   // ==========================================
   Widget _buildReplyPreview() {
+    if (_replyTo == null) return const SizedBox.shrink();
     final r = _replyTo!;
     final mine = r.senderId == _service.currentUser?.id;
 
