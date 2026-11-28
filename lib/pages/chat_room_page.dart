@@ -1,3 +1,8 @@
+// ============================================================
+// lib/pages/chat_room_page.dart
+// (.txt olarak verildi. Projeye eklerken adını chat_room_page.dart yapın.)
+// ============================================================
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -1231,7 +1236,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
 
         if (_firstLoad) {
           _firstLoad = false;
-          _scrollToBottom(animated: false);
+          _scrollToBottomSettled();
         } else if (hasNewLast && (wasNearBottom || lastIsMine)) {
           _scrollToBottom();
         }
@@ -1471,6 +1476,16 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         });
       }
     });
+  }
+
+  /// İlk açılışta sayfa geçişi (ör. bildirimden açılış) bitene kadar sona kaydır
+  void _scrollToBottomSettled() {
+    for (final ms in [0, 120, 300, 600]) {
+      Future.delayed(Duration(milliseconds: ms), () {
+        if (!mounted || !_scroll.hasClients) return;
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      });
+    }
   }
 
   void _scrollToBottom({bool animated = true}) {
