@@ -63,7 +63,10 @@ jobs:
 
           $atl = Get-ChildItem -Path "$vsPath\VC\Tools\MSVC" -Recurse -Filter atlstr.h -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $atl) { throw "ATL kurulumundan sonra atlstr.h hala bulunamıyor" }
-          Write-Host "ATL hazır: $($atl.DirectoryName)"
+          Write-Host "atlstr.h bulundu: $($atl.DirectoryName)"
+
+          # cl.exe, CL ortam değişkenindeki /I seçeneklerini MSBuild'den bağımsız okur
+          "CL=/I`"$($atl.DirectoryName)`"" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Get dependencies
         shell: pwsh
