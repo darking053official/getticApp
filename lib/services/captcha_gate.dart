@@ -56,8 +56,10 @@ const String _mobileHtml = '''
 class CaptchaGate {
   CaptchaGate._();
 
-  static bool get _isMobile => Platform.isAndroid || Platform.isIOS;
+  static bool get _isMobile => Platform.isAndroid || Platform.isIOS; 
 
+  static bool get supported => _isMobile || Platform.isWindows || Platform.isLinux;
+    
   /// Doğrulamayı başlatır. Başarılıysa token, iptal/zaman aşımında null döner.
   static Future<String?> solve(BuildContext context) async {
     if (_isMobile) {
