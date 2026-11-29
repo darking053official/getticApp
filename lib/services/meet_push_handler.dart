@@ -16,6 +16,7 @@ import '../pages/chat_room_page.dart';
 import 'chat_lock_service.dart';
 import 'meet_log.dart';
 import 'supabase_service.dart';
+import 'chat_cache.dart';
 import 'meet_service.dart';
 
 void registerMeetPushHandlers() {
@@ -51,41 +52,66 @@ Future<void> _openChatFromPush(String convId) async {
     final sb = Supabase.instance.client;
     final me = sb.auth.currentUser?.id;
     if (me == null) return;
-    final conv = await sb
-        .from('conversations')
-        .select('type, name, created_by')
-        .eq('id', convId)
-        .maybeSingle();
-    if (conv == null) return;
-    final isGroup = conv['type'] == 'group';
-
-    Profile? other;
-    if (!isGroup) {
-      final row = await sb
-          .from('conversation_members')
-          .select('user_id, profiles(*)')
-          .eq('conversation_id', convId)
-          .neq('user_id', me)
-          .limit(1)
-          .maybeSingle();
-      final p = row?['profiles'];
-      if (p == null) return;
-      other = Profile.fromJson(Map<String, dynamic>.from(p as Map));
-    }
-
     final nav = appNavigatorKey.currentState;
     if (nav == null) return;
-    // Kilitli sohbetse bildirimden de PIN iste
+
+    // 1) Önbellekteki sohbet listesinden anında aç (ağ beklenmez)
+    Map<String, dynamic>? cached;
+    final list = await LocalCache.loadChatList(me);
+    for (final c in list) {
+      if (c['conversation_id'].toString() == convId) {
+        cached = c;
+        break;
+      }
+    }
+
+    bool isGroup;
+    String? groupName;
+    String? createdBy;
+    Profile other;
+    if (cached != null) {
+      isGroup = cached['is_group'] == true;
+      groupName = cached['group_name'] as String?;
+      createdBy = cached['created_by'] as String?;
+      final ou = cached['other_user'];
+      other = ou is Map
+          ? Profile.fromJson(Map<String, dynamic>.from(ou))
+          : Profile(id: '', username: groupName ?? 'Grup');
+    } else {
+      // 2) Önbellekte yoksa sunucudan al
+      final conv = await sb
+          .from('conversations')
+          .select('type, name, created_by')
+          .eq('id', convId)
+          .maybeSingle();
+      if (conv == null) return;
+      isGroup = conv['type'] == 'group';
+      groupName = conv['name'] as String?;
+      createdBy = conv['created_by'] as String?;
+      other = Profile(id: '', username: groupName ?? 'Grup');
+      if (!isGroup) {
+        final row = await sb
+            .from('conversation_members')
+            .select('user_id, profiles(*)')
+            .eq('conversation_id', convId)
+            .neq('user_id', me)
+            .limit(1)
+            .maybeSingle();
+        final p = row?['profiles'];
+        if (p == null) return;
+        other = Profile.fromJson(Map<String, dynamic>.from(p as Map));
+      }
+    }
+
     final unlocked = await ChatLock.instance.ensureUnlocked(nav.context, convId);
     if (!unlocked) return;
     nav.push(MaterialPageRoute(
       builder: (_) => ChatRoomPage(
         conversationId: convId,
-        otherUser: other ??
-            Profile(id: '', username: (conv['name'] ?? 'Grup').toString()),
+        otherUser: other,
         isGroup: isGroup,
-        groupName: conv['name'] as String?,
-        groupCreatedBy: conv['created_by'] as String?,
+        groupName: groupName,
+        groupCreatedBy: createdBy,
       ),
     ));
   } catch (e) {
