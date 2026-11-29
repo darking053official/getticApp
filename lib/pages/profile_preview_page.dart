@@ -1,29 +1,56 @@
+// ============================================================
 // lib/pages/profile_preview_page.dart
 // (.txt olarak verildi. Projeye eklerken adını profile_preview_page.dart yapın.)
-// Başka bir kullanıcının profil önizlemesi. Durum: kullanıcının seçtiği mod (Aktif, Boşta, Rahatsız etmeyin).
+// Başka bir kullanıcının profili: arkadaş ekle, mesaj gönder, engelle, şikayet et.
+// Engelleme sunucuda zorunludur: engelli kişiye mesaj ve arama daveti gönderilemez.
+// ============================================================
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 import '../models/profile.dart';
+import '../services/safety_service.dart';
+import '../widgets/friend_card.dart';
 
-class ProfilePreviewPage extends StatelessWidget {
+class ProfilePreviewPage extends StatefulWidget {
   final Profile profile;
   final VoidCallback? onMessageTap;
-  final VoidCallback? onBlockTap;
-  final VoidCallback? onReportTap;
 
-  const ProfilePreviewPage({
-    super.key,
-    required this.profile,
-    this.onMessageTap,
-    this.onBlockTap,
-    this.onReportTap,
-  });
+  const ProfilePreviewPage({super.key, required this.profile, this.onMessageTap});
+
+  @override
+  State<ProfilePreviewPage> createState() => _ProfilePreviewPageState();
+}
+
+class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
+  bool _blocked = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBlocked();
+  }
+
+  Future<void> _loadBlocked() async {
+    try {
+      final b = await SafetyService.instance.iBlocked(widget.profile.id);
+      if (mounted) setState(() => _blocked = b);
+    } catch (_) {}
+  }
+
+  void _snack(String msg, {bool error = false}) {
+    if (!mounted) return;
+    final c = context.appColors;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(msg),
+      backgroundColor: error ? c.danger : c.primary,
+    ));
+  }
 
   Color _modeColor() {
-    switch (profile.mode) {
+    switch (widget.profile.mode) {
       case 'idle':
         return Colors.amber;
       case 'dnd':
@@ -33,10 +60,149 @@ class ProfilePreviewPage extends StatelessWidget {
     }
   }
 
+  Future<void> _toggleBlock() async {
+    final c = context.appColors;
+    final name = widget.profile.username;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: c.surface,
+        title: Text(_blocked ? 'Engeli kaldır' : '$name engellensin mi?',
+            style: TextStyle(color: c.textPrimary)),
+        content: Text(
+          _blocked
+              ? 'Bu kişiyle yeniden mesajlaşabilir ve arama yapabilirsiniz.'
+              : 'Engellenen kişi size mesaj gönderemez ve sizi arayamaz. Arkadaşlık varsa kaldırılır.',
+          style: TextStyle(color: c.textSecondary, height: 1.4),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(_blocked ? 'Kaldır' : 'Engelle',
+                style: TextStyle(color: _blocked ? c.primary : c.danger)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      if (_blocked) {
+        await SafetyService.instance.unblock(widget.profile.id);
+        _snack('Engel kaldırıldı');
+      } else {
+        await SafetyService.instance.block(widget.profile.id);
+        _snack('Kullanıcı engellendi');
+      }
+      if (mounted) setState(() => _blocked = !_blocked);
+    } catch (e) {
+      _snack('Hata: $e', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _report() async {
+    final c = context.appColors;
+    String? selected;
+    final details = TextEditingController();
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: c.surface,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Şikayet nedeni', style: TextStyle(color: c.textPrimary, fontSize: 18, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                ...kReportReasons.map((r) => RadioListTile<String>(
+                      contentPadding: EdgeInsets.zero,
+                      value: r.code,
+                      groupValue: selected,
+                      activeColor: c.primary,
+                      title: Text(r.label, style: TextStyle(color: c.textPrimary)),
+                      onChanged: (v) => setS(() => selected = v),
+                    )),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: details,
+                  maxLength: 500,
+                  maxLines: 3,
+                  style: TextStyle(color: c.textPrimary),
+                  decoration: const InputDecoration(
+                    labelText: 'Ek açıklama (isteğe bağlı)',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: selected == null
+                        ? null
+                        : () async {
+                            try {
+                              await SafetyService.instance.report(
+                                widget.profile.id,
+                                selected!,
+                                details: details.text.trim(),
+                              );
+                              if (ctx.mounted) Navigator.pop(ctx, true);
+                            } catch (e) {
+                              if (ctx.mounted) Navigator.pop(ctx, false);
+                              _snack('Şikayet gönderilemedi: $e', error: true);
+                            }
+                          },
+                    child: const Text('Şikayet et'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    details.dispose();
+    if (sent == true) _snack('Şikayetiniz alındı. İnceleyeceğiz.');
+  }
+
+  void _showFullImage(String url) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: EdgeInsets.zero,
+        child: Stack(
+          children: [
+            InteractiveViewer(
+              child: Center(
+                child: CachedNetworkImage(imageUrl: url, fit: BoxFit.contain),
+              ),
+            ),
+            Positioned(
+              top: 40,
+              right: 20,
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white, size: 30),
+                onPressed: () => Navigator.pop(ctx),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.appColors;
-    final hasAvatar = profile.avatarUrl != null && profile.avatarUrl!.isNotEmpty;
+    final p = widget.profile;
+    final hasAvatar = p.avatarUrl != null && p.avatarUrl!.isNotEmpty;
 
     return Scaffold(
       backgroundColor: c.background,
@@ -49,7 +215,6 @@ class ProfilePreviewPage extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // Kapak ve avatar
             Container(
               height: 250,
               width: double.infinity,
@@ -62,66 +227,36 @@ class ProfilePreviewPage extends StatelessWidget {
               ),
               child: Center(
                 child: GestureDetector(
-                  onTap: hasAvatar ? () => _showFullImage(context, profile.avatarUrl!) : null,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: c.primary, width: 3),
-                      boxShadow: [
-                        BoxShadow(
-                          color: c.primary.withOpacity(0.3),
-                          blurRadius: 20,
-                          spreadRadius: 4,
-                        ),
-                      ],
-                    ),
-                    child: CircleAvatar(
-                      radius: 65,
-                      backgroundColor: c.surface,
-                      backgroundImage: hasAvatar
-                          ? CachedNetworkImageProvider(profile.avatarUrl!)
-                          : null,
-                      child: hasAvatar
-                          ? null
-                          : Text(
-                              profile.initial,
-                              style: const TextStyle(
-                                fontSize: 45,
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                    ),
+                  onTap: hasAvatar ? () => _showFullImage(p.avatarUrl!) : null,
+                  child: CircleAvatar(
+                    radius: 65,
+                    backgroundColor: c.surface,
+                    backgroundImage: hasAvatar ? CachedNetworkImageProvider(p.avatarUrl!) : null,
+                    child: hasAvatar
+                        ? null
+                        : Text(p.initial,
+                            style: const TextStyle(fontSize: 45, color: Colors.white, fontWeight: FontWeight.bold)),
                   ),
                 ),
               ),
             ),
-
-            // Bilgi
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(
                 children: [
-                  Text(
-                    profile.username,
-                    style: TextStyle(
-                      color: c.textPrimary,
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  if (profile.fullName != null && profile.fullName!.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      profile.fullName!,
-                      style: TextStyle(color: c.textSecondary, fontSize: 16),
-                      textAlign: TextAlign.center,
-                    ),
+                  Text(p.username,
+                      style: TextStyle(color: c.textPrimary, fontSize: 26, fontWeight: FontWeight.bold),
+                      textAlign: TextAlign.center),
+                  if (p.shortId != null) ...[
+                    const SizedBox(height: 4),
+                    Text('<@${p.shortId}>', style: TextStyle(color: c.textSecondary, fontSize: 13)),
                   ],
-                  const SizedBox(height: 16),
-
-                  // Durum modu
+                  if (p.fullName != null && p.fullName!.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(p.fullName!,
+                        style: TextStyle(color: c.textSecondary, fontSize: 16), textAlign: TextAlign.center),
+                  ],
+                  const SizedBox(height: 14),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     decoration: BoxDecoration(
@@ -135,47 +270,39 @@ class ProfilePreviewPage extends StatelessWidget {
                         Container(
                           width: 8,
                           height: 8,
-                          decoration: BoxDecoration(
-                            color: _modeColor(),
-                            shape: BoxShape.circle,
-                          ),
+                          decoration: BoxDecoration(color: _modeColor(), shape: BoxShape.circle),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          profile.modeLabel,
-                          style: TextStyle(
-                            color: c.textPrimary,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
+                        Text(p.modeLabel, style: TextStyle(color: c.textPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
                       ],
                     ),
                   ),
-
-                  const SizedBox(height: 40),
-
-                  // Aksiyon
+                  if (_blocked) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: c.danger.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text('Bu kişiyi engellediniz. Mesaj gönderemez ve arama yapamazsınız.',
+                          style: TextStyle(color: c.danger, fontSize: 13)),
+                    ),
+                  ],
+                  const SizedBox(height: 22),
                   SizedBox(
                     width: double.infinity,
+                    height: 52,
                     child: ElevatedButton.icon(
-                      onPressed: onMessageTap ?? () => Navigator.pop(context),
+                      onPressed: _blocked ? null : (widget.onMessageTap ?? () => Navigator.pop(context)),
                       icon: const Icon(Icons.chat_bubble_outline),
-                      label: const Text('Mesaj Gönder'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: c.primary,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 52),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
+                      label: const Text('Mesaj gönder'),
                     ),
                   ),
-
-                  const SizedBox(height: 20),
-
-                  // Güvenlik
+                  const SizedBox(height: 16),
+                  FriendCard(userId: p.id, shortId: p.shortId, isMe: false),
+                  const SizedBox(height: 16),
                   Container(
                     decoration: BoxDecoration(
                       color: c.surface,
@@ -185,61 +312,29 @@ class ProfilePreviewPage extends StatelessWidget {
                     child: Column(
                       children: [
                         ListTile(
-                          leading: const Icon(Icons.block, color: Colors.orange),
-                          title: Text('Kullanıcıyı Engelle',
+                          enabled: !_busy,
+                          leading: Icon(Icons.block, color: _blocked ? c.primary : Colors.orange),
+                          title: Text(_blocked ? 'Engeli kaldır' : 'Kullanıcıyı engelle',
                               style: TextStyle(color: c.textPrimary)),
-                          subtitle: Text('Bu kullanıcıdan gelen mesajları alma',
-                              style: TextStyle(color: c.textSecondary, fontSize: 12)),
-                          onTap: onBlockTap ?? () {},
+                          subtitle: Text(
+                            _blocked ? 'Mesajlaşma ve arama yeniden açılır' : 'Mesaj gönderemez, sizi arayamaz',
+                            style: TextStyle(color: c.textSecondary, fontSize: 12),
+                          ),
+                          onTap: _toggleBlock,
                         ),
                         Divider(color: c.border, height: 1, indent: 56),
                         ListTile(
-                          leading: const Icon(Icons.report_gmailerrorred,
-                              color: Colors.redAccent),
-                          title: Text('Kullanıcıyı Bildir',
-                              style: TextStyle(color: c.textPrimary)),
-                          subtitle: Text('Uygunsuz davranışı bildir',
+                          leading: Icon(Icons.report_gmailerrorred, color: c.danger),
+                          title: Text('Kullanıcıyı şikayet et', style: TextStyle(color: c.textPrimary)),
+                          subtitle: Text('Neden seçin, inceleyeceğiz',
                               style: TextStyle(color: c.textSecondary, fontSize: 12)),
-                          onTap: onReportTap ?? () {},
+                          onTap: _report,
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 40),
                 ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showFullImage(BuildContext context, String url) {
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.black,
-        insetPadding: EdgeInsets.zero,
-        child: Stack(
-          children: [
-            InteractiveViewer(
-              child: Center(
-                child: CachedNetworkImage(
-                  imageUrl: url,
-                  fit: BoxFit.contain,
-                  placeholder: (_, __) => Center(
-                    child: CircularProgressIndicator(color: context.appColors.primary),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 40,
-              right: 20,
-              child: IconButton(
-                icon: const Icon(Icons.close, color: Colors.white, size: 30),
-                onPressed: () => Navigator.pop(ctx),
               ),
             ),
           ],
