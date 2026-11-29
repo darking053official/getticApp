@@ -3,11 +3,18 @@
 // (.txt olarak verildi. Projeye eklerken adını notification_service.dart yapın.)
 //
 // Ayarlara bağlı bildirimler:
-//  - Arama zil sesi / titreşimi (AppSettings.notifCallSound / notifCallVibrate)
 //  - Mesaj sesi / titreşimi / önizleme (notifMessageSound / notifMessageVibrate / notifMessagePreview)
-// Android kanal sesi sonradan değiştirilemez; bu yüzden ayar kombinasyonu başına
-// ayrı bir kanal kullanılır (ör. gettic_call_s1v0).
-// Zil sesi: android/app/src/main/res/raw/ringtone.ogg (CI bunu assets'ten kopyalar)
+//  - Arama zil sesi / titreşimi (notifCallSound / notifCallVibrate)
+//
+// Android kanal ses ve titreşimi sonradan değiştirilemez. Bu yüzden her ayar
+// kombinasyonu için ayrı kanal oluşturulur ve açılışta hepsi hazırlanır:
+//   gettic_messages_s{0|1}v{0|1}   gettic_calls_s{0|1}v{0|1}
+// Sunucu (message-push, meet-push) aynı kimlikleri android_channel_id olarak gönderir.
+//
+// Simgeler (android/app/src/main/res/drawable):
+//   ic_stat_gettic        mesaj ve genel bildirimler
+//   ic_stat_gettic_meet   arama bildirimleri
+// Zil sesi: res/raw/ringtone.ogg, bildirim sesi: res/raw/notification.ogg
 // ============================================================
 
 import 'package:flutter/material.dart';
@@ -25,8 +32,19 @@ class NotificationService {
 
   static const String actionAccept = 'accept';
   static const String actionDecline = 'decline';
+  // Mesaj bildirimi düğmeleri (payload = conversationId)
+  static const String actionRead = 'read';
+  static const String actionReply = 'reply';
 
+  static const String _iconMessage = 'ic_stat_gettic';
+  static const String _iconCall = 'ic_stat_gettic_meet';
   static const Color _brand = Color(0xFF7c3aed);
+
+  // Kanal kimlikleri (sunucuyla aynı kalıp)
+  static String messageChannelId({required bool sound, required bool vibrate}) =>
+      'gettic_messages_s${sound ? 1 : 0}v${vibrate ? 1 : 0}';
+  static String callChannelId({required bool sound, required bool vibrate}) =>
+      'gettic_calls_s${sound ? 1 : 0}v${vibrate ? 1 : 0}';
 
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   void Function(NotificationResponse)? _onResponse;
@@ -38,7 +56,7 @@ class NotificationService {
 
     tz.initializeTimeZones();
 
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const android = AndroidInitializationSettings(_iconMessage);
     const ios = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
@@ -55,6 +73,7 @@ class NotificationService {
 
     _ready = true;
     await _requestPermissions();
+    await _createAllChannels();
   }
 
   Future<void> _requestPermissions() async {
@@ -65,6 +84,31 @@ class NotificationService {
     final ios = _plugin.resolvePlatformSpecificImplementation<
         IOSFlutterLocalNotificationsPlugin>();
     await ios?.requestPermissions(alert: true, badge: true, sound: true);
+  }
+
+  /// Bütün ayar kombinasyonlarının kanallarını önceden oluşturur.
+  /// Böylece sunucudan gelen push, ayara uygun kanalla gösterilir.
+  Future<void> _createAllChannels() async {
+    for (final sound in [true, false]) {
+      for (final vibrate in [true, false]) {
+        await _channel(
+          base: 'gettic_messages',
+          name: 'Mesaj bildirimleri',
+          importance: Importance.high,
+          sound: sound,
+          vibrate: vibrate,
+          description: 'Yeni mesaj bildirimleri',
+        );
+        await _channel(
+          base: 'gettic_calls',
+          name: 'Gelen aramalar',
+          importance: Importance.max,
+          sound: sound,
+          vibrate: vibrate,
+          description: 'Gelen sesli ve görüntülü aramalar',
+        );
+      }
+    }
   }
 
   int idFor(String key) => key.hashCode & 0x7fffffff;
@@ -100,7 +144,8 @@ class NotificationService {
   }
 
   // ----------------------------------------------------------
-  // Mesaj
+  // Mesaj (uygulama açık değilken yerel bildirim)
+  // Tek bildirim: aynı sohbet için kimlik sabit, yeni mesaj eskisinin yerine geçer.
   // ----------------------------------------------------------
   Future<void> showMessage({
     required String key,
@@ -131,10 +176,21 @@ class NotificationService {
           priority: Priority.high,
           playSound: s.notifMessageSound,
           enableVibration: s.notifMessageVibrate,
-          icon: '@mipmap/ic_launcher',
+          icon: _iconMessage,
           color: _brand,
+          category: AndroidNotificationCategory.message,
+          onlyAlertOnce: false,
+          actions: const <AndroidNotificationAction>[
+            AndroidNotificationAction(actionRead, 'Okundu olarak işaretle',
+                showsUserInterface: false, cancelNotification: true),
+            AndroidNotificationAction(actionReply, 'Yanıtla',
+                showsUserInterface: true),
+          ],
         ),
-        iOS: DarwinNotificationDetails(presentAlert: true, presentSound: s.notifMessageSound),
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentSound: s.notifMessageSound,
+        ),
       ),
       payload: payload,
     );
@@ -189,7 +245,7 @@ class NotificationService {
           category: AndroidNotificationCategory.call,
           playSound: s.notifCallSound,
           enableVibration: s.notifCallVibrate,
-          icon: '@mipmap/ic_launcher',
+          icon: _iconCall,
           color: _brand,
           ongoing: true,
           autoCancel: false,
@@ -228,7 +284,7 @@ class NotificationService {
           'Cevapsız aramalar',
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
-          icon: '@mipmap/ic_launcher',
+          icon: _iconCall,
           color: _brand,
           autoCancel: true,
         ),
@@ -252,12 +308,13 @@ class NotificationService {
       title,
       body,
       tz.TZDateTime.from(scheduledTime, tz.local),
-      const NotificationDetails(
+      NotificationDetails(
         android: AndroidNotificationDetails(
-          'gettic_messages_s1v1',
+          messageChannelId(sound: true, vibrate: true),
           'Mesaj bildirimleri',
           importance: Importance.high,
           priority: Priority.high,
+          icon: _iconMessage,
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
