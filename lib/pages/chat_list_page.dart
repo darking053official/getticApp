@@ -1408,43 +1408,89 @@ class _ChatListPageState extends State<ChatListPage>
 
   Widget _buildBottomNav(AppColors c) {
     final total = _unreadDirect + _unreadGroups;
-    Widget badge(Widget icon) => Badge(
-          isLabelVisible: total > 0,
-          label: Text(total > 99 ? '99+' : '$total'),
-          child: icon,
-        );
+    final items = <_NavSpec>[
+      _NavSpec('Sohbetler', Icons.chat_bubble_outline, Icons.chat_bubble, badge: total),
+      const _NavSpec('Arşiv', Icons.archive_outlined, Icons.archive),
+      const _NavSpec('Ayarlar', Icons.settings_outlined, Icons.settings),
+    ];
 
-    return BottomNavigationBar(
-      currentIndex: _currentIndex,
-      backgroundColor: c.surface,
-      selectedItemColor: c.primary,
-      unselectedItemColor: c.textSecondary,
-      type: BottomNavigationBarType.fixed,
-      elevation: 0,
-      onTap: (i) {
-        if (i == _currentIndex) return;
-        setState(() {
-          _currentIndex = i;
-          _rebuildView();
-        });
-      },
-      items: [
-        BottomNavigationBarItem(
-          icon: badge(const Icon(Icons.chat_bubble_outline)),
-          activeIcon: badge(const Icon(Icons.chat_bubble)),
-          label: 'Sohbetler',
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: c.border.withOpacity(0.7)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.25),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
         ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.archive_outlined),
-          activeIcon: Icon(Icons.archive),
-          label: 'Arşiv',
+        child: Row(
+          children: List.generate(items.length, (i) {
+            final spec = items[i];
+            final selected = i == _currentIndex;
+            final color = selected ? c.primary : c.textSecondary;
+            return Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (i == _currentIndex) return;
+                  setState(() {
+                    _currentIndex = i;
+                    _rebuildView();
+                  });
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: selected ? c.primary.withOpacity(0.16) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Badge(
+                        isLabelVisible: spec.badge > 0,
+                        label: Text(spec.badge > 99 ? '99+' : '${spec.badge}'),
+                        backgroundColor: c.primary,
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          transitionBuilder: (child, anim) =>
+                              ScaleTransition(scale: anim, child: child),
+                          child: Icon(
+                            selected ? spec.activeIcon : spec.icon,
+                            key: ValueKey<bool>(selected),
+                            size: 24,
+                            color: color,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 220),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                          color: color,
+                        ),
+                        child: Text(spec.label),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
         ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.settings_outlined),
-          activeIcon: Icon(Icons.settings),
-          label: 'Ayarlar',
-        ),
-      ],
+      ),
     );
   }
 }
@@ -1663,4 +1709,13 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
       },
     );
   }
+}
+
+// Alt gezinme sekmesi tanımı
+class _NavSpec {
+  final String label;
+  final IconData icon;
+  final IconData activeIcon;
+  final int badge;
+  const _NavSpec(this.label, this.icon, this.activeIcon, {this.badge = 0});
 }
