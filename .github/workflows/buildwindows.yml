@@ -61,12 +61,19 @@ jobs:
             throw "ATL kurulumu başarısız oldu. Çıkış kodu: $code"
           }
 
+          # Derleyici (cl.exe): atlstr.h klasörü
           $atl = Get-ChildItem -Path "$vsPath\VC\Tools\MSVC" -Recurse -Filter atlstr.h -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $atl) { throw "ATL kurulumundan sonra atlstr.h hala bulunamıyor" }
           Write-Host "atlstr.h bulundu: $($atl.DirectoryName)"
-
-          # cl.exe, CL ortam değişkenindeki /I seçeneklerini MSBuild'den bağımsız okur
           "CL=/I`"$($atl.DirectoryName)`"" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          # Bağlayıcı (link.exe): atls.lib klasörü (x64)
+          $lib = Get-ChildItem -Path "$vsPath\VC\Tools\MSVC" -Recurse -Filter atls.lib -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\' } |
+            Select-Object -First 1
+          if (-not $lib) { throw "atls.lib (x64) bulunamadı" }
+          Write-Host "atls.lib bulundu: $($lib.DirectoryName)"
+          "LINK=/LIBPATH:`"$($lib.DirectoryName)`"" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Get dependencies
         shell: pwsh
