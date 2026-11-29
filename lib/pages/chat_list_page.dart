@@ -25,6 +25,7 @@ import 'chat_room_page.dart';
 import 'new_group_page.dart';
 import '../services/chat_lock_service.dart';
 import '../services/chat_cache.dart';
+import 'stories_tab.dart';
 import '../services/desktop_notifier.dart';
 import '../services/notification_privacy.dart';
 import 'settings_page.dart';
@@ -71,7 +72,7 @@ class _ChatListPageState extends State<ChatListPage>
   String _query = '';
   bool _loading = true;
   String? _error;
-  int _currentIndex = 0; // 0 Sohbetler, 1 Arşiv, 2 Ayarlar
+  int _currentIndex = 0; // 0 Sohbetler, 1 Durum, 2 Arşiv, 3 Ayarlar
 
   RealtimeChannel? _channel;
   Timer? _reloadTimer;
@@ -417,7 +418,7 @@ class _ChatListPageState extends State<ChatListPage>
   /// (setState(_rebuildView) ile). build içinde çağrılmaz.
   void _rebuildView() {
     final q = _query.trim().toLowerCase();
-    final showArchive = _currentIndex == 1;
+    final showArchive = _currentIndex == 2;
 
     var direct = 0;
     var groups = 0;
@@ -803,7 +804,7 @@ class _ChatListPageState extends State<ChatListPage>
   // ==========================================
   @override
   Widget build(BuildContext context) {
-    if (_currentIndex == 2) {
+    if (_currentIndex == 3) {
       return SettingsPage(
         onBack: () => setState(() {
           _currentIndex = 0;
@@ -813,7 +814,7 @@ class _ChatListPageState extends State<ChatListPage>
     }
 
     final c = context.appColors;
-    final archive = _currentIndex == 1;
+    final archive = _currentIndex == 2;
 
     return PopScope(
       canPop: _currentIndex == 0,
@@ -827,7 +828,9 @@ class _ChatListPageState extends State<ChatListPage>
       },
       child: Scaffold(
         backgroundColor: c.background,
-        body: SafeArea(
+        body: _currentIndex == 1
+            ? const StoriesTab()
+            : SafeArea(
           child: Column(
             children: [
               _buildHeader(c, archive),
@@ -1060,7 +1063,7 @@ class _ChatListPageState extends State<ChatListPage>
 
   Widget _buildEmptyState(AppColors c) {
     final searching = _query.trim().isNotEmpty;
-    final archive = _currentIndex == 1;
+    final archive = _currentIndex == 2;
 
     if (searching) {
       return _buildMessageState(c,
@@ -1156,7 +1159,7 @@ class _ChatListPageState extends State<ChatListPage>
     final lastMsg = item['last_message'];
     final unread = (item['unread_count'] as int?) ?? 0;
     final isPinned = _pinnedIds.contains(id);
-    final isArchiveView = _currentIndex == 1;
+    final isArchiveView = _currentIndex == 2;
 
     final username = (otherUser['username'] ?? 'Bilinmeyen').toString();
     final avatarUrl = otherUser['avatar_url']?.toString();
@@ -1410,6 +1413,7 @@ class _ChatListPageState extends State<ChatListPage>
     final total = _unreadDirect + _unreadGroups;
     final items = <_NavSpec>[
       _NavSpec('Sohbetler', Icons.chat_bubble_outline, Icons.chat_bubble, badge: total),
+      const _NavSpec('Durum', Icons.auto_stories_outlined, Icons.auto_stories),
       const _NavSpec('Arşiv', Icons.archive_outlined, Icons.archive),
       const _NavSpec('Ayarlar', Icons.settings_outlined, Icons.settings),
     ];
