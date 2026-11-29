@@ -333,6 +333,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
 
   Message? _replyTo;
   bool _showEmoji = false;
+  int _panelTab = 0; // 0 emoji, 1 çıkartma
+  static final RegExp _stickerRe = RegExp(r'^:sticker:([a-z]+):$');
   // Anında gösterilen, arka planda gönderilen mesajlar (localId -> durum)
   final Map<String, _Pend> _pend = {};
   // Görsel URL çözme sonuçları: liste kaydırılınca yeniden çözülmesin
@@ -528,25 +530,100 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   Widget _buildEmojiPanel() {
+    final c = context.appColors;
     return Container(
-      height: 240,
-      color: context.appColors.surface,
-      child: GridView.builder(
-        padding: const EdgeInsets.all(8),
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 46,
-          mainAxisSpacing: 4,
-          crossAxisSpacing: 4,
-        ),
-        itemCount: _kEmojis.length,
-        itemBuilder: (_, i) => InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => _insertEmoji(_kEmojis[i]),
-          child: Center(
-            child: Text(_kEmojis[i], style: const TextStyle(fontSize: 24)),
+      height: 260,
+      color: c.surface,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+            child: Row(
+              children: [
+                _panelChip(c, 'Emoji', 0),
+                const SizedBox(width: 8),
+                _panelChip(c, 'Çıkartma', 1),
+              ],
+            ),
           ),
+          Expanded(child: _panelTab == 0 ? _emojiGrid(c) : _stickerGrid(c)),
+        ],
+      ),
+    );
+  }
+
+  Widget _panelChip(AppColors c, String label, int idx) {
+    final on = _panelTab == idx;
+    return GestureDetector(
+      onTap: () => setState(() => _panelTab = idx),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: on ? c.primary : c.surfaceVariant,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                color: on ? Colors.white : c.textSecondary, fontWeight: FontWeight.w600, fontSize: 13)),
+      ),
+    );
+  }
+
+  Widget _emojiGrid(AppColors c) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(8),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 46,
+        mainAxisSpacing: 4,
+        crossAxisSpacing: 4,
+      ),
+      itemCount: _kEmojis.length,
+      itemBuilder: (_, i) => InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => _insertEmoji(_kEmojis[i]),
+        child: Center(child: Text(_kEmojis[i], style: const TextStyle(fontSize: 24))),
+      ),
+    );
+  }
+
+  Widget _stickerGrid(AppColors c) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(12),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 4,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+      ),
+      itemCount: kStickers.length,
+      itemBuilder: (_, i) => GestureDetector(
+        onTap: () => _sendSticker(kStickers[i].id),
+        child: Center(child: _stickerWidget(kStickers[i].id, size: 66)),
+      ),
+    );
+  }
+
+  /// Çıkartmayı gönderir: metin olarak ":sticker:<id>:" gider (şifreli, mevcut mesaj yolu).
+  void _sendSticker(String id) {
+    setState(() => _showEmoji = false);
+    _controller.text = ':sticker:$id:';
+    _send();
+  }
+
+  Widget _stickerWidget(String id, {double size = 120}) {
+    final s = kStickers.firstWhere((e) => e.id == id, orElse: () => kStickers.first);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: s.colors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
       ),
+      child: Icon(s.icon, color: Colors.white, size: size * 0.5),
     );
   }
 
@@ -2927,6 +3004,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   Widget _buildMessageBody(Message msg, bool isMine, Color textColor) {
+    final stk = _stickerRe.firstMatch(msg.content ?? '');
+    if (stk != null) return _stickerWidget(stk.group(1)!);
     if (msg.isDeleted) {
       return Text(
         'Bu mesaj silindi',
@@ -3216,78 +3295,76 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   Widget _buildInputBar() {
+    final c = context.appColors;
     return Container(
-      color: context.appColors.surface,
+      color: c.surface,
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              IconButton(
-                icon: Icon(Icons.add_circle_outline,
-                    color: context.appColors.primary),
-                onPressed: _isUploading ? null : _showAttachmentMenu,
-              ),
-              IconButton(
-                tooltip: 'Emoji',
-                icon: Icon(
-                  _showEmoji ? Icons.keyboard : Icons.emoji_emotions_outlined,
-                  color: context.appColors.primary,
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(4, 4, 6, 4),
+            decoration: BoxDecoration(
+              color: c.surfaceVariant,
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: c.border),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                IconButton(
+                  icon: Icon(Icons.add_circle_outline, color: c.textSecondary),
+                  onPressed: _isUploading ? null : _showAttachmentMenu,
                 ),
-                onPressed: _toggleEmoji,
-              ),
-              Expanded(
-                child: TextField(
-                  controller: _controller,
-                  focusNode: _inputFocus,
-                  minLines: 1,
-                  maxLines: 5,
-                  textCapitalization: TextCapitalization.sentences,
-                  style: TextStyle(color: context.appColors.textPrimary),
-                  onChanged: _onTyping,
-                  decoration: InputDecoration(
-                    hintText: 'Mesaj yaz...',
-                    hintStyle: TextStyle(color: context.appColors.textSecondary),
-                    filled: true,
-                    fillColor: context.appColors.background,
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
-                      borderSide: BorderSide(color: context.appColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
-                      borderSide: BorderSide(color: context.appColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
-                      borderSide: BorderSide(color: context.appColors.primary),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: TextField(
+                      controller: _controller,
+                      focusNode: _inputFocus,
+                      minLines: 1,
+                      maxLines: 5,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: TextStyle(color: c.textPrimary, fontSize: 15),
+                      onChanged: _onTyping,
+                      decoration: InputDecoration.collapsed(
+                        hintText: 'Mesaj yaz...',
+                        hintStyle: TextStyle(color: c.textHint),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _controller,
-                builder: (context, value, _) {
-                  final hasText = value.text.trim().isNotEmpty;
-                  return CircleAvatar(
-                    backgroundColor: context.appColors.primary,
-                    radius: 22,
-                    child: IconButton(
-                      icon: Icon(hasText ? Icons.send : Icons.mic,
-                          color: Colors.white, size: 20),
-                      onPressed: hasText
-                          ? (_isSending ? null : () => _send())
-                          : () => _startRecording(),
-                    ),
-                  );
-                },
-              ),
-            ],
+                IconButton(
+                  tooltip: 'Emoji ve çıkartmalar',
+                  icon: Icon(
+                    _showEmoji ? Icons.keyboard_alt_outlined : Icons.emoji_emotions_outlined,
+                    color: c.textSecondary,
+                  ),
+                  onPressed: _toggleEmoji,
+                ),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _controller,
+                  builder: (context, value, _) {
+                    final hasText = value.text.trim().isNotEmpty;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: CircleAvatar(
+                        backgroundColor: c.primary,
+                        radius: 20,
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          icon: Icon(hasText ? Icons.send_rounded : Icons.mic_rounded,
+                              color: Colors.white, size: 19),
+                          onPressed: hasText
+                              ? (_isSending ? null : () => _send())
+                              : () => _startRecording(),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -4370,3 +4447,28 @@ class _Pend {
         createdAt: at,
       );
 }
+
+// ============================================================
+// ÇIKARTMALAR: cihazda çizilen renkli rozetler (ağ gerektirmez)
+// ============================================================
+class _StickerSpec {
+  final String id;
+  final IconData icon;
+  final List<Color> colors;
+  const _StickerSpec(this.id, this.icon, this.colors);
+}
+
+const List<_StickerSpec> kStickers = [
+  _StickerSpec('heart', Icons.favorite_rounded, [Color(0xFFF472B6), Color(0xFFEF4444)]),
+  _StickerSpec('star', Icons.star_rounded, [Color(0xFFFDE68A), Color(0xFFF59E0B)]),
+  _StickerSpec('thumbs', Icons.thumb_up_rounded, [Color(0xFF60A5FA), Color(0xFF2563EB)]),
+  _StickerSpec('fire', Icons.local_fire_department_rounded, [Color(0xFFFB923C), Color(0xFFEF4444)]),
+  _StickerSpec('party', Icons.celebration_rounded, [Color(0xFFC4B5FD), Color(0xFF7C3AED)]),
+  _StickerSpec('smile', Icons.sentiment_very_satisfied_rounded, [Color(0xFFFDE68A), Color(0xFFF59E0B)]),
+  _StickerSpec('cake', Icons.cake_rounded, [Color(0xFFFBCFE8), Color(0xFFDB2777)]),
+  _StickerSpec('rocket', Icons.rocket_launch_rounded, [Color(0xFF93C5FD), Color(0xFF1D4ED8)]),
+  _StickerSpec('coffee', Icons.coffee_rounded, [Color(0xFFD6B48A), Color(0xFF92400E)]),
+  _StickerSpec('music', Icons.music_note_rounded, [Color(0xFF86EFAC), Color(0xFF15803D)]),
+  _StickerSpec('sun', Icons.wb_sunny_rounded, [Color(0xFFFDE68A), Color(0xFFEA580C)]),
+  _StickerSpec('bolt', Icons.bolt_rounded, [Color(0xFF67E8F9), Color(0xFF0891B2)]),
+];
