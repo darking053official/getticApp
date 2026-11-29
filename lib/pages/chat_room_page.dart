@@ -31,6 +31,7 @@ import '../services/chat_outbox.dart';
 import '../services/e2ee_media.dart';
 import '../services/e2ee_chat.dart';
 import '../services/chat_cache.dart';
+import '../services/mention_ref.dart';
 import '../services/chat_prefs_service.dart';
 import '../core/app_settings.dart';
 
@@ -323,6 +324,11 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   bool _isRecording = false;
   bool _isStoppingRecording = false;
   bool _firstLoad = true;
+  // Okunmamış ayırıcı
+  DateTime? _myLastReadAt;
+  bool _lastReadFetched = false;
+  bool _unreadJumpHidden = false;
+  final GlobalKey _unreadKey = GlobalKey();
   int _recordSeconds = 0;
 
   Message? _replyTo;
@@ -368,6 +374,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     _loadCachedMessages();
     _loadBubbleColor();
     _loadServerPrefs();
+    _loadMyLastRead();
     _subscribeToMessages();
     _subscribeToTyping();
     _subscribeToReads();
@@ -1262,6 +1269,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   void _markRead() {
+    // Son okunma zamanı alınmadan okundu işaretlenmez (ayırıcının doğru çalışması için)
+    if (!_lastReadFetched) return;
     // Okundu bilgisi kapalıyken mesajlar okundu işaretlenmez
     if (!AppSettings.instance.showReadReceipts) return;
     if (!_isForeground) return;
@@ -1476,6 +1485,86 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         });
       }
     });
+  }
+
+  Future<void> _loadMyLastRead() async {
+    try {
+      final me = _service.currentUser?.id;
+      if (me == null) {
+        _lastReadFetched = true;
+        return;
+      }
+      final row = await Supabase.instance.client
+          .from('conversation_members')
+          .select('last_read_at')
+          .eq('conversation_id', widget.conversationId)
+          .eq('user_id', me)
+          .maybeSingle();
+      final raw = row?['last_read_at'];
+      if (mounted) {
+        setState(() {
+          _myLastReadAt = raw == null ? null : DateTime.tryParse(raw.toString())?.toLocal();
+          _lastReadFetched = true;
+        });
+      }
+      _markRead();
+    } catch (_) {
+      _lastReadFetched = true;
+    }
+  }
+
+  /// İlk okunmamış mesajın indeksi (yoksa null)
+  int? get _unreadIndex {
+    final lr = _myLastReadAt;
+    final me = _service.currentUser?.id;
+    if (lr == null || me == null) return null;
+    for (var i = 0; i < _messages.length; i++) {
+      final m = _messages[i];
+      final t = _createdAtOf(m);
+      if (m.senderId != me && t != null && t.isAfter(lr)) return i;
+    }
+    return null;
+  }
+
+  void _jumpToUnread() {
+    final idx = _unreadIndex;
+    if (idx == null || !_scroll.hasClients) return;
+    final n = _messages.length;
+    final max = _scroll.position.maxScrollExtent;
+    final est = n <= 1 ? 0.0 : max * (idx / (n - 1));
+    _scroll.jumpTo(est.clamp(0.0, max));
+    setState(() => _unreadJumpHidden = true);
+    var tries = 0;
+    void attempt() {
+      if (!mounted) return;
+      final ctx = _unreadKey.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(ctx, alignment: 0.2, duration: const Duration(milliseconds: 250));
+      } else if (tries < 4) {
+        tries++;
+        Future.delayed(const Duration(milliseconds: 120), attempt);
+      }
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => attempt());
+  }
+
+  Widget _unreadDivider() {
+    final c = context.appColors;
+    return Padding(
+      key: _unreadKey,
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(child: Divider(color: c.primary.withOpacity(0.5))),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text('Yeni mesajlar',
+                style: TextStyle(color: c.primary, fontSize: 12, fontWeight: FontWeight.w700)),
+          ),
+          Expanded(child: Divider(color: c.primary.withOpacity(0.5))),
+        ],
+      ),
+    );
   }
 
   /// İlk açılışta sayfa geçişi (ör. bildirimden açılış) bitene kadar sona kaydır
@@ -2496,6 +2585,22 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           itemCount: _messages.length,
           itemBuilder: (context, i) => _buildMessageItem(i),
         ),
+        if (_unreadIndex != null && !_unreadJumpHidden)
+          Positioned(
+            top: 8,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: ActionChip(
+                avatar: Icon(Icons.arrow_upward, size: 16, color: context.appColors.primary),
+                label: Text('Yeni mesajlara git',
+                    style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.w600)),
+                backgroundColor: context.appColors.surface,
+                side: BorderSide(color: context.appColors.border),
+                onPressed: _jumpToUnread,
+              ),
+            ),
+          ),
         if (_showScrollToBottom)
           Positioned(
             right: 12,
@@ -2517,6 +2622,17 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   Widget _buildMessageItem(int i) {
+    final core = _buildMessageItemCore(i);
+    if (_unreadIndex == i) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [_unreadDivider(), core],
+      );
+    }
+    return core;
+  }
+
+  Widget _buildMessageItemCore(int i) {
     final msg = _messages[i];
     final isMine = msg.senderId == _service.currentUser?.id;
     final createdAt = _createdAtOf(msg);
@@ -2776,26 +2892,38 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   Widget _mentionText(String text, Color color) {
-    final matches = RegExp(r'@[^\s@]+').allMatches(text).toList();
-    if (matches.isEmpty) {
-      return Text(text, style: TextStyle(color: color, fontSize: 15));
-    }
-    final spans = <TextSpan>[];
-    var last = 0;
-    for (final m in matches) {
-      if (m.start > last) spans.add(TextSpan(text: text.substring(last, m.start)));
-      spans.add(TextSpan(
-        text: m.group(0),
-        style: const TextStyle(
-            fontWeight: FontWeight.bold, color: Color(0xFFC4B5FD)),
-      ));
-      last = m.end;
-    }
-    if (last < text.length) spans.add(TextSpan(text: text.substring(last)));
+    final base = TextStyle(color: color, fontSize: 15);
     return Text.rich(TextSpan(
-      style: TextStyle(color: color, fontSize: 15),
-      children: spans,
+      style: base,
+      children: buildMentionSpans(
+        text,
+        base,
+        onTapProfile: (id) => _openShortIdProfile(id),
+        onResolved: () {
+          if (mounted) setState(() {});
+        },
+      ),
     ));
+  }
+
+  Future<void> _openShortIdProfile(int id) async {
+    final row = await ShortIdResolver.instance.resolve(id);
+    if (row == null || !mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProfilePreviewPage(
+          profile: Profile.fromJson({
+            'id': row['id'],
+            'username': row['username'],
+            'full_name': row['full_name'],
+            'avatar_url': row['avatar_url'],
+            'status': row['status'],
+            'mode': row['mode'],
+          }),
+        ),
+      ),
+    );
   }
 
   Widget _buildMessageBody(Message msg, bool isMine, Color textColor) {
