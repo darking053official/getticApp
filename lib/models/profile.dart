@@ -1,3 +1,7 @@
+// lib/models/profile.dart
+// (.txt olarak verildi. Projeye eklerken adını profile.dart yapın.)
+// status: çevrimiçi bilgisi (online/offline). mode: kullanıcının seçtiği durum modu.
+
 class Profile {
   final String id;
   final String username;
@@ -5,6 +9,7 @@ class Profile {
   final String? avatarUrl;
   final String status; // presence: "online" | "offline" | "away" | "busy"
   final String? statusText; // kullanıcının yazdığı durum metni (status_text)
+  final int? shortId; // kısa numara: <@12> biçiminde paylaşılır
   final String mode; // "active" | "idle" | "dnd"
   final String role; // "user" | "admin"
   final bool banned;
@@ -20,6 +25,7 @@ class Profile {
     this.avatarUrl,
     this.status = 'offline',
     this.statusText,
+    this.shortId,
     this.mode = 'active',
     this.role = 'user',
     this.banned = false,
@@ -36,6 +42,7 @@ class Profile {
       fullName: json['full_name'] as String?,
       avatarUrl: json['avatar_url'] as String?,
       statusText: json['status_text'] as String?,
+      shortId: (json['short_id'] as num?)?.toInt(),
       status: (json['status'] as String?)?.isNotEmpty == true
           ? json['status'] as String
           : 'offline',
