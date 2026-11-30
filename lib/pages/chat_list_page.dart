@@ -1421,11 +1421,11 @@ class _ChatListPageState extends State<ChatListPage>
     return SafeArea(
       top: false,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        padding: const EdgeInsets.all(6),
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+        padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: c.surface,
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(color: c.border.withOpacity(0.7)),
           boxShadow: [
             BoxShadow(
@@ -1453,10 +1453,10 @@ class _ChatListPageState extends State<ChatListPage>
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 260),
                   curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: 5),
                   decoration: BoxDecoration(
                     color: selected ? c.primary.withOpacity(0.16) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(18),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -1472,16 +1472,16 @@ class _ChatListPageState extends State<ChatListPage>
                           child: Icon(
                             selected ? spec.activeIcon : spec.icon,
                             key: ValueKey<bool>(selected),
-                            size: 24,
+                            size: 21,
                             color: color,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 1),
                       AnimatedDefaultTextStyle(
                         duration: const Duration(milliseconds: 220),
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 11,
                           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                           color: color,
                         ),
