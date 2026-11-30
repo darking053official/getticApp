@@ -42,16 +42,22 @@ class _StoriesTabState extends State<StoriesTab> {
     _load();
   }
 
+  bool _loaded = false;
+
   Future<void> _load() async {
-    setState(() => _loading = true);
+    // İlk açılışta göstergeyi göster; sonraki yüklemelerde mevcut içerik ekranda kalır
+    if (!_loaded) setState(() => _loading = true);
     try {
-      final f = await _sb.rpc('feed_stories') as List;
-      final m = await _sb.rpc('my_stories') as List;
+      final results = await Future.wait<dynamic>([
+        _sb.rpc('feed_stories'),
+        _sb.rpc('my_stories'),
+      ]);
       if (!mounted) return;
       setState(() {
-        _feed = f.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        _mine = m.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _feed = (results[0] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _mine = (results[1] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
         _loading = false;
+        _loaded = true;
       });
     } catch (e) {
       if (!mounted) return;
