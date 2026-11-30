@@ -864,6 +864,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
   bool _videoReady = false;
   bool _videoFailed = false;
   AudioPlayer? _bgm;
+  Timer? _clipTimer;
   int _token = 0;
 
   static final Map<String, String> _urlCache = {};
@@ -884,6 +885,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
   void dispose() {
     _progress.dispose();
     _video?.dispose();
+    _clipTimer?.cancel();
     _bgm?.dispose();
     super.dispose();
   }
@@ -910,6 +912,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
   }
 
   Future<void> _stopMusic() async {
+    _clipTimer?.cancel();
     final p = _bgm;
     _bgm = null;
     await p?.stop();
@@ -938,6 +941,9 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
       }
       _bgm = p;
       await p.resume();
+      final clip = (cur['music_clip_ms'] as num?)?.toInt() ?? kStoryClipMs;
+      _clipTimer?.cancel();
+      _clipTimer = Timer(Duration(milliseconds: clip), () => _stopMusic());
     } catch (_) {
       await p.dispose();
     }
@@ -1299,6 +1305,7 @@ class MusicSelection {
   final String license;
   final int durationMs;
   final int startMs;
+  final int clipMs;
   const MusicSelection({
     required this.id,
     required this.title,
@@ -1306,6 +1313,7 @@ class MusicSelection {
     required this.license,
     required this.durationMs,
     required this.startMs,
+    required this.clipMs,
   });
 
   Map<String, dynamic> toJson() => {
@@ -1315,16 +1323,26 @@ class MusicSelection {
         'license': license,
         'duration_ms': durationMs,
         'start_ms': startMs,
+        'clip_ms': clipMs,
       };
 
   String get streamUrl => '$kAudiusBase/tracks/$id/stream?app_name=$kAudiusApp';
 }
 
+/// Lisans metnini sadeleştirir: "CC-BY-SA-4.0" -> "cc by sa 4.0"
+String normalizeLicense(String license) {
+  return license
+      .toLowerCase()
+      .replaceAll(RegExp(r'[-_]+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+}
+
 /// Yalnızca ticari kullanıma açık CC lisansları: CC BY, CC BY-SA, CC0, kamu malı.
 /// NC (ticari olmayan) ve "All Rights Reserved" elenir.
 bool isCommercialCc(String license) {
-  final l = license.toLowerCase();
-  if (l.contains('nc')) return false;
+  final l = normalizeLicense(license);
+  if (l.isEmpty || l.contains('nc')) return false;
   return l.startsWith('cc by') || l.startsWith('cc0') || l.startsWith('public domain');
 }
 
@@ -1341,10 +1359,13 @@ Future<List<Map<String, dynamic>>> audiusSearch(String q) async {
     final data = (jsonDecode(body) as Map)['data'] as List? ?? [];
     return data
         .map((e) => Map<String, dynamic>.from(e as Map))
-        .where((t) {
-          final lic = (t['license'] ?? '').toString();
-          final dur = (t['duration'] as num?)?.toInt() ?? 0;
-          return isCommercialCc(lic) && dur > 0 && dur <= 180;
+        .where((m) => m['id'] != null)
+        .map((m) {
+          final lic = (m['license'] ?? '').toString();
+          final dur = (m['duration'] as num?)?.toInt() ?? 0;
+          m['_lic'] = normalizeLicense(lic);
+          m['_ok'] = isCommercialCc(lic) && dur > 0 && dur <= 180;
+          return m;
         })
         .toList();
   } finally {
@@ -1436,36 +1457,56 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
   Future<void> _choose(Map<String, dynamic> t) async {
     await _preview.stop();
     final durationMs = ((t['duration'] as num).toInt()) * 1000;
-    final maxStart = (durationMs - kStoryClipMs).clamp(0, durationMs - 1);
-    var start = 0.0;
+    final maxClip = (durationMs / 1000).clamp(3.0, 30.0).toDouble();
+    var clipSec = (kStoryClipMs / 1000).clamp(3.0, maxClip).toDouble();
+    var startSec = 0.0;
     if (!mounted) return;
-    final chosen = await showDialog<int>(
+    final chosen = await showDialog<Map<String, int>>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => AlertDialog(
-          title: Text((t['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text((t['user']?['name'] ?? '').toString()),
-              const SizedBox(height: 14),
-              Text('Başlangıç: ${_mmss(start.toInt())} · ${kStoryClipMs ~/ 1000} sn çalacak'),
-              Slider(
-                value: start,
-                min: 0,
-                max: maxStart.toDouble(),
-                onChanged: maxStart == 0 ? null : (v) => setS(() => start = v),
+        builder: (ctx, setS) {
+          final maxStart = ((durationMs / 1000) - clipSec).clamp(0.0, double.infinity).toDouble();
+          if (startSec > maxStart) startSec = maxStart;
+          return AlertDialog(
+            title: Text((t['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text((t['user']?['name'] ?? '').toString()),
+                const SizedBox(height: 14),
+                Text('Başlangıç: ${_mmss((startSec * 1000).round())}'),
+                Slider(
+                  value: startSec,
+                  min: 0,
+                  max: maxStart,
+                  onChanged: maxStart <= 0 ? null : (v) => setS(() => startSec = v),
+                ),
+                const SizedBox(height: 6),
+                Text('Uzunluk: ${clipSec.round()} sn (en fazla 30 sn)'),
+                Slider(
+                  value: clipSec,
+                  min: 3,
+                  max: maxClip,
+                  divisions: maxClip > 3 ? (maxClip - 3).round() : null,
+                  onChanged: (v) => setS(() => clipSec = v),
+                ),
+                const SizedBox(height: 4),
+                Text('Lisans: ${t['_lic']}', style: const TextStyle(fontSize: 12)),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, {
+                  'start': (startSec * 1000).round(),
+                  'clip': (clipSec * 1000).round(),
+                }),
+                child: const Text('Seç'),
               ),
-              const SizedBox(height: 4),
-              Text('Lisans: ${t['license']}', style: const TextStyle(fontSize: 12)),
             ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
-            TextButton(onPressed: () => Navigator.pop(ctx, start.toInt()), child: const Text('Seç')),
-          ],
-        ),
+          );
+        },
       ),
     );
     if (chosen == null || !mounted) return;
@@ -1475,9 +1516,10 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
         id: t['id'].toString(),
         title: (t['title'] ?? '').toString(),
         artist: (t['user']?['name'] ?? '').toString(),
-        license: (t['license'] ?? '').toString(),
+        license: (t['_lic'] ?? '').toString(),
         durationMs: durationMs,
-        startMs: chosen,
+        startMs: chosen['start']!,
+        clipMs: chosen['clip']!,
       ),
     );
   }
@@ -1518,7 +1560,8 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                               itemBuilder: (_, i) {
                                 final t = _results[i];
                                 final playing = _playingId == t['id'].toString();
-                                final secs = (t['duration'] as num).toInt() * 1000;
+                                final secs = ((t['duration'] as num?)?.toInt() ?? 0) * 1000;
+                                final ok = t['_ok'] == true;
                                 return ListTile(
                                   leading: IconButton(
                                     icon: Icon(playing ? Icons.stop_circle_outlined : Icons.play_circle_outline,
@@ -1526,19 +1569,24 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                                     onPressed: () => _togglePreview(t),
                                   ),
                                   title: Text((t['title'] ?? '').toString(),
-                                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          color: ok ? c.textPrimary : c.textSecondary,
+                                          fontWeight: FontWeight.w600)),
                                   subtitle: Text(
-                                    '${t['user']?['name'] ?? ''} · ${_mmss(secs)} · ${t['license']}',
-                                    maxLines: 1,
+                                    '${t['user']?['name'] ?? ''} · ${_mmss(secs)}\n'
+                                    '${ok ? t['_lic'] : 'Ticari kullanıma açık değil'}',
+                                    maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(color: c.textSecondary, fontSize: 12),
                                   ),
-                                  trailing: TextButton(
-                                    onPressed: () => _choose(t),
-                                    child: Text('Seç', style: TextStyle(color: c.primary, fontWeight: FontWeight.w700)),
-                                  ),
-                                  onTap: () => _choose(t),
+                                  trailing: Icon(ok ? Icons.chevron_right : Icons.block,
+                                      color: ok ? c.primary : c.textSecondary),
+                                  onTap: ok
+                                      ? () => _choose(t)
+                                      : () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                                          content: Text('Bu parça ticari kullanıma açık değil'))),
                                 );
                               },
                             ),
