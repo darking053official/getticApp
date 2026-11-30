@@ -92,6 +92,8 @@ class _StoriesTabState extends State<StoriesTab> {
     if (created == true) _load();
   }
 
+  bool _hasUnseen(List<Map<String, dynamic>> items) => items.any((s) => s['viewed'] != true);
+
   void _openOwner(List<Map<String, dynamic>> items) {
     Navigator.push(
       context,
@@ -128,6 +130,8 @@ class _StoriesTabState extends State<StoriesTab> {
   Widget build(BuildContext context) {
     final c = context.appColors;
     final groups = _grouped.values.toList();
+    // Görülmemiş hikayesi olanlar önce
+    groups.sort((x, y) => (_hasUnseen(x) ? 0 : 1).compareTo(_hasUnseen(y) ? 0 : 1));
 
     return Scaffold(
       backgroundColor: c.background,
@@ -576,6 +580,38 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
 
   Map<String, dynamic> get _cur => widget.items[_index];
 
+  // Oturum boyunca imzalı URL önbelleği (her geçişte yeniden imzalanmaz)
+  static final Map<String, String> _urlCache = {};
+
+  Future<String?> _signedFor(String path) async {
+    final hit = _urlCache[path];
+    if (hit != null) return hit;
+    try {
+      final url = await _sb.storage.from('stories').createSignedUrl(path, 3600);
+      _urlCache[path] = url;
+      return url;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _preloadNext() {
+    if (_index + 1 >= widget.items.length) return;
+    final n = widget.items[_index + 1];
+    if (n['kind'] == 'image' && n['media_path'] != null) {
+      _signedFor(n['media_path'] as String);
+    }
+  }
+
+  String _timeAgo(dynamic iso) {
+    final t = DateTime.tryParse('$iso')?.toLocal();
+    if (t == null) return '';
+    final d = DateTime.now().difference(t);
+    if (d.inMinutes < 1) return 'şimdi';
+    if (d.inHours < 1) return '${d.inMinutes} dk önce';
+    return '${d.inHours} sa önce';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -602,11 +638,10 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
       } catch (_) {}
     }
     if (cur['kind'] == 'image' && cur['media_path'] != null) {
-      try {
-        final url = await _sb.storage.from('stories').createSignedUrl(cur['media_path'] as String, 3600);
-        if (mounted) setState(() => _signedUrl = url);
-      } catch (_) {}
+      final url = await _signedFor(cur['media_path'] as String);
+      if (mounted && url != null) setState(() => _signedUrl = url);
     }
+    _preloadNext();
     if (mounted) _progress.forward();
   }
 
@@ -667,6 +702,21 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
 
   Future<void> _delete() async {
     _progress.stop();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hikaye silinsin mi?'),
+        content: const Text('Bu hikaye herkes için kaldırılır.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+        ],
+      ),
+    );
+    if (ok != true) {
+      _progress.forward();
+      return;
+    }
     try {
       await _sb.rpc('delete_story', params: {'p_story': _cur['story_id']});
       if (mounted) Navigator.pop(context);
@@ -761,9 +811,16 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        widget.isMine ? 'Senin hikayen' : (cur['username'] ?? '').toString(),
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.isMine ? 'Senin hikayen' : (cur['username'] ?? '').toString(),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                          ),
+                          Text(_timeAgo(cur['created_at']),
+                              style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        ],
                       ),
                     ),
                     if (widget.isMine) ...[
