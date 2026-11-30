@@ -2,6 +2,11 @@
 // lib/main.dart
 // (.txt olarak verildi. Projeye eklerken adını main.dart yapın.)
 //
+// Açılış sırası:
+//  1) Yalnızca oturum ve ayar için gereken adımlar beklenir (zaman aşımlı, hata yakalamalı)
+//  2) runApp: uygulama hemen açılır
+//  3) Bildirim, masaüstü bildirimi ve OneSignal arka planda başlar (açılışı beklemez)
+//
 // Ayar bağlantıları:
 //  - Tema / yazı boyutu: AppSettings -> MaterialApp
 //  - Otomatik kilit: uygulama arka plana gidince AppSettings.autoLockMinutes kontrol edilir
@@ -34,8 +39,12 @@ import 'services/meet_push_handler.dart';
 import 'services/ban_watcher.dart';
 import 'services/notification_service.dart';
 
-final authStateProvider = StreamProvider<AuthState>((ref) {
-  return Supabase.instance.client.auth.onAuthStateChange;
+/// Oturum durumu: mevcut oturum hemen yayınlanır, sonra olaylar dinlenir.
+/// Böylece olay gecikse ya da gelmese bile splash ekranı takılı kalmaz.
+final authStateProvider = StreamProvider<AuthState>((ref) async* {
+  final auth = Supabase.instance.client.auth;
+  yield AuthState(AuthChangeEvent.initialSession, auth.currentSession);
+  yield* auth.onAuthStateChange;
 });
 
 // ==========================================
@@ -43,62 +52,88 @@ final authStateProvider = StreamProvider<AuthState>((ref) {
 // ==========================================
 const String oneSignalAppId = "87e2dd8a-b811-49f7-b637-589f3a74d6fe";
 
+Future<T?> _safe<T>(String label, Future<T> Function() action,
+    {Duration timeout = const Duration(seconds: 5)}) async {
+  try {
+    return await action().timeout(timeout);
+  } catch (e) {
+    debugPrint('$label hatası: $e');
+    return null;
+  }
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await AppLock.instance.load();
 
-  // Parola türetme işlemini yerel kripto kütüphanesine bağla (çok daha hızlı)
-  FlutterCryptography.enable();
+  // Açılışı kilitleyebilecek adımlar: zaman aşımı ve hata yakalama
+  await _safe('AppLock', () => AppLock.instance.load());
 
-  await initializeDateFormatting('tr_TR', null);
+  // Parola türetme işlemini yerel kripto kütüphanesine bağla (daha hızlı)
+  try {
+    FlutterCryptography.enable();
+  } catch (e) {
+    debugPrint('Kripto hatası: $e');
+  }
 
-  await Supabase.initialize(
-    url: AppConstants.supabaseUrl,
-    anonKey: AppConstants.supabaseAnonKey,
+  await _safe('Tarih biçimi', () => initializeDateFormatting('tr_TR', null));
+
+  await _safe(
+    'Supabase',
+    () => Supabase.initialize(
+      url: AppConstants.supabaseUrl,
+      anonKey: AppConstants.supabaseAnonKey,
+    ),
+    timeout: const Duration(seconds: 10),
   );
 
-  // Bildirimler: Meet çağrı düğmeleri (Cevapla/Reddet) MeetService'e iletilir
-  await NotificationService().initialize(
-    onResponse: MeetService.instance.onNotificationResponse,
-  );
-
-  // Masaüstü yerel bildirimleri (Windows/macOS/Linux, uygulama açıkken)
-  await DesktopNotifier.init();
-
-  // Ayarlar runApp'ten önce yüklenir: tema ve yazı boyutu titremez
-  await AppSettings.instance.ensureLoaded();
+  await _safe('Ayarlar', () => AppSettings.instance.ensureLoaded());
 
   // Google Auth callback (web)
   final code = Uri.base.queryParameters['code'];
   if (code != null && code.isNotEmpty) {
-    try {
-      await Supabase.instance.client.auth.exchangeCodeForSession(code);
-    } catch (e) {
-      debugPrint('Auth callback hatası: $e');
-    }
-  }
-
-  // OneSignal: açılışı geciktirmemek için beklenmez
-  OneSignal.initialize(oneSignalAppId);
-  registerMeetPushHandlers();
-  unawaited(OneSignal.Notifications.requestPermission(true));
-
-  final currentUser = Supabase.instance.client.auth.currentUser;
-  if (currentUser != null) {
-    OneSignal.login(currentUser.id);
-    AppState().setCurrentUserId(currentUser.id);
-    unawaited(NotificationPrivacy.load());
+    await _safe('Auth callback',
+        () => Supabase.instance.client.auth.exchangeCodeForSession(code));
   }
 
   WidgetsBinding.instance.addObserver(_AppLifecycleObserver());
 
-  // Uygulama açıkken bildirim: ayar kapalıysa, ya da kullanıcı zaten o sohbetteyse gösterme
-  // Uygulama açıkken hiçbir bildirim gösterilmez (mesaj ve arama uygulamanın kendi ekranında görünür)
-  OneSignal.Notifications.addForegroundWillDisplayListener((event) {
-    event.preventDefault();
-  });
-
   runApp(const ProviderScope(child: GetticApp()));
+
+  // Açılıştan sonra arka plan servisleri (uygulamayı beklemez)
+  unawaited(_initBackground());
+}
+
+/// Bildirim, masaüstü bildirimi ve OneSignal: uygulama açıldıktan sonra çalışır.
+Future<void> _initBackground() async {
+  await _safe(
+    'Bildirim',
+    () => NotificationService().initialize(
+      onResponse: MeetService.instance.onNotificationResponse,
+    ),
+    timeout: const Duration(seconds: 15),
+  );
+
+  await _safe('Masaüstü bildirimi', () => DesktopNotifier.init());
+
+  try {
+    OneSignal.initialize(oneSignalAppId);
+    registerMeetPushHandlers();
+    unawaited(OneSignal.Notifications.requestPermission(true));
+
+    final currentUser = Supabase.instance.client.auth.currentUser;
+    if (currentUser != null) {
+      OneSignal.login(currentUser.id);
+      AppState().setCurrentUserId(currentUser.id);
+      unawaited(NotificationPrivacy.load());
+    }
+
+    // Uygulama açıkken bildirim gösterilmez (mesaj ve arama uygulama içinde görünür)
+    OneSignal.Notifications.addForegroundWillDisplayListener((event) {
+      event.preventDefault();
+    });
+  } catch (e) {
+    debugPrint('OneSignal hatası: $e');
+  }
 }
 
 // ==========================================
