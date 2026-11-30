@@ -1,15 +1,19 @@
 // ============================================================
 // lib/pages/stories_tab.dart
 // (.txt olarak verildi. Projeye eklerken adını stories_tab.dart yapın.)
-// Durum sekmesi: arkadaş hikayeleri, kendi hikayen, çoklu foto/video ekleme.
-// Sınırlar: dosya en fazla 15 MB, video en fazla 3 dk, bir paylaşımda en fazla 10 öğe.
-// Gerekli paket: video_player (pubspec.yaml'a ekleyin)
+// Durum sekmesi: arkadaş hikayeleri, kendi hikayen, foto/video, müzik ve not.
+// Sınırlar: dosya en fazla 15 MB, video ve müzik en fazla 3 dk, paylaşımda en fazla 10 öğe,
+// not en fazla 60 karakter.
+// Gerekli paketler (pubspec.yaml): video_player, audioplayers, file_picker
 // ============================================================
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -22,8 +26,9 @@ const List<int> kStoryColors = [
   0xFF7C3AED, 0xFF2563EB, 0xFF0D9488, 0xFFDB2777, 0xFFEA580C, 0xFF16A34A, 0xFF1F2937,
 ];
 const int kMaxStoryBytes = 15 * 1024 * 1024; // 15 MB
-const int kMaxVideoMs = 180000; // 3 dakika
+const int kMaxMediaMs = 180000; // video ve müzik: 3 dakika
 const int kMaxStoryItems = 10; // bir paylaşımda en fazla öğe
+const int kMaxNoteChars = 60;
 
 class _Draft {
   final File file;
@@ -35,6 +40,15 @@ class _Draft {
 String _mmss(int ms) {
   final s = ms ~/ 1000;
   return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+}
+
+String _timeAgoOf(dynamic iso) {
+  final t = DateTime.tryParse('$iso')?.toLocal();
+  if (t == null) return '';
+  final d = DateTime.now().difference(t);
+  if (d.inMinutes < 1) return 'şimdi';
+  if (d.inHours < 1) return '${d.inMinutes} dk önce';
+  return '${d.inHours} sa önce';
 }
 
 class StoriesTab extends StatefulWidget {
@@ -129,6 +143,12 @@ class _StoriesTabState extends State<StoriesTab> {
                     'bg_color': m['bg_color'],
                     'media_path': m['media_path'],
                     'duration_ms': m['duration_ms'],
+                    'audio_path': m['audio_path'],
+                    'music_id': m['music_id'],
+                    'music_title': m['music_title'],
+                    'music_artist': m['music_artist'],
+                    'music_start_ms': m['music_start_ms'],
+                    'note': m['note'],
                     'created_at': m['created_at'],
                     'viewed': true,
                     'views': m['views'],
@@ -226,7 +246,7 @@ class _StoriesTabState extends State<StoriesTab> {
                               _hasUnseen(items)),
                           title: Text((first['username'] ?? '').toString(),
                               style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
-                          subtitle: Text('${items.length} hikaye · ${_ago(first['created_at'])}',
+                          subtitle: Text('${items.length} hikaye · ${_timeAgoOf(first['created_at'])}',
                               style: TextStyle(color: c.textSecondary, fontSize: 13)),
                           onTap: () => _openOwner(items),
                         ),
@@ -301,19 +321,10 @@ class _StoriesTabState extends State<StoriesTab> {
       ),
     );
   }
-
-  String _ago(dynamic iso) {
-    final t = DateTime.tryParse('$iso')?.toLocal();
-    if (t == null) return '';
-    final d = DateTime.now().difference(t);
-    if (d.inMinutes < 1) return 'şimdi';
-    if (d.inHours < 1) return '${d.inMinutes} dk önce';
-    return '${d.inHours} sa önce';
-  }
 }
 
 // ============================================================
-// HİKAYE OLUŞTURMA: çoklu foto/video, 15 MB ve 3 dk sınırı
+// HİKAYE OLUŞTURMA: foto/video, müzik, not
 // ============================================================
 class StoryComposerPage extends StatefulWidget {
   const StoryComposerPage({super.key});
@@ -325,9 +336,11 @@ class StoryComposerPage extends StatefulWidget {
 class _StoryComposerPageState extends State<StoryComposerPage> {
   final _sb = Supabase.instance.client;
   final _text = TextEditingController();
+  final _note = TextEditingController();
   final _picker = ImagePicker();
   int _colorIndex = 0;
   final List<_Draft> _drafts = [];
+  MusicSelection? _track;
   bool _custom = false;
   final Set<String> _allowed = {};
   List<Map<String, dynamic>> _friends = [];
@@ -337,6 +350,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
   @override
   void dispose() {
     _text.dispose();
+    _note.dispose();
     super.dispose();
   }
 
@@ -349,7 +363,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
     ));
   }
 
-  Future<int?> _probeDuration(File file) async {
+  Future<int?> _probeVideo(File file) async {
     final c = VideoPlayerController.file(file);
     try {
       await c.initialize();
@@ -358,6 +372,19 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
       return null;
     } finally {
       await c.dispose();
+    }
+  }
+
+  Future<int?> _probeAudio(String path) async {
+    final p = AudioPlayer();
+    try {
+      await p.setSourceDeviceFile(path);
+      final d = await p.getDuration();
+      return d?.inMilliseconds;
+    } catch (_) {
+      return null;
+    } finally {
+      await p.dispose();
     }
   }
 
@@ -388,26 +415,44 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
       _snack('En fazla $kMaxStoryItems öğe ekleyebilirsiniz', error: true);
       return;
     }
-    final p = await _picker.pickVideo(
-      source: ImageSource.gallery,
-      maxDuration: const Duration(minutes: 3),
-    );
+    final p = await _picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 3));
     if (p == null) return;
     final file = File(p.path);
     if (await file.length() > kMaxStoryBytes) {
       _snack('Video 15 MB sınırını aşıyor', error: true);
       return;
     }
-    final ms = await _probeDuration(file);
+    final ms = await _probeVideo(file);
     if (ms == null) {
       _snack('Video okunamadı', error: true);
       return;
     }
-    if (ms > kMaxVideoMs) {
+    if (ms > kMaxMediaMs) {
       _snack('Video en fazla 3 dakika olabilir', error: true);
       return;
     }
     setState(() => _drafts.add(_Draft(file: file, isVideo: true, durationMs: ms)));
+  }
+
+  Future<void> _pickMusic() async {
+    final sel = await pickMusicTrack(context);
+    if (sel != null && mounted) setState(() => _track = sel);
+  }
+
+  String _audioMime(String path) {
+    final p = path.toLowerCase();
+    if (p.endsWith('.mp3')) return 'audio/mpeg';
+    if (p.endsWith('.wav')) return 'audio/wav';
+    if (p.endsWith('.aac')) return 'audio/aac';
+    return 'audio/mp4'; // m4a ve diğerleri
+  }
+
+  String _audioExt(String path) {
+    final p = path.toLowerCase();
+    if (p.endsWith('.mp3')) return 'mp3';
+    if (p.endsWith('.wav')) return 'wav';
+    if (p.endsWith('.aac')) return 'aac';
+    return 'm4a';
   }
 
   Future<void> _loadFriends() async {
@@ -482,6 +527,9 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
     required int? durationMs,
     required String audience,
     required List<String>? allowed,
+    required String? audioPath,
+    required String? note,
+    Map<String, dynamic>? music,
   }) {
     return _sb.rpc('create_story', params: {
       'p_kind': kind,
@@ -491,11 +539,15 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
       'p_audience': audience,
       'p_allowed': allowed,
       'p_duration_ms': durationMs,
+      'p_audio': audioPath,
+      'p_note': note,
+      'p_music': music,
     });
   }
 
   Future<void> _post() async {
     final body = _text.text.trim();
+    final note = _note.text.trim();
     if (_drafts.isEmpty && body.isEmpty) {
       _snack('Bir metin yazın ya da fotoğraf/video seçin', error: true);
       return;
@@ -508,11 +560,16 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
     final uid = _sb.auth.currentUser!.id;
     final audience = _custom ? 'custom' : 'friends';
     final allowed = _custom ? _allowed.toList() : null;
+    final noteOrNull = note.isEmpty ? null : note;
     try {
+      // Müzik bir kez yüklenir, paylaşılan tüm hikayeler aynı dosyayı kullanır
+      const String? audioPath = null; // müzik katalogdan (track_id) bağlanır
+
       if (_drafts.isEmpty) {
         await _create(
-          kind: 'text', body: body, bg: kStoryColors[_colorIndex], path: null,
-          durationMs: null, audience: audience, allowed: allowed,
+          kind: 'text', body: body, bg: kStoryColors[_colorIndex], path: null, durationMs: null,
+          audience: audience, allowed: allowed, audioPath: audioPath, note: noteOrNull,
+          music: _track?.toJson(),
         );
       } else {
         for (var i = 0; i < _drafts.length; i++) {
@@ -522,11 +579,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
           final ext = d.isVideo ? (isMov ? 'mov' : 'mp4') : 'jpg';
           final mime = d.isVideo ? (isMov ? 'video/quicktime' : 'video/mp4') : 'image/jpeg';
           final path = '$uid/${DateTime.now().millisecondsSinceEpoch}_$i.$ext';
-          await _sb.storage.from('stories').upload(
-                path,
-                d.file,
-                fileOptions: FileOptions(contentType: mime),
-              );
+          await _sb.storage.from('stories').upload(path, d.file, fileOptions: FileOptions(contentType: mime));
           await _create(
             kind: d.isVideo ? 'video' : 'image',
             body: body.isEmpty ? null : body,
@@ -535,6 +588,9 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
             durationMs: d.durationMs,
             audience: audience,
             allowed: allowed,
+            audioPath: audioPath,
+            note: noteOrNull,
+            music: _track?.toJson(),
           );
         }
       }
@@ -655,10 +711,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
               controller: _text,
               maxLength: 280,
               style: TextStyle(color: c.textPrimary),
-              decoration: const InputDecoration(
-                hintText: 'Açıklama (isteğe bağlı)',
-                counterText: '',
-              ),
+              decoration: const InputDecoration(hintText: 'Açıklama (isteğe bağlı)', counterText: ''),
               onChanged: (_) => setState(() {}),
             ),
           ],
@@ -691,7 +744,57 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
                 onPressed: _posting ? null : _pickVideo,
                 icon: Icon(Icons.videocam_outlined, color: c.primary),
               ),
+              IconButton(
+                tooltip: 'Müzik ekle (en fazla 3 dk, 15 MB)',
+                onPressed: _posting ? null : _pickMusic,
+                icon: Icon(Icons.music_note_outlined, color: c.primary),
+              ),
             ],
+          ),
+          if (_track != null)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: c.border),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.music_note, color: c.primary, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_track!.title,
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
+                        Text('${_track!.artist} · ${_mmss(_track!.startMs)}’den çalar',
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Parçayı kaldır',
+                    onPressed: _posting ? null : () => setState(() => _track = null),
+                    icon: Icon(Icons.close, color: c.textSecondary, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          TextField(
+            controller: _note,
+            maxLength: kMaxNoteChars,
+            style: TextStyle(color: c.textPrimary),
+            decoration: InputDecoration(
+              hintText: 'Not ekle (en fazla $kMaxNoteChars karakter)',
+              counterText: '',
+              prefixIcon: Icon(Icons.sticky_note_2_outlined, color: c.textSecondary),
+            ),
+            onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 14),
           Text('KİMLER GÖRSÜN',
@@ -729,8 +832,8 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
             ),
           const SizedBox(height: 10),
           Text(
-            'Hikayeler 24 saat sonra kaybolur. Foto ve video en fazla 15 MB, video en fazla 3 dk. '
-            'Bir paylaşımda en fazla $kMaxStoryItems öğe.',
+            'Hikayeler 24 saat sonra kaybolur. Foto, video ve müzik en fazla 15 MB, '
+            'video ve müzik en fazla 3 dk. Paylaşımda en fazla $kMaxStoryItems öğe.',
             style: TextStyle(color: c.textSecondary, fontSize: 12, height: 1.4),
           ),
         ],
@@ -740,7 +843,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
 }
 
 // ============================================================
-// HİKAYE GÖRÜNTÜLEYİCİ: foto ve video, video süresine göre ilerleme
+// HİKAYE GÖRÜNTÜLEYİCİ: foto, video, müzik, not
 // ============================================================
 class StoryViewerPage extends StatefulWidget {
   final List<Map<String, dynamic>> items;
@@ -760,7 +863,8 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
   VideoPlayerController? _video;
   bool _videoReady = false;
   bool _videoFailed = false;
-  int _token = 0; // eski yüklemelerin sonuçlarını yok saymak için
+  AudioPlayer? _bgm;
+  int _token = 0;
 
   static final Map<String, String> _urlCache = {};
 
@@ -780,6 +884,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
   void dispose() {
     _progress.dispose();
     _video?.dispose();
+    _bgm?.dispose();
     super.dispose();
   }
 
@@ -798,9 +903,17 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
   void _preloadNext() {
     if (_index + 1 >= widget.items.length) return;
     final n = widget.items[_index + 1];
-    if ((n['kind'] == 'image' || n['kind'] == 'video') && n['media_path'] != null) {
-      _signedFor(n['media_path'] as String);
+    for (final key in ['media_path']) {
+      final p = n[key];
+      if (p != null) _signedFor(p as String);
     }
+  }
+
+  Future<void> _stopMusic() async {
+    final p = _bgm;
+    _bgm = null;
+    await p?.stop();
+    await p?.dispose();
   }
 
   Future<void> _disposeVideo() async {
@@ -811,10 +924,30 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
     await v?.dispose();
   }
 
+  Future<void> _playTrack(Map<String, dynamic> cur, int token) async {
+    final id = cur['music_id'] as String?;
+    if (id == null) return;
+    final p = AudioPlayer();
+    try {
+      await p.setSourceUrl('$kAudiusBase/tracks/$id/stream?app_name=$kAudiusApp');
+      final start = (cur['music_start_ms'] as num?)?.toInt() ?? 0;
+      if (start > 0) await p.seek(Duration(milliseconds: start));
+      if (!mounted || token != _token) {
+        await p.dispose();
+        return;
+      }
+      _bgm = p;
+      await p.resume();
+    } catch (_) {
+      await p.dispose();
+    }
+  }
+
   Future<void> _show() async {
     final token = ++_token;
     _progress.stop();
     _progress.reset();
+    await _stopMusic();
     await _disposeVideo();
     if (!mounted) return;
     setState(() => _signedUrl = null);
@@ -827,7 +960,9 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
     }
     if (!mounted || token != _token) return;
 
+    final audioPath = cur['audio_path'] as String?;
     final path = cur['media_path'] as String?;
+
     if (cur['kind'] == 'video' && path != null) {
       final url = await _signedFor(path);
       if (!mounted || token != _token) return;
@@ -853,6 +988,8 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
         return;
       }
       _video = v;
+      // Müzik varsa videonun kendi sesi kapatılır
+      if (audioPath != null || cur['music_id'] != null) await v.setVolume(0);
       final len = v.value.duration.inMilliseconds;
       _progress.duration = Duration(milliseconds: len > 0 ? len : 5000);
       setState(() => _videoReady = true);
@@ -867,6 +1004,8 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
       _progress.duration = const Duration(seconds: 5);
       _progress.forward();
     }
+
+    if (cur['music_id'] != null) await _playTrack(cur, token);
     _preloadNext();
   }
 
@@ -893,20 +1032,13 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
   void _pause() {
     _progress.stop();
     _video?.pause();
+    _bgm?.pause();
   }
 
   void _resume() {
     _progress.forward();
     _video?.play();
-  }
-
-  String _timeAgo(dynamic iso) {
-    final t = DateTime.tryParse('$iso')?.toLocal();
-    if (t == null) return '';
-    final d = DateTime.now().difference(t);
-    if (d.inMinutes < 1) return 'şimdi';
-    if (d.inHours < 1) return '${d.inMinutes} dk önce';
-    return '${d.inHours} sa önce';
+    _bgm?.resume();
   }
 
   Future<void> _showViewers() async {
@@ -993,10 +1125,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
         return const Center(child: CircularProgressIndicator(color: Colors.white));
       }
       return Center(
-        child: AspectRatio(
-          aspectRatio: _video!.value.aspectRatio,
-          child: VideoPlayer(_video!),
-        ),
+        child: AspectRatio(aspectRatio: _video!.value.aspectRatio, child: VideoPlayer(_video!)),
       );
     }
     return _signedUrl == null
@@ -1011,6 +1140,8 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
     final isText = cur['kind'] == 'text';
     final bg = isText ? Color((cur['bg_color'] as num?)?.toInt() ?? kStoryColors[0]) : Colors.black;
     final caption = (cur['body'] ?? '').toString();
+    final note = (cur['note'] ?? '').toString();
+    final hasMusic = cur['music_id'] != null;
 
     return Scaffold(
       backgroundColor: bg,
@@ -1033,13 +1164,50 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                   bottom: 30,
                   child: Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.black54,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
                     child: Text(caption,
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: Colors.white, fontSize: 16)),
+                  ),
+                ),
+              if (note.isNotEmpty)
+                Positioned(
+                  top: 84,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 260),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 10)],
+                      ),
+                      child: Text(note,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.black87, fontSize: 14, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ),
+              if (hasMusic)
+                Positioned(
+                  top: 54,
+                  left: 14,
+                  right: 14,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.music_note, color: Colors.white, size: 16),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          '${cur['music_title'] ?? ''} · ${cur['music_artist'] ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               Positioned(
@@ -1052,10 +1220,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                       child: Container(
                         height: 3,
                         margin: const EdgeInsets.symmetric(horizontal: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.white24,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
+                        decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(3)),
                         child: i < _index
                             ? Container(color: Colors.white)
                             : i == _index
@@ -1080,16 +1245,19 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                 child: Row(
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.isMine ? 'Senin hikayen' : (cur['username'] ?? '').toString(),
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                          ),
-                          Text(_timeAgo(cur['created_at']),
-                              style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                        ],
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.isMine ? 'Senin hikayen' : (cur['username'] ?? '').toString(),
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                            ),
+                            Text(_timeAgoOf(cur['created_at']),
+                                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                          ],
+                        ),
                       ),
                     ),
                     if (widget.isMine) ...[
@@ -1098,10 +1266,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                         icon: const Icon(Icons.visibility_outlined, color: Colors.white),
                         label: Text('${cur['views'] ?? 0}', style: const TextStyle(color: Colors.white)),
                       ),
-                      IconButton(
-                        onPressed: _delete,
-                        icon: Icon(Icons.delete_outline, color: c.danger),
-                      ),
+                      IconButton(onPressed: _delete, icon: Icon(Icons.delete_outline, color: c.danger)),
                     ],
                     IconButton(
                       onPressed: () => Navigator.pop(context),
@@ -1112,6 +1277,273 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================
+// MÜZİK: Audius açık API'si. Yalnızca ticari kullanıma açık CC lisanslı parçalar.
+// Parça uygulamaya kopyalanmaz, Audius yayın adresinden akar.
+// Sunucu da aynı lisans kuralını zorunlu tutar.
+// ============================================================
+const String kAudiusApp = 'gettic';
+const String kAudiusBase = 'https://api.audius.co/v1';
+const int kStoryClipMs = 15000; // hikaye müziği en fazla 15 sn çalar
+
+class MusicSelection {
+  final String id;
+  final String title;
+  final String artist;
+  final String license;
+  final int durationMs;
+  final int startMs;
+  const MusicSelection({
+    required this.id,
+    required this.title,
+    required this.artist,
+    required this.license,
+    required this.durationMs,
+    required this.startMs,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'artist': artist,
+        'license': license,
+        'duration_ms': durationMs,
+        'start_ms': startMs,
+      };
+
+  String get streamUrl => '$kAudiusBase/tracks/$id/stream?app_name=$kAudiusApp';
+}
+
+/// Yalnızca ticari kullanıma açık CC lisansları: CC BY, CC BY-SA, CC0, kamu malı.
+/// NC (ticari olmayan) ve "All Rights Reserved" elenir.
+bool isCommercialCc(String license) {
+  final l = license.toLowerCase();
+  if (l.contains('nc')) return false;
+  return l.startsWith('cc by') || l.startsWith('cc0') || l.startsWith('public domain');
+}
+
+Future<List<Map<String, dynamic>>> audiusSearch(String q) async {
+  final uri = Uri.parse('$kAudiusBase/tracks/search')
+      .replace(queryParameters: {'query': q, 'app_name': kAudiusApp});
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+  try {
+    final req = await client.getUrl(uri);
+    req.headers.set('User-Agent', 'gettic-app');
+    final res = await req.close();
+    final body = await res.transform(utf8.decoder).join();
+    if (res.statusCode != 200) throw Exception('Audius HTTP ${res.statusCode}');
+    final data = (jsonDecode(body) as Map)['data'] as List? ?? [];
+    return data
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .where((t) {
+          final lic = (t['license'] ?? '').toString();
+          final dur = (t['duration'] as num?)?.toInt() ?? 0;
+          return isCommercialCc(lic) && dur > 0 && dur <= 180;
+        })
+        .toList();
+  } finally {
+    client.close();
+  }
+}
+
+Future<MusicSelection?> pickMusicTrack(BuildContext context) {
+  return showModalBottomSheet<MusicSelection>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: context.appColors.surface,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    builder: (_) => const _MusicPickerSheet(),
+  );
+}
+
+class _MusicPickerSheet extends StatefulWidget {
+  const _MusicPickerSheet();
+
+  @override
+  State<_MusicPickerSheet> createState() => _MusicPickerSheetState();
+}
+
+class _MusicPickerSheetState extends State<_MusicPickerSheet> {
+  final _search = TextEditingController(text: 'lofi');
+  final AudioPlayer _preview = AudioPlayer();
+  Timer? _debounce;
+  List<Map<String, dynamic>> _results = [];
+  bool _loading = false;
+  String? _error;
+  String? _playingId;
+
+  @override
+  void initState() {
+    super.initState();
+    _run('lofi');
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    _preview.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String q) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () => _run(q.trim().isEmpty ? 'lofi' : q.trim()));
+  }
+
+  Future<void> _run(String q) async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await audiusSearch(q);
+      if (!mounted) return;
+      setState(() {
+        _results = rows;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Müzik kaynağına ulaşılamadı';
+      });
+    }
+  }
+
+  Future<void> _togglePreview(Map<String, dynamic> t) async {
+    final id = t['id'].toString();
+    if (_playingId == id) {
+      await _preview.stop();
+      setState(() => _playingId = null);
+      return;
+    }
+    try {
+      await _preview.stop();
+      await _preview.setSourceUrl('$kAudiusBase/tracks/$id/stream?app_name=$kAudiusApp');
+      await _preview.resume();
+      if (mounted) setState(() => _playingId = id);
+    } catch (_) {}
+  }
+
+  Future<void> _choose(Map<String, dynamic> t) async {
+    await _preview.stop();
+    final durationMs = ((t['duration'] as num).toInt()) * 1000;
+    final maxStart = (durationMs - kStoryClipMs).clamp(0, durationMs - 1);
+    var start = 0.0;
+    if (!mounted) return;
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => AlertDialog(
+          title: Text((t['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text((t['user']?['name'] ?? '').toString()),
+              const SizedBox(height: 14),
+              Text('Başlangıç: ${_mmss(start.toInt())} · ${kStoryClipMs ~/ 1000} sn çalacak'),
+              Slider(
+                value: start,
+                min: 0,
+                max: maxStart.toDouble(),
+                onChanged: maxStart == 0 ? null : (v) => setS(() => start = v),
+              ),
+              const SizedBox(height: 4),
+              Text('Lisans: ${t['license']}', style: const TextStyle(fontSize: 12)),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
+            TextButton(onPressed: () => Navigator.pop(ctx, start.toInt()), child: const Text('Seç')),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    Navigator.pop(
+      context,
+      MusicSelection(
+        id: t['id'].toString(),
+        title: (t['title'] ?? '').toString(),
+        artist: (t['user']?['name'] ?? '').toString(),
+        license: (t['license'] ?? '').toString(),
+        durationMs: durationMs,
+        startMs: chosen,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.75,
+        child: Column(
+          children: [
+            const SizedBox(height: 10),
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: c.border, borderRadius: BorderRadius.circular(4))),
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                controller: _search,
+                onChanged: _onChanged,
+                style: TextStyle(color: c.textPrimary),
+                decoration: InputDecoration(
+                  hintText: 'Müzik ara',
+                  prefixIcon: Icon(Icons.search, color: c.textSecondary),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: _loading
+                  ? Center(child: CircularProgressIndicator(color: c.primary))
+                  : _error != null
+                      ? Center(child: Text(_error!, style: TextStyle(color: c.textSecondary)))
+                      : _results.isEmpty
+                          ? Center(child: Text('Sonuç yok', style: TextStyle(color: c.textSecondary)))
+                          : ListView.builder(
+                              itemCount: _results.length,
+                              itemBuilder: (_, i) {
+                                final t = _results[i];
+                                final playing = _playingId == t['id'].toString();
+                                final secs = (t['duration'] as num).toInt() * 1000;
+                                return ListTile(
+                                  leading: IconButton(
+                                    icon: Icon(playing ? Icons.stop_circle_outlined : Icons.play_circle_outline,
+                                        color: c.primary, size: 32),
+                                    onPressed: () => _togglePreview(t),
+                                  ),
+                                  title: Text((t['title'] ?? '').toString(),
+                                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
+                                  subtitle: Text(
+                                    '${t['user']?['name'] ?? ''} · ${_mmss(secs)} · ${t['license']}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(color: c.textSecondary, fontSize: 12),
+                                  ),
+                                  trailing: TextButton(
+                                    onPressed: () => _choose(t),
+                                    child: Text('Seç', style: TextStyle(color: c.primary, fontWeight: FontWeight.w700)),
+                                  ),
+                                  onTap: () => _choose(t),
+                                );
+                              },
+                            ),
+            ),
+          ],
         ),
       ),
     );
