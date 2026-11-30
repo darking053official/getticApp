@@ -1,9 +1,9 @@
 // ============================================================
 // lib/pages/stories_tab.dart
 // (.txt olarak verildi. Projeye eklerken adını stories_tab.dart yapın.)
-// Durum sekmesi: arkadaşların hikayeleri, kendi hikayen, hikaye ekleme,
-// görüntüleyici (ilerleme çubuğu, 5 sn), görenler listesi ve silme.
-// Hikayeler 24 saat sonra görünmez olur. Kitle: arkadaşlarım veya seçtiklerim.
+// Durum sekmesi: arkadaş hikayeleri, kendi hikayen, çoklu foto/video ekleme.
+// Sınırlar: dosya en fazla 15 MB, video en fazla 3 dk, bir paylaşımda en fazla 10 öğe.
+// Gerekli paket: video_player (pubspec.yaml'a ekleyin)
 // ============================================================
 
 import 'dart:async';
@@ -13,6 +13,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:video_player/video_player.dart';
 
 import '../core/theme.dart';
 import '../services/friend_service.dart';
@@ -20,6 +21,21 @@ import '../services/friend_service.dart';
 const List<int> kStoryColors = [
   0xFF7C3AED, 0xFF2563EB, 0xFF0D9488, 0xFFDB2777, 0xFFEA580C, 0xFF16A34A, 0xFF1F2937,
 ];
+const int kMaxStoryBytes = 15 * 1024 * 1024; // 15 MB
+const int kMaxVideoMs = 180000; // 3 dakika
+const int kMaxStoryItems = 10; // bir paylaşımda en fazla öğe
+
+class _Draft {
+  final File file;
+  final bool isVideo;
+  final int? durationMs;
+  const _Draft({required this.file, required this.isVideo, this.durationMs});
+}
+
+String _mmss(int ms) {
+  final s = ms ~/ 1000;
+  return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+}
 
 class StoriesTab extends StatefulWidget {
   const StoriesTab({super.key});
@@ -33,8 +49,7 @@ class _StoriesTabState extends State<StoriesTab> {
   List<Map<String, dynamic>> _feed = [];
   List<Map<String, dynamic>> _mine = [];
   bool _loading = true;
-
-  String? get _uid => _sb.auth.currentUser?.id;
+  bool _loaded = false;
 
   @override
   void initState() {
@@ -42,10 +57,7 @@ class _StoriesTabState extends State<StoriesTab> {
     _load();
   }
 
-  bool _loaded = false;
-
   Future<void> _load() async {
-    // İlk açılışta göstergeyi göster; sonraki yüklemelerde mevcut içerik ekranda kalır
     if (!_loaded) setState(() => _loading = true);
     try {
       final results = await Future.wait<dynamic>([
@@ -75,7 +87,6 @@ class _StoriesTabState extends State<StoriesTab> {
     ));
   }
 
-  /// Hikayeleri kullanıcıya göre gruplar (sıra korunur)
   Map<String, List<Map<String, dynamic>>> get _grouped {
     final map = <String, List<Map<String, dynamic>>>{};
     for (final s in _feed) {
@@ -84,6 +95,8 @@ class _StoriesTabState extends State<StoriesTab> {
     return map;
   }
 
+  bool _hasUnseen(List<Map<String, dynamic>> items) => items.any((s) => s['viewed'] != true);
+
   Future<void> _openComposer() async {
     final created = await Navigator.push<bool>(
       context,
@@ -91,8 +104,6 @@ class _StoriesTabState extends State<StoriesTab> {
     );
     if (created == true) _load();
   }
-
-  bool _hasUnseen(List<Map<String, dynamic>> items) => items.any((s) => s['viewed'] != true);
 
   void _openOwner(List<Map<String, dynamic>> items) {
     Navigator.push(
@@ -110,16 +121,19 @@ class _StoriesTabState extends State<StoriesTab> {
       context,
       MaterialPageRoute(
         builder: (_) => StoryViewerPage(
-          items: _mine.map((m) => {
-                'story_id': m['story_id'],
-                'kind': m['kind'],
-                'body': m['body'],
-                'bg_color': m['bg_color'],
-                'media_path': m['media_path'],
-                'created_at': m['created_at'],
-                'viewed': true,
-                'views': m['views'],
-              }).toList(),
+          items: _mine
+              .map((m) => {
+                    'story_id': m['story_id'],
+                    'kind': m['kind'],
+                    'body': m['body'],
+                    'bg_color': m['bg_color'],
+                    'media_path': m['media_path'],
+                    'duration_ms': m['duration_ms'],
+                    'created_at': m['created_at'],
+                    'viewed': true,
+                    'views': m['views'],
+                  })
+              .toList(),
           isMine: true,
         ),
       ),
@@ -130,7 +144,6 @@ class _StoriesTabState extends State<StoriesTab> {
   Widget build(BuildContext context) {
     final c = context.appColors;
     final groups = _grouped.values.toList();
-    // Görülmemiş hikayesi olanlar önce
     groups.sort((x, y) => (_hasUnseen(x) ? 0 : 1).compareTo(_hasUnseen(y) ? 0 : 1));
 
     return Scaffold(
@@ -173,12 +186,11 @@ class _StoriesTabState extends State<StoriesTab> {
                           ),
                           ...groups.map((items) {
                             final first = items.first;
-                            final unseen = items.any((s) => s['viewed'] != true);
                             return _ring(
                               c,
                               label: (first['username'] ?? '').toString(),
                               avatar: first['avatar_url'] as String?,
-                              seen: !unseen,
+                              seen: !_hasUnseen(items),
                               hasStory: true,
                               onTap: () => _openOwner(items),
                             );
@@ -198,27 +210,24 @@ class _StoriesTabState extends State<StoriesTab> {
                                 style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 6),
                             Text('Arkadaşlarınız paylaştığında burada görünür.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: c.textSecondary)),
+                                textAlign: TextAlign.center, style: TextStyle(color: c.textSecondary)),
                           ],
                         ),
                       ),
                     ...groups.map((items) {
                       final first = items.first;
-                      final unseen = items.any((s) => s['viewed'] != true);
                       return Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                           tileColor: c.surface,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          leading: _avatar(c, first['avatar_url'] as String?, first['username'] as String?, unseen),
+                          leading: _avatar(c, first['avatar_url'] as String?, first['username'] as String?,
+                              _hasUnseen(items)),
                           title: Text((first['username'] ?? '').toString(),
                               style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
-                          subtitle: Text(
-                            '${items.length} hikaye · ${_ago(first['created_at'])}',
-                            style: TextStyle(color: c.textSecondary, fontSize: 13),
-                          ),
+                          subtitle: Text('${items.length} hikaye · ${_ago(first['created_at'])}',
+                              style: TextStyle(color: c.textSecondary, fontSize: 13)),
                           onTap: () => _openOwner(items),
                         ),
                       );
@@ -235,9 +244,7 @@ class _StoriesTabState extends State<StoriesTab> {
       padding: const EdgeInsets.all(2.5),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: unseen
-            ? LinearGradient(colors: [c.primary, c.primary.withOpacity(0.4)])
-            : null,
+        gradient: unseen ? LinearGradient(colors: [c.primary, c.primary.withOpacity(0.4)]) : null,
         border: unseen ? null : Border.all(color: c.border, width: 2),
       ),
       child: CircleAvatar(
@@ -287,9 +294,7 @@ class _StoriesTabState extends State<StoriesTab> {
               ],
             ),
             const SizedBox(height: 6),
-            Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: c.textSecondary, fontSize: 12)),
           ],
         ),
@@ -308,7 +313,7 @@ class _StoriesTabState extends State<StoriesTab> {
 }
 
 // ============================================================
-// HİKAYE OLUŞTURMA
+// HİKAYE OLUŞTURMA: çoklu foto/video, 15 MB ve 3 dk sınırı
 // ============================================================
 class StoryComposerPage extends StatefulWidget {
   const StoryComposerPage({super.key});
@@ -322,11 +327,12 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
   final _text = TextEditingController();
   final _picker = ImagePicker();
   int _colorIndex = 0;
-  File? _image;
+  final List<_Draft> _drafts = [];
   bool _custom = false;
   final Set<String> _allowed = {};
   List<Map<String, dynamic>> _friends = [];
   bool _posting = false;
+  String? _progressLabel;
 
   @override
   void dispose() {
@@ -334,9 +340,74 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
     super.dispose();
   }
 
-  Future<void> _pickImage() async {
-    final p = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 1080, imageQuality: 85);
-    if (p != null) setState(() => _image = File(p.path));
+  void _snack(String msg, {bool error = false}) {
+    if (!mounted) return;
+    final c = context.appColors;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(msg),
+      backgroundColor: error ? c.danger : c.primary,
+    ));
+  }
+
+  Future<int?> _probeDuration(File file) async {
+    final c = VideoPlayerController.file(file);
+    try {
+      await c.initialize();
+      return c.value.duration.inMilliseconds;
+    } catch (_) {
+      return null;
+    } finally {
+      await c.dispose();
+    }
+  }
+
+  Future<void> _pickImages() async {
+    final room = kMaxStoryItems - _drafts.length;
+    if (room <= 0) {
+      _snack('En fazla $kMaxStoryItems öğe ekleyebilirsiniz', error: true);
+      return;
+    }
+    final picked = await _picker.pickMultiImage(maxWidth: 1080, imageQuality: 85);
+    if (picked.isEmpty) return;
+    var skipped = 0;
+    for (final p in picked.take(room)) {
+      final file = File(p.path);
+      if (await file.length() > kMaxStoryBytes) {
+        skipped++;
+        continue;
+      }
+      _drafts.add(_Draft(file: file, isVideo: false));
+    }
+    if (picked.length > room) _snack('Yalnızca $room öğe eklendi (en fazla $kMaxStoryItems)');
+    if (skipped > 0) _snack('$skipped dosya 15 MB sınırını aşıyor, eklenmedi', error: true);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _pickVideo() async {
+    if (_drafts.length >= kMaxStoryItems) {
+      _snack('En fazla $kMaxStoryItems öğe ekleyebilirsiniz', error: true);
+      return;
+    }
+    final p = await _picker.pickVideo(
+      source: ImageSource.gallery,
+      maxDuration: const Duration(minutes: 3),
+    );
+    if (p == null) return;
+    final file = File(p.path);
+    if (await file.length() > kMaxStoryBytes) {
+      _snack('Video 15 MB sınırını aşıyor', error: true);
+      return;
+    }
+    final ms = await _probeDuration(file);
+    if (ms == null) {
+      _snack('Video okunamadı', error: true);
+      return;
+    }
+    if (ms > kMaxVideoMs) {
+      _snack('Video en fazla 3 dakika olabilir', error: true);
+      return;
+    }
+    setState(() => _drafts.add(_Draft(file: file, isVideo: true, durationMs: ms)));
   }
 
   Future<void> _loadFriends() async {
@@ -376,10 +447,9 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
                           shrinkWrap: true,
                           children: _friends.map((f) {
                             final id = f['id'].toString();
-                            final on = _allowed.contains(id);
                             return CheckboxListTile(
                               activeColor: c.primary,
-                              value: on,
+                              value: _allowed.contains(id),
                               title: Text((f['username'] ?? '').toString(), style: TextStyle(color: c.textPrimary)),
                               onChanged: (v) {
                                 setS(() {});
@@ -404,11 +474,30 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
     );
   }
 
+  Future<void> _create({
+    required String kind,
+    required String? body,
+    required int? bg,
+    required String? path,
+    required int? durationMs,
+    required String audience,
+    required List<String>? allowed,
+  }) {
+    return _sb.rpc('create_story', params: {
+      'p_kind': kind,
+      'p_body': body,
+      'p_bg': bg,
+      'p_media': path,
+      'p_audience': audience,
+      'p_allowed': allowed,
+      'p_duration_ms': durationMs,
+    });
+  }
+
   Future<void> _post() async {
-    final isImage = _image != null;
     final body = _text.text.trim();
-    if (!isImage && body.isEmpty) {
-      _snack('Bir metin yazın ya da fotoğraf seçin', error: true);
+    if (_drafts.isEmpty && body.isEmpty) {
+      _snack('Bir metin yazın ya da fotoğraf/video seçin', error: true);
       return;
     }
     if (_custom && _allowed.isEmpty) {
@@ -416,53 +505,109 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
       return;
     }
     setState(() => _posting = true);
+    final uid = _sb.auth.currentUser!.id;
+    final audience = _custom ? 'custom' : 'friends';
+    final allowed = _custom ? _allowed.toList() : null;
     try {
-      String? path;
-      if (isImage) {
-        final uid = _sb.auth.currentUser!.id;
-        path = '$uid/${DateTime.now().millisecondsSinceEpoch}.jpg';
-        await _sb.storage.from('stories').upload(path, _image!,
-            fileOptions: const FileOptions(contentType: 'image/jpeg'));
+      if (_drafts.isEmpty) {
+        await _create(
+          kind: 'text', body: body, bg: kStoryColors[_colorIndex], path: null,
+          durationMs: null, audience: audience, allowed: allowed,
+        );
+      } else {
+        for (var i = 0; i < _drafts.length; i++) {
+          final d = _drafts[i];
+          if (mounted) setState(() => _progressLabel = '${i + 1}/${_drafts.length} yükleniyor');
+          final isMov = d.file.path.toLowerCase().endsWith('.mov');
+          final ext = d.isVideo ? (isMov ? 'mov' : 'mp4') : 'jpg';
+          final mime = d.isVideo ? (isMov ? 'video/quicktime' : 'video/mp4') : 'image/jpeg';
+          final path = '$uid/${DateTime.now().millisecondsSinceEpoch}_$i.$ext';
+          await _sb.storage.from('stories').upload(
+                path,
+                d.file,
+                fileOptions: FileOptions(contentType: mime),
+              );
+          await _create(
+            kind: d.isVideo ? 'video' : 'image',
+            body: body.isEmpty ? null : body,
+            bg: null,
+            path: path,
+            durationMs: d.durationMs,
+            audience: audience,
+            allowed: allowed,
+          );
+        }
       }
-      await _sb.rpc('create_story', params: {
-        'p_kind': isImage ? 'image' : 'text',
-        'p_body': isImage ? (body.isEmpty ? null : body) : body,
-        'p_bg': isImage ? null : kStoryColors[_colorIndex],
-        'p_media': path,
-        'p_audience': _custom ? 'custom' : 'friends',
-        'p_allowed': _custom ? _allowed.toList() : null,
-      });
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       _snack('Paylaşılamadı: $e', error: true);
     } finally {
-      if (mounted) setState(() => _posting = false);
+      if (mounted) {
+        setState(() {
+          _posting = false;
+          _progressLabel = null;
+        });
+      }
     }
   }
 
-  void _snack(String msg, {bool error = false}) {
-    if (!mounted) return;
-    final c = context.appColors;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: error ? c.danger : c.primary,
-    ));
+  Widget _thumb(AppColors c, int i) {
+    final d = _drafts[i];
+    return Stack(
+      children: [
+        Container(
+          width: 96,
+          height: 150,
+          margin: const EdgeInsets.only(right: 10),
+          decoration: BoxDecoration(
+            color: c.surfaceVariant,
+            borderRadius: BorderRadius.circular(16),
+            image: d.isVideo ? null : DecorationImage(image: FileImage(d.file), fit: BoxFit.cover),
+          ),
+          child: d.isVideo
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.play_circle_fill, color: c.primary, size: 38),
+                      const SizedBox(height: 4),
+                      Text(_mmss(d.durationMs ?? 0), style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                    ],
+                  ),
+                )
+              : null,
+        ),
+        Positioned(
+          top: 4,
+          right: 14,
+          child: GestureDetector(
+            onTap: _posting ? null : () => setState(() => _drafts.removeAt(i)),
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+              child: const Icon(Icons.close, size: 14, color: Colors.white),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.appColors;
+    final hasMedia = _drafts.isNotEmpty;
     return Scaffold(
       backgroundColor: c.background,
       appBar: AppBar(
-        title: const Text('Yeni hikaye'),
+        title: Text(hasMedia ? 'Yeni hikaye (${_drafts.length})' : 'Yeni hikaye'),
         backgroundColor: c.background,
         elevation: 0,
         actions: [
           TextButton(
             onPressed: _posting ? null : _post,
             child: _posting
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                ? Text(_progressLabel ?? '', style: TextStyle(color: c.primary, fontSize: 13))
                 : Text('Paylaş', style: TextStyle(color: c.primary, fontWeight: FontWeight.w700)),
           ),
         ],
@@ -470,58 +615,87 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          AspectRatio(
-            aspectRatio: 9 / 14,
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                color: Color(kStoryColors[_colorIndex]),
-                image: _image != null ? DecorationImage(image: FileImage(_image!), fit: BoxFit.cover) : null,
-              ),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.all(20),
-              child: TextField(
-                controller: _text,
-                maxLines: null,
-                textAlign: TextAlign.center,
-                maxLength: 280,
-                onChanged: (_) => setState(() {}),
-                style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700),
-                decoration: const InputDecoration(
-                  hintText: 'Bir şey yaz...',
-                  hintStyle: TextStyle(color: Colors.white70),
-                  border: InputBorder.none,
-                  counterText: '',
-                  filled: false,
+          if (!hasMedia)
+            AspectRatio(
+              aspectRatio: 9 / 14,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  color: Color(kStoryColors[_colorIndex]),
+                ),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.all(20),
+                child: TextField(
+                  controller: _text,
+                  maxLines: null,
+                  textAlign: TextAlign.center,
+                  maxLength: 280,
+                  onChanged: (_) => setState(() {}),
+                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700),
+                  decoration: const InputDecoration(
+                    hintText: 'Bir şey yaz...',
+                    hintStyle: TextStyle(color: Colors.white70),
+                    border: InputBorder.none,
+                    counterText: '',
+                    filled: false,
+                  ),
                 ),
               ),
+            )
+          else ...[
+            SizedBox(
+              height: 150,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: List.generate(_drafts.length, (i) => _thumb(c, i)),
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _text,
+              maxLength: 280,
+              style: TextStyle(color: c.textPrimary),
+              decoration: const InputDecoration(
+                hintText: 'Açıklama (isteğe bağlı)',
+                counterText: '',
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+          ],
+          const SizedBox(height: 14),
           Row(
             children: [
-              ...List.generate(kStoryColors.length, (i) => GestureDetector(
-                    onTap: () => setState(() => _colorIndex = i),
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      margin: const EdgeInsets.only(right: 10),
-                      decoration: BoxDecoration(
-                        color: Color(kStoryColors[i]),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                            color: _colorIndex == i ? Colors.white : Colors.transparent, width: 2.5),
+              if (!hasMedia)
+                ...List.generate(kStoryColors.length, (i) => GestureDetector(
+                      onTap: () => setState(() => _colorIndex = i),
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        margin: const EdgeInsets.only(right: 10),
+                        decoration: BoxDecoration(
+                          color: Color(kStoryColors[i]),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: _colorIndex == i ? Colors.white : Colors.transparent, width: 2.5),
+                        ),
                       ),
-                    ),
-                  )),
+                    )),
               const Spacer(),
-              IconButton(onPressed: _pickImage, icon: Icon(Icons.image_outlined, color: c.primary)),
-              if (_image != null)
-                IconButton(onPressed: () => setState(() => _image = null), icon: Icon(Icons.close, color: c.danger)),
+              IconButton(
+                tooltip: 'Fotoğraf ekle',
+                onPressed: _posting ? null : _pickImages,
+                icon: Icon(Icons.image_outlined, color: c.primary),
+              ),
+              IconButton(
+                tooltip: 'Video ekle (en fazla 3 dk, 15 MB)',
+                onPressed: _posting ? null : _pickVideo,
+                icon: Icon(Icons.videocam_outlined, color: c.primary),
+              ),
             ],
           ),
-          const SizedBox(height: 18),
-          Text('KİMLER GÖRSÜN', style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 14),
+          Text('KİMLER GÖRSÜN',
+              style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           RadioListTile<bool>(
             contentPadding: EdgeInsets.zero,
@@ -538,8 +712,10 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
             value: true,
             groupValue: _custom,
             title: Text('Seçtiğim kişiler', style: TextStyle(color: c.textPrimary)),
-            subtitle: Text(_custom ? '${_allowed.length} kişi seçildi' : 'Yalnızca seçtiğiniz kişiler görür',
-                style: TextStyle(color: c.textSecondary)),
+            subtitle: Text(
+              _custom ? '${_allowed.length} kişi seçildi' : 'Yalnızca seçtiğiniz kişiler görür',
+              style: TextStyle(color: c.textSecondary),
+            ),
             onChanged: (v) {
               setState(() => _custom = v!);
               _pickAudience();
@@ -552,7 +728,11 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
               label: Text('Kişileri düzenle', style: TextStyle(color: c.primary)),
             ),
           const SizedBox(height: 10),
-          Text('Hikayeler 24 saat sonra kaybolur.', style: TextStyle(color: c.textSecondary, fontSize: 12)),
+          Text(
+            'Hikayeler 24 saat sonra kaybolur. Foto ve video en fazla 15 MB, video en fazla 3 dk. '
+            'Bir paylaşımda en fazla $kMaxStoryItems öğe.',
+            style: TextStyle(color: c.textSecondary, fontSize: 12, height: 1.4),
+          ),
         ],
       ),
     );
@@ -560,7 +740,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
 }
 
 // ============================================================
-// HİKAYE GÖRÜNTÜLEYİCİ
+// HİKAYE GÖRÜNTÜLEYİCİ: foto ve video, video süresine göre ilerleme
 // ============================================================
 class StoryViewerPage extends StatefulWidget {
   final List<Map<String, dynamic>> items;
@@ -577,11 +757,31 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
       AnimationController(vsync: this, duration: const Duration(seconds: 5));
   int _index = 0;
   String? _signedUrl;
+  VideoPlayerController? _video;
+  bool _videoReady = false;
+  bool _videoFailed = false;
+  int _token = 0; // eski yüklemelerin sonuçlarını yok saymak için
+
+  static final Map<String, String> _urlCache = {};
 
   Map<String, dynamic> get _cur => widget.items[_index];
+  bool get _isVideo => _cur['kind'] == 'video';
 
-  // Oturum boyunca imzalı URL önbelleği (her geçişte yeniden imzalanmaz)
-  static final Map<String, String> _urlCache = {};
+  @override
+  void initState() {
+    super.initState();
+    _progress.addStatusListener((s) {
+      if (s == AnimationStatus.completed) _next();
+    });
+    _show();
+  }
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    _video?.dispose();
+    super.dispose();
+  }
 
   Future<String?> _signedFor(String path) async {
     final hit = _urlCache[path];
@@ -598,51 +798,76 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
   void _preloadNext() {
     if (_index + 1 >= widget.items.length) return;
     final n = widget.items[_index + 1];
-    if (n['kind'] == 'image' && n['media_path'] != null) {
+    if ((n['kind'] == 'image' || n['kind'] == 'video') && n['media_path'] != null) {
       _signedFor(n['media_path'] as String);
     }
   }
 
-  String _timeAgo(dynamic iso) {
-    final t = DateTime.tryParse('$iso')?.toLocal();
-    if (t == null) return '';
-    final d = DateTime.now().difference(t);
-    if (d.inMinutes < 1) return 'şimdi';
-    if (d.inHours < 1) return '${d.inMinutes} dk önce';
-    return '${d.inHours} sa önce';
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _progress.addStatusListener((s) {
-      if (s == AnimationStatus.completed) _next();
-    });
-    _show();
-  }
-
-  @override
-  void dispose() {
-    _progress.dispose();
-    super.dispose();
+  Future<void> _disposeVideo() async {
+    final v = _video;
+    _video = null;
+    _videoReady = false;
+    _videoFailed = false;
+    await v?.dispose();
   }
 
   Future<void> _show() async {
+    final token = ++_token;
     _progress.stop();
     _progress.reset();
+    await _disposeVideo();
+    if (!mounted) return;
     setState(() => _signedUrl = null);
+
     final cur = _cur;
     if (!widget.isMine) {
       try {
         await _sb.rpc('mark_story_viewed', params: {'p_story': cur['story_id']});
       } catch (_) {}
     }
-    if (cur['kind'] == 'image' && cur['media_path'] != null) {
-      final url = await _signedFor(cur['media_path'] as String);
-      if (mounted && url != null) setState(() => _signedUrl = url);
+    if (!mounted || token != _token) return;
+
+    final path = cur['media_path'] as String?;
+    if (cur['kind'] == 'video' && path != null) {
+      final url = await _signedFor(path);
+      if (!mounted || token != _token) return;
+      if (url == null) {
+        setState(() => _videoFailed = true);
+        _progress.duration = const Duration(seconds: 5);
+        _progress.forward();
+        return;
+      }
+      final v = VideoPlayerController.networkUrl(Uri.parse(url));
+      try {
+        await v.initialize().timeout(const Duration(seconds: 12));
+      } catch (_) {
+        await v.dispose();
+        if (!mounted || token != _token) return;
+        setState(() => _videoFailed = true);
+        _progress.duration = const Duration(seconds: 5);
+        _progress.forward();
+        return;
+      }
+      if (!mounted || token != _token) {
+        await v.dispose();
+        return;
+      }
+      _video = v;
+      final len = v.value.duration.inMilliseconds;
+      _progress.duration = Duration(milliseconds: len > 0 ? len : 5000);
+      setState(() => _videoReady = true);
+      await v.play();
+      _progress.forward();
+    } else {
+      if (path != null) {
+        final url = await _signedFor(path);
+        if (!mounted || token != _token) return;
+        setState(() => _signedUrl = url);
+      }
+      _progress.duration = const Duration(seconds: 5);
+      _progress.forward();
     }
     _preloadNext();
-    if (mounted) _progress.forward();
   }
 
   void _next() {
@@ -661,11 +886,31 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
     } else {
       _progress.reset();
       _progress.forward();
+      _video?.seekTo(Duration.zero);
     }
   }
 
-  Future<void> _showViewers() async {
+  void _pause() {
     _progress.stop();
+    _video?.pause();
+  }
+
+  void _resume() {
+    _progress.forward();
+    _video?.play();
+  }
+
+  String _timeAgo(dynamic iso) {
+    final t = DateTime.tryParse('$iso')?.toLocal();
+    if (t == null) return '';
+    final d = DateTime.now().difference(t);
+    if (d.inMinutes < 1) return 'şimdi';
+    if (d.inHours < 1) return '${d.inMinutes} dk önce';
+    return '${d.inHours} sa önce';
+  }
+
+  Future<void> _showViewers() async {
+    _pause();
     final c = context.appColors;
     try {
       final rows = await _sb.rpc('story_viewers', params: {'p_story': _cur['story_id']}) as List;
@@ -696,12 +941,12 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
         ),
       );
     } finally {
-      if (mounted) _progress.forward();
+      if (mounted) _resume();
     }
   }
 
   Future<void> _delete() async {
-    _progress.stop();
+    _pause();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -714,18 +959,49 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
       ),
     );
     if (ok != true) {
-      _progress.forward();
+      _resume();
       return;
     }
     try {
       await _sb.rpc('delete_story', params: {'p_story': _cur['story_id']});
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      _progress.forward();
+      _resume();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Silinemedi: $e')));
       }
     }
+  }
+
+  Widget _media(AppColors c) {
+    final cur = _cur;
+    if (cur['kind'] == 'text') {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Text(cur['body']?.toString() ?? '',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
+        ),
+      );
+    }
+    if (_isVideo) {
+      if (_videoFailed) {
+        return const Center(child: Icon(Icons.error_outline, color: Colors.white70, size: 48));
+      }
+      if (!_videoReady || _video == null) {
+        return const Center(child: CircularProgressIndicator(color: Colors.white));
+      }
+      return Center(
+        child: AspectRatio(
+          aspectRatio: _video!.value.aspectRatio,
+          child: VideoPlayer(_video!),
+        ),
+      );
+    }
+    return _signedUrl == null
+        ? const Center(child: CircularProgressIndicator(color: Colors.white))
+        : CachedNetworkImage(imageUrl: _signedUrl!, fit: BoxFit.contain);
   }
 
   @override
@@ -734,6 +1010,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
     final cur = _cur;
     final isText = cur['kind'] == 'text';
     final bg = isText ? Color((cur['bg_color'] as num?)?.toInt() ?? kStoryColors[0]) : Colors.black;
+    final caption = (cur['body'] ?? '').toString();
 
     return Scaffold(
       backgroundColor: bg,
@@ -743,36 +1020,28 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
           final w = MediaQuery.of(context).size.width;
           d.localPosition.dx < w / 3 ? _prev() : _next();
         },
-        onLongPressStart: (_) => _progress.stop(),
-        onLongPressEnd: (_) => _progress.forward(),
+        onLongPressStart: (_) => _pause(),
+        onLongPressEnd: (_) => _resume(),
         child: SafeArea(
           child: Stack(
             children: [
-              Positioned.fill(
-                child: isText
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(28),
-                          child: Text(cur['body']?.toString() ?? '',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
-                        ),
-                      )
-                    : _signedUrl == null
-                        ? const Center(child: CircularProgressIndicator(color: Colors.white))
-                        : Column(
-                            children: [
-                              Expanded(child: CachedNetworkImage(imageUrl: _signedUrl!, fit: BoxFit.contain)),
-                              if ((cur['body'] ?? '').toString().isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.all(20),
-                                  child: Text(cur['body'].toString(),
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(color: Colors.white, fontSize: 18)),
-                                ),
-                            ],
-                          ),
-              ),
+              Positioned.fill(child: _media(c)),
+              if (!isText && caption.isNotEmpty)
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: 30,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.black54,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(caption,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontSize: 16)),
+                  ),
+                ),
               Positioned(
                 top: 8,
                 left: 10,
