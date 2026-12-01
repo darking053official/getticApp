@@ -26,6 +26,9 @@ class FriendService {
 
   Future<List<Map<String, dynamic>>> friends() async => _list(await _sb.rpc('my_friends'));
 
+  Future<List<Map<String, dynamic>>> suggested({int limit = 10}) async =>
+      _list(await _sb.rpc('suggested_friends', params: {'p_limit': limit}));
+
   Future<List<Map<String, dynamic>>> incoming() async =>
       _list(await _sb.rpc('incoming_friend_requests'));
 
