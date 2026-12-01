@@ -26,6 +26,8 @@ import 'new_group_page.dart';
 import '../services/chat_lock_service.dart';
 import '../services/chat_cache.dart';
 import 'stories_tab.dart';
+import 'friends_page.dart';
+import '../widgets/suggested_friends_card.dart';
 import '../services/desktop_notifier.dart';
 import '../services/notification_privacy.dart';
 import 'settings_page.dart';
@@ -877,6 +879,14 @@ class _ChatListPageState extends State<ChatListPage>
           ),
           const Spacer(),
           IconButton(
+            tooltip: 'Arkadaşlar',
+            icon: Icon(Icons.people_outline, color: c.textSecondary, size: 26),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const FriendsPage()),
+            ),
+          ),
+          IconButton(
             tooltip: 'Ara',
             icon: Icon(Icons.search, color: c.textSecondary, size: 26),
             onPressed: () => _searchFocus.requestFocus(),
@@ -941,6 +951,10 @@ class _ChatListPageState extends State<ChatListPage>
     );
   }
 
+  /// Önerilen arkadaş kartı: sohbet listesinin ortasında (en az 2 sohbet varken, yalnızca Sohbetler sekmesinde)
+  bool get _showSuggestion => _currentIndex == 0 && _view.length > 1;
+  int get _suggestionIndex => _view.length > 3 ? 3 : _view.length ~/ 2;
+
   Widget _buildList(AppColors c) {
     if (_loading && _all.isEmpty) return _buildSkeleton(c);
 
@@ -965,8 +979,12 @@ class _ChatListPageState extends State<ChatListPage>
         physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        itemCount: _view.length,
-        itemBuilder: (_, i) => _buildConversationTile(c, _view[i]),
+        itemCount: _view.length + (_showSuggestion ? 1 : 0),
+        itemBuilder: (_, i) {
+          if (_showSuggestion && i == _suggestionIndex) return const SuggestedFriendsCard();
+          final idx = (_showSuggestion && i > _suggestionIndex) ? i - 1 : i;
+          return _buildConversationTile(c, _view[idx]);
+        },
       ),
     );
   }
