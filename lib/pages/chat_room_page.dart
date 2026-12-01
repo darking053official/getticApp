@@ -3296,78 +3296,89 @@ class _ChatRoomPageState extends State<ChatRoomPage>
 
   Widget _buildInputBar() {
     final c = context.appColors;
-    return Container(
-      color: c.surface,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(4, 4, 6, 4),
-            decoration: BoxDecoration(
-              color: c.surfaceVariant,
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: c.border),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                IconButton(
-                  icon: Icon(Icons.add_circle_outline, color: c.textSecondary),
-                  onPressed: _isUploading ? null : _showAttachmentMenu,
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: TextField(
-                      controller: _controller,
-                      focusNode: _inputFocus,
-                      minLines: 1,
-                      maxLines: 5,
-                      textCapitalization: TextCapitalization.sentences,
-                      style: TextStyle(color: c.textPrimary, fontSize: 15),
-                      onChanged: _onTyping,
-                      decoration: InputDecoration.collapsed(
-                        hintText: 'Mesaj yaz...',
-                        hintStyle: TextStyle(color: c.textHint),
-                      ),
-                    ),
+    const double h = 48; // hap şeklinin yüksekliği
+    // Dış katman şeffaf: yalnızca hap görünür, arka planda kutu yok
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: h),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          decoration: BoxDecoration(
+            color: c.surfaceVariant,
+            borderRadius: BorderRadius.circular(h / 2),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _pillIcon(c, Icons.add_rounded, _isUploading ? null : _showAttachmentMenu),
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  focusNode: _inputFocus,
+                  minLines: 1,
+                  maxLines: 5,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: TextStyle(color: c.textPrimary, fontSize: 15),
+                  onChanged: _onTyping,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                    hintText: 'Mesaj yaz...',
+                    hintStyle: TextStyle(color: c.textHint),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Emoji ve çıkartmalar',
-                  icon: Icon(
-                    _showEmoji ? Icons.keyboard_alt_outlined : Icons.emoji_emotions_outlined,
-                    color: c.textSecondary,
-                  ),
-                  onPressed: _toggleEmoji,
-                ),
-                ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: _controller,
-                  builder: (context, value, _) {
-                    final hasText = value.text.trim().isNotEmpty;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 2),
-                      child: CircleAvatar(
-                        backgroundColor: c.primary,
-                        radius: 20,
-                        child: IconButton(
-                          padding: EdgeInsets.zero,
-                          icon: Icon(hasText ? Icons.send_rounded : Icons.mic_rounded,
-                              color: Colors.white, size: 19),
-                          onPressed: hasText
-                              ? (_isSending ? null : () => _send())
-                              : () => _startRecording(),
+              ),
+              _pillIcon(
+                c,
+                _showEmoji ? Icons.keyboard_alt_outlined : Icons.emoji_emotions_outlined,
+                _toggleEmoji,
+                tooltip: 'Emoji ve çıkartmalar',
+              ),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _controller,
+                builder: (context, value, _) {
+                  final hasText = value.text.trim().isNotEmpty;
+                  return Material(
+                    color: c.primary,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: hasText
+                          ? (_isSending ? null : () => _send())
+                          : () => _startRecording(),
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Icon(
+                          hasText ? Icons.send_rounded : Icons.mic_rounded,
+                          color: Colors.white,
+                          size: 19,
                         ),
                       ),
-                    );
-                  },
-                ),
-              ],
-            ),
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _pillIcon(AppColors c, IconData icon, VoidCallback? onTap, {String? tooltip}) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onTap,
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.all(6),
+      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+      icon: Icon(icon, color: c.textSecondary, size: 22),
     );
   }
 
