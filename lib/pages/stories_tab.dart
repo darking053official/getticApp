@@ -25,6 +25,12 @@ import '../services/friend_service.dart';
 const List<int> kStoryColors = [
   0xFF7C3AED, 0xFF2563EB, 0xFF0D9488, 0xFFDB2777, 0xFFEA580C, 0xFF16A34A, 0xFF1F2937,
 ];
+/// Veritabanı int4 olduğu için renk 32-bit işaretli değer olarak saklanır
+int storyColorToDb(int argb) => argb >= 0x80000000 ? argb - 0x100000000 : argb;
+
+/// Veritabanından okunan değeri ARGB rengine çevirir
+int storyColorFromDb(int v) => v & 0xFFFFFFFF;
+
 const int kMaxStoryBytes = 15 * 1024 * 1024; // 15 MB
 const int kMaxMediaMs = 180000; // video ve müzik: 3 dakika
 const int kMaxStoryItems = 10; // bir paylaşımda en fazla öğe
@@ -567,7 +573,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
 
       if (_drafts.isEmpty) {
         await _create(
-          kind: 'text', body: body, bg: kStoryColors[_colorIndex], path: null, durationMs: null,
+          kind: 'text', body: body, bg: storyColorToDb(kStoryColors[_colorIndex]), path: null, durationMs: null,
           audience: audience, allowed: allowed, audioPath: audioPath, note: noteOrNull,
           music: _track?.toJson(),
         );
@@ -1144,7 +1150,9 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
     final c = context.appColors;
     final cur = _cur;
     final isText = cur['kind'] == 'text';
-    final bg = isText ? Color((cur['bg_color'] as num?)?.toInt() ?? kStoryColors[0]) : Colors.black;
+    final bg = isText
+        ? Color(storyColorFromDb((cur['bg_color'] as num?)?.toInt() ?? kStoryColors[0]))
+        : Colors.black;
     final caption = (cur['body'] ?? '').toString();
     final note = (cur['note'] ?? '').toString();
     final hasMusic = cur['music_id'] != null;
@@ -1347,8 +1355,23 @@ bool isCommercialCc(String license) {
 }
 
 Future<List<Map<String, dynamic>>> audiusSearch(String q) async {
-  final uri = Uri.parse('$kAudiusBase/tracks/search')
-      .replace(queryParameters: {'query': q, 'app_name': kAudiusApp});
+  final out = <Map<String, dynamic>>[];
+  for (var page = 0; page < 4; page++) {
+    final batch = await _audiusPage(q, offset: page * 50);
+    if (batch.isEmpty) break;
+    out.addAll(batch);
+    if (out.where((m) => m['_ok'] == true).length >= 15) break;
+  }
+  return out;
+}
+
+Future<List<Map<String, dynamic>>> _audiusPage(String q, {int offset = 0}) async {
+  final uri = Uri.parse('$kAudiusBase/tracks/search').replace(queryParameters: {
+    'query': q,
+    'app_name': kAudiusApp,
+    'limit': '50',
+    'offset': '$offset',
+  });
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   try {
     final req = await client.getUrl(uri);
@@ -1427,7 +1450,7 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
       final rows = await audiusSearch(q);
       if (!mounted) return;
       setState(() {
-        _results = rows;
+        _results = rows.where((m) => m['_ok'] == true).toList();
         _loading = false;
       });
     } catch (e) {
@@ -1547,7 +1570,11 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
+            Text(
+              _loading ? '' : '${_results.length} uygun parça bulundu',
+              style: TextStyle(color: c.textSecondary, fontSize: 12),
+            ),
             Expanded(
               child: _loading
                   ? Center(child: CircularProgressIndicator(color: c.primary))
@@ -1576,7 +1603,7 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                                           fontWeight: FontWeight.w600)),
                                   subtitle: Text(
                                     '${t['user']?['name'] ?? ''} · ${_mmss(secs)}\n'
-                                    '${ok ? t['_lic'] : 'Ticari kullanıma açık değil'}',
+                                    '${ok ? t['_lic'] : 'Kullanılamaz: ${t['license'] ?? 'lisans bilgisi yok'}'}',
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(color: c.textSecondary, fontSize: 12),
