@@ -73,6 +73,7 @@ class _ChatListPageState extends State<ChatListPage>
 
   String _query = '';
   bool _loading = true;
+  bool _syncing = false;
   String? _error;
   int _currentIndex = 0; // 0 Sohbetler, 1 Durum, 2 Arşiv, 3 Ayarlar
 
@@ -366,6 +367,7 @@ class _ChatListPageState extends State<ChatListPage>
       return;
     }
     _loadInFlight = true;
+    if (mounted) setState(() => _syncing = true);
 
     if (!silent && mounted && _all.isEmpty) {
       setState(() => _loading = true);
@@ -396,6 +398,7 @@ class _ChatListPageState extends State<ChatListPage>
       if (toastOnError) _snack('Yenilenemedi: $e', isError: true);
     } finally {
       _loadInFlight = false;
+      if (mounted) setState(() => _syncing = false);
       if (_loadQueued) {
         _loadQueued = false;
         _scheduleReload();
@@ -836,6 +839,7 @@ class _ChatListPageState extends State<ChatListPage>
           child: Column(
             children: [
               _buildHeader(c, archive),
+              _buildSyncBar(c),
               _buildSearchBar(c),
               const SizedBox(height: 8),
               Expanded(child: _buildList(c)),
@@ -954,6 +958,46 @@ class _ChatListPageState extends State<ChatListPage>
   /// Önerilen arkadaş kartı: sohbet listesinin ortasında (en az 2 sohbet varken, yalnızca Sohbetler sekmesinde)
   bool get _showSuggestion => _currentIndex == 0 && _view.length > 1;
   int get _suggestionIndex => _view.length > 3 ? 3 : _view.length ~/ 2;
+
+  /// Senkronizasyon göstergesi: üstte küçük, dönen simgeli kapsül
+  Widget _buildSyncBar(AppColors c) {
+    final show = _syncing && _all.isNotEmpty;
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+      child: show
+          ? Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 4),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: c.border),
+                    boxShadow: [
+                      BoxShadow(color: Colors.black.withOpacity(0.12), blurRadius: 10, offset: const Offset(0, 3)),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: c.primary),
+                      ),
+                      const SizedBox(width: 8),
+                      Text('Senkronize ediliyor',
+                          style: TextStyle(color: c.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          : const SizedBox(width: double.infinity),
+    );
+  }
 
   Widget _buildList(AppColors c) {
     if (_loading && _all.isEmpty) return _buildSkeleton(c);
