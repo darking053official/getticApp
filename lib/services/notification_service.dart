@@ -57,6 +57,7 @@ class NotificationService {
     tz.initializeTimeZones();
 
     const android = AndroidInitializationSettings(_iconMessage);
+    const linux = LinuxInitializationSettings(defaultActionName: 'Gettic\'te aç');
     const ios = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
@@ -64,7 +65,11 @@ class NotificationService {
     );
 
     await _plugin.initialize(
-      const InitializationSettings(android: android, iOS: ios),
+      const InitializationSettings(
+        android: android,
+        iOS: ios,
+        linux: linux,
+      ),
       onDidReceiveNotificationResponse: (r) {
         final cb = _onResponse;
         if (cb != null) cb(r);
@@ -168,6 +173,7 @@ class NotificationService {
       title,
       s.notifMessagePreview ? body : 'Yeni mesaj',
       NotificationDetails(
+        linux: const LinuxNotificationDetails(),
         android: AndroidNotificationDetails(
           channelId,
           'Mesaj bildirimleri',
@@ -236,6 +242,7 @@ class NotificationService {
       video ? 'Görüntülü arama' : 'Sesli arama',
       '$fromName arıyor',
       NotificationDetails(
+        linux: const LinuxNotificationDetails(),
         android: AndroidNotificationDetails(
           channelId,
           'Gelen aramalar',
@@ -279,6 +286,7 @@ class NotificationService {
       'Cevapsız arama',
       '$fromName ${video ? 'görüntülü' : 'sesli'} aradı',
       NotificationDetails(
+        linux: const LinuxNotificationDetails(),
         android: AndroidNotificationDetails(
           channelId,
           'Cevapsız aramalar',
@@ -309,6 +317,7 @@ class NotificationService {
       body,
       tz.TZDateTime.from(scheduledTime, tz.local),
       NotificationDetails(
+        linux: const LinuxNotificationDetails(),
         android: AndroidNotificationDetails(
           messageChannelId(sound: true, vibrate: true),
           'Mesaj bildirimleri',
