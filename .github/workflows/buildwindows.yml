@@ -47,6 +47,15 @@ jobs:
           Remove-Item -Path "$cacheDir\flutter_tools.stamp" -ErrorAction SilentlyContinue
           Remove-Item -Path "$cacheDir\flutter_tools.snapshot" -ErrorAction SilentlyContinue
 
+      - name: Set Gettic app icon
+        shell: pwsh
+        run: |
+          # Depodaki ci/windows/app_icon.ico, .exe simgesi olur (Flutter varsayılanının yerine)
+          if (-not (Test-Path "ci/windows/app_icon.ico")) { throw "ci/windows/app_icon.ico bulunamadı" }
+          New-Item -ItemType Directory -Force -Path "windows/runner/resources" | Out-Null
+          Copy-Item -Path "ci/windows/app_icon.ico" -Destination "windows/runner/resources/app_icon.ico" -Force
+          Write-Host "Uygulama simgesi yerleştirildi"
+
       - name: Install Visual Studio ATL
         shell: pwsh
         run: |
@@ -83,6 +92,38 @@ jobs:
         shell: pwsh
         run: flutter build windows --release
 
+      - name: Bundle Visual C++ runtime
+        shell: pwsh
+        run: |
+          # VCRUNTIME140.dll gibi DLL'ler kullanıcının bilgisayarında olmayabilir.
+          # Microsoft'un yeniden dağıtılabilir çalışma zamanı DLL'lerini uygulamayla birlikte paketliyoruz.
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -property installationPath
+          $releaseDir = "build\windows\x64\runner\Release"
+          if (-not (Test-Path $releaseDir)) { throw "Release klasörü bulunamadı: $releaseDir" }
+
+          $redist = Get-ChildItem -Path "$vsPath\VC\Redist\MSVC" -Recurse -Filter vcruntime140.dll -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\' } |
+            Select-Object -First 1
+          if (-not $redist) { throw "Visual C++ çalışma zamanı (x64) bulunamadı" }
+          $src = $redist.DirectoryName
+          Write-Host "Çalışma zamanı klasörü: $src"
+
+          $dlls = @(
+            'vcruntime140.dll', 'vcruntime140_1.dll',
+            'msvcp140.dll', 'msvcp140_1.dll', 'msvcp140_2.dll', 'msvcp140_codecvt_ids.dll',
+            'concrt140.dll'
+          )
+          foreach ($d in $dlls) {
+            $p = Join-Path $src $d
+            if (Test-Path $p) {
+              Copy-Item $p $releaseDir -Force
+              Write-Host "Paketlendi: $d"
+            } else {
+              Write-Host "::warning::$d bulunamadı"
+            }
+          }
+
       - name: Sign Windows binaries (optional)
         shell: pwsh
         env:
@@ -114,15 +155,20 @@ jobs:
             Remove-Item -Path $pfx -Force -ErrorAction SilentlyContinue
           }
 
-      - name: Package release artifact
+      - name: Build installer (gettic-setup.exe)
         shell: pwsh
         run: |
-          $releaseDir = "build\windows\x64\runner\Release"
-          if (-not (Test-Path $releaseDir)) { throw "Paketlenecek Release klasörü bulunamadı: $releaseDir" }
-          Compress-Archive -Path "$releaseDir\*" -DestinationPath "gettic-windows.zip" -Force
+          # Inno Setup (ücretsiz) ile tek kurulum dosyası üretir
+          choco install innosetup -y --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe bulunamadı: $iscc" }
+          & $iscc "ci\windows\gettic.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Kurulum dosyası oluşturulamadı" }
+          if (-not (Test-Path "build\installer\gettic-setup.exe")) { throw "gettic-setup.exe bulunamadı" }
+          Write-Host "Oluşturuldu: build\installer\gettic-setup.exe"
 
-      - name: Upload Windows artifact
+      - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: gettic-windows
-          path: gettic-windows.zip
+          name: gettic-windows-setup
+          path: build/installer/gettic-setup.exe
