@@ -17,11 +17,10 @@ class MediaPicker {
   static Future<File?> pickImage({
     ImageSource source = ImageSource.gallery,
     double? maxWidth,
-    double? maxHeight,
+    double? maxHeight, // <--- Bu parametre mutlaka olmalı
     int? imageQuality,
   }) async {
     if (_desktop) {
-      // Masaüstü platformlarda file_picker kullanılır, maxWidth/maxHeight/imageQuality desteklemez ama parametreler hata vermemesi için karşılanır
       final r = await FilePicker.platform.pickFiles(type: FileType.image, allowMultiple: false);
       final p = r?.files.single.path;
       return p == null ? null : File(p);
@@ -37,7 +36,7 @@ class MediaPicker {
 
   static Future<List<File>> pickMultiImage({
     double? maxWidth,
-    double? maxHeight,
+    double? maxHeight, // <--- Bu parametre mutlaka olmalı
     int? imageQuality,
   }) async {
     if (_desktop) {
