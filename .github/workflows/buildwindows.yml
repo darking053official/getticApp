@@ -88,6 +88,9 @@ jobs:
         shell: pwsh
         run: flutter pub get
 
+      - name: Clean Flutter Build
+        run: flutter clean
+
       - name: Build Windows release
         shell: pwsh
         run: flutter build windows --release
