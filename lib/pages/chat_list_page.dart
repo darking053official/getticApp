@@ -1058,7 +1058,12 @@ class _ChatListPageState extends State<ChatListPage>
                 _buildSyncBar(c),
                 _buildSearchBar(c),
                 const SizedBox(height: 8),
-                Expanded(child: _buildList(c)),
+                Expanded(
+                  child: ValueListenableBuilder<DesktopChat?>(
+                    valueListenable: DesktopSelection.current,
+                    builder: (_, __, ___) => _buildList(c),
+                  ),
+                ),
               ],
             ),
           ),
@@ -1452,7 +1457,9 @@ class _ChatListPageState extends State<ChatListPage>
       case 'gif':
         return 'GIF';
       default:
-        return (lastMsg['content'] ?? '').toString();
+        final raw = (lastMsg['content'] ?? '').toString();
+        if (RegExp(r'^:(sticker:[a-z]+|stk:[^\s:]+):$').hasMatch(raw)) return 'Çıkartma';
+        return raw;
     }
   }
 
@@ -1479,6 +1486,14 @@ class _ChatListPageState extends State<ChatListPage>
       ),
       child: Icon(icon, color: Colors.white),
     );
+  }
+
+  /// Satır arka planı: PC'de sağda açık olan sohbet vurgulanır, okunmamışlar yüzey rengiyle
+  Color _rowColor(AppColors c, dynamic unread, String id) {
+    final selected = isWideLayout(context) && DesktopSelection.current.value?.conversationId == id;
+    if (selected) return c.primary.withOpacity(0.14);
+    final n = (unread is num) ? unread : 0;
+    return n > 0 ? c.surface : Colors.transparent;
   }
 
   Widget _buildConversationTile(AppColors c, Map<String, dynamic> item) {
@@ -1532,7 +1547,7 @@ class _ChatListPageState extends State<ChatListPage>
         },
         onDismissed: (_) => _toggleArchive(id),
         child: Material(
-          color: unread > 0 ? c.surface : Colors.transparent,
+          color: _rowColor(c, unread, item['conversation_id'].toString()),
           borderRadius: BorderRadius.circular(16),
           clipBehavior: Clip.antiAlias,
           child: ListTile(
@@ -1687,7 +1702,7 @@ class _ChatListPageState extends State<ChatListPage>
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: unread > 0 ? c.surface : Colors.transparent,
+        color: _rowColor(c, unread, item['conversation_id'].toString()),
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: ListTile(

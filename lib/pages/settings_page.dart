@@ -16,6 +16,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'accessibility_page.dart';
 import 'palette_picker_page.dart';
+import '../services/account_service.dart';
+import 'blocked_users_page.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path_provider/path_provider.dart';
@@ -327,15 +329,9 @@ class _SettingsPageState extends State<SettingsPage> {
     );
     if (ok != true) return;
     try {
-      final userId = _service.currentUser?.id;
-      if (userId != null) {
-        await Supabase.instance.client
-            .from(AppConstants.tableProfiles)
-            .delete()
-            .eq('id', userId);
-      }
       CloudVaults.lockAll();
-      await _service.deleteAccount();
+      await AccountService.instance.deleteMyAccount();
+      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } catch (e) {
       _snack('Hata: $e', isError: true);
     }
@@ -1153,6 +1149,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   _divider(c),
                   _tile(c, Icons.article_outlined, 'Açık kaynak lisansları',
                       onTap: _showLicenses),
+                ]),
+
+                _section('Gizlilik', c),
+                _card(c, [
+                  _tile(c, Icons.block, 'Engellenenler',
+                      subtitle: 'Engellediğiniz kişiler ve engeli kaldırma',
+                      onTap: () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const BlockedUsersPage()))),
                 ]),
 
                 _section('Tehlikeli bölge', c, color: c.danger),

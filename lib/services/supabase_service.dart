@@ -374,6 +374,27 @@ class SupabaseService {
     }
   }
 
+  /// Geçmişte arama için: verilen tarihten önceki mesajları sayfa sayfa çeker ve çözer.
+  /// Dönüş: eskiden yeniye sıralı.
+  Future<List<Message>> getOlderMessagesDecrypted(String conversationId, DateTime before,
+      {int limit = 100}) async {
+    try {
+      final rows = await _client
+          .from(AppConstants.tableMessages)
+          .select()
+          .eq('conversation_id', conversationId)
+          .lt('created_at', before.toUtc().toIso8601String())
+          .order('created_at', ascending: false)
+          .limit(limit);
+      final list = await Future.wait((rows as List).map(
+          (j) => E2eeChat.instance.toMessage(Map<String, dynamic>.from(j as Map))));
+      return list.reversed.toList();
+    } catch (e) {
+      print('Eski mesaj çekme hatası: $e');
+      return [];
+    }
+  }
+
   Stream<List<Message>> streamMessages(String conversationId) {
     return _client
         .from(AppConstants.tableMessages)

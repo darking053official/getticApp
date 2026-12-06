@@ -1283,6 +1283,10 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   // ==========================================
   void _showSearchSheet() {
     final controller = TextEditingController();
+    final deep = <Message>[];
+    var busy = false;
+    var deepDone = false;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1292,20 +1296,53 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) {
+          final c = context.appColors;
           final q = controller.text.trim().toLowerCase();
-          final results = q.isEmpty
+
+          // Yüklü mesajlarda arama
+          final loaded = q.isEmpty
               ? <Message>[]
               : _messages
-                  .where((m) =>
-                      !m.isDeleted &&
-                      (m.content ?? '').toLowerCase().contains(q))
+                  .where((m) => !m.isDeleted && (m.content ?? '').toLowerCase().contains(q))
                   .toList()
                   .reversed
-                  .take(50)
                   .toList();
+          final loadedIds = loaded.map((m) => m.id).toSet();
+          final olderHits = deep.where((m) => !loadedIds.contains(m.id)).toList();
+          final results = [...loaded, ...olderHits];
+
+          // Geçmişte arama: eski mesajları sayfa sayfa çekip çözer (en fazla ~1000 mesaj)
+          Future<void> deepSearch() async {
+            final query = controller.text.trim().toLowerCase();
+            if (query.isEmpty || _messages.isEmpty) return;
+            setS(() {
+              busy = true;
+              deepDone = false;
+              deep.clear();
+            });
+            var before = _createdAtOf(_messages.first) ?? DateTime.now();
+            for (var page = 0; page < 10 && mounted; page++) {
+              final older = await _service.getOlderMessagesDecrypted(widget.conversationId, before);
+              if (older.isEmpty) break;
+              for (final m in older.reversed) {
+                if (!m.isDeleted && (m.content ?? '').toLowerCase().contains(query)) {
+                  deep.add(m);
+                }
+              }
+              before = _createdAtOf(older.first) ?? before;
+              if (ctx.mounted) setS(() {});
+              if (deep.length >= 100) break;
+            }
+            if (ctx.mounted) {
+              setS(() {
+                busy = false;
+                deepDone = true;
+              });
+            }
+          }
+
           return Padding(
-            padding: EdgeInsets.fromLTRB(
-                16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+            padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
             child: SizedBox(
               height: MediaQuery.of(ctx).size.height * 0.6,
               child: Column(
@@ -1313,22 +1350,43 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                   TextField(
                     controller: controller,
                     autofocus: true,
-                    style: TextStyle(color: context.appColors.textPrimary),
+                    style: TextStyle(color: c.textPrimary),
                     decoration: InputDecoration(
                       hintText: 'Mesajlarda ara...',
-                      prefixIcon:
-                          Icon(Icons.search, color: context.appColors.textSecondary),
+                      prefixIcon: Icon(Icons.search, color: c.textSecondary),
                     ),
                     onChanged: (_) => setS(() {}),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      TextButton.icon(
+                        onPressed: busy ? null : deepSearch,
+                        icon: Icon(Icons.history, color: c.primary, size: 18),
+                        label: Text(
+                          busy ? 'Geçmiş taranıyor...' : 'Geçmişte ara',
+                          style: TextStyle(color: c.primary),
+                        ),
+                      ),
+                      if (busy)
+                        SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: c.primary),
+                        ),
+                      const Spacer(),
+                      if (deepDone)
+                        Text('${deep.length} geçmiş sonuç',
+                            style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
                   Expanded(
                     child: results.isEmpty
                         ? Center(
                             child: Text(
                               q.isEmpty ? 'Aramak için yazın' : 'Sonuç yok',
-                              style: TextStyle(
-                                  color: context.appColors.textSecondary),
+                              style: TextStyle(color: c.textSecondary),
                             ),
                           )
                         : ListView.builder(
@@ -1336,26 +1394,46 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                             itemBuilder: (_, i) {
                               final m = results[i];
                               final when = _createdAtOf(m);
+                              final isLoaded = _messages.any((x) => x.id == m.id);
                               return ListTile(
                                 title: Text(
                                   m.content ?? '',
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      color: context.appColors.textPrimary),
+                                  style: TextStyle(color: c.textPrimary),
                                 ),
                                 subtitle: Text(
                                   when == null
                                       ? ''
-                                      : DateFormat('dd.MM.yyyy HH:mm')
-                                          .format(when),
-                                  style: TextStyle(
-                                      color: context.appColors.textSecondary,
-                                      fontSize: 12),
+                                      : DateFormat('dd.MM.yyyy HH:mm').format(when),
+                                  style: TextStyle(color: c.textSecondary, fontSize: 12),
                                 ),
                                 onTap: () {
-                                  Navigator.pop(ctx);
-                                  _scrollToMessage(m.id);
+                                  if (isLoaded) {
+                                    Navigator.pop(ctx);
+                                    _scrollToMessage(m.id);
+                                  } else {
+                                    showDialog<void>(
+                                      context: ctx,
+                                      builder: (dctx) => AlertDialog(
+                                        backgroundColor: c.surface,
+                                        title: Text(
+                                          when == null
+                                              ? 'Eski mesaj'
+                                              : DateFormat('dd.MM.yyyy HH:mm').format(when),
+                                          style: TextStyle(color: c.textSecondary, fontSize: 13),
+                                        ),
+                                        content: Text(m.content ?? '',
+                                            style: TextStyle(color: c.textPrimary, height: 1.4)),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(dctx),
+                                            child: const Text('Kapat'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }
                                 },
                               );
                             },
@@ -1367,7 +1445,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           );
         },
       ),
-    ).whenComplete(controller.dispose);
+    );
   }
 
   void _startReply(Message m) {
@@ -2306,7 +2384,9 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       case 'file':
         return '📎 Dosya';
       default:
-        return m.content ?? '';
+        final raw = m.content ?? '';
+        if (_stickerRe.hasMatch(raw) || _customStickerRe.hasMatch(raw)) return 'Çıkartma';
+        return raw;
     }
   }
 
