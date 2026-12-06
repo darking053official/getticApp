@@ -32,6 +32,7 @@ import 'notebook_page.dart';
 import '../widgets/desktop_home_board.dart';
 import 'friends_page.dart';
 import '../widgets/suggested_friends_card.dart';
+import '../widgets/group_avatar.dart';
 import '../services/desktop_notifier.dart';
 import '../services/notification_privacy.dart';
 import 'settings_page.dart';
@@ -1682,7 +1683,6 @@ class _ChatListPageState extends State<ChatListPage>
     final name = (item['group_name'] ?? 'Grup').toString();
     final lastMsg = item['last_message'];
     final groupAvatar = item['group_avatar_url']?.toString();
-    final hasGroupAvatar = groupAvatar != null && groupAvatar.isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -1696,15 +1696,7 @@ class _ChatListPageState extends State<ChatListPage>
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          leading: CircleAvatar(
-            radius: 28,
-            backgroundColor: c.primary,
-            backgroundImage:
-                hasGroupAvatar ? CachedNetworkImageProvider(groupAvatar) : null,
-            child: hasGroupAvatar
-                ? null
-                : const Icon(Icons.groups, color: Colors.white),
-          ),
+          leading: GroupAvatar(path: groupAvatar, radius: 28),
           title: Text(
             name,
             maxLines: 1,

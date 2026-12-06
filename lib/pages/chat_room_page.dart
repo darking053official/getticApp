@@ -12,6 +12,7 @@ import 'package:intl/intl.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/media_picker.dart';
+import '../widgets/group_avatar.dart';
 import '../services/sticker_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:record/record.dart';
@@ -338,6 +339,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   static final RegExp _stickerRe = RegExp(r'^:sticker:([a-z]+):$');
   static final RegExp _customStickerRe = RegExp(r'^:stk:([^\s:]+):$');
   Future<List<UserSticker>>? _stickersFuture;
+  String? _groupAvatarPath;
   // Anında gösterilen, arka planda gönderilen mesajlar (localId -> durum)
   final Map<String, _Pend> _pend = {};
   // Görsel URL çözme sonuçları: liste kaydırılınca yeniden çözülmesin
@@ -380,6 +382,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     _loadBubbleColor();
     _loadServerPrefs();
     _loadMyLastRead();
+    _loadGroupAvatar();
     _subscribeToMessages();
     _subscribeToTyping();
     _subscribeToReads();
@@ -1655,6 +1658,19 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     });
   }
 
+  /// Grup avatarının depo yolunu alır (başlıkta göstermek için)
+  Future<void> _loadGroupAvatar() async {
+    if (!widget.isGroup) return;
+    try {
+      final row = await Supabase.instance.client
+          .from('conversations')
+          .select('group_avatar_url')
+          .eq('id', widget.conversationId)
+          .maybeSingle();
+      if (mounted) setState(() => _groupAvatarPath = row?['group_avatar_url'] as String?);
+    } catch (_) {}
+  }
+
   Future<void> _loadMyLastRead() async {
     try {
       final me = _service.currentUser?.id;
@@ -2562,7 +2578,9 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       backgroundColor: context.appColors.background,
       resizeToAvoidBottomInset: true,
       appBar: _buildAppBar(),
-      body: Column(
+      body: Container(
+        decoration: _wallpaperDecoration(),
+        child: Column(
         children: [
           _buildPinnedBanner(),
           Expanded(
@@ -2579,7 +2597,6 @@ class _ChatRoomPageState extends State<ChatRoomPage>
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 8),
-              color: context.appColors.surface,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -2630,6 +2647,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           if (_showEmoji && !_isRecording) _buildEmojiPanel(),
         ],
       ),
+      ),
     );
   }
 
@@ -2661,11 +2679,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           GestureDetector(
             onTap: widget.isGroup ? _openGroupInfo : _openProfilePreview,
             child: widget.isGroup
-                ? CircleAvatar(
-                    radius: 20,
-                    backgroundColor: context.appColors.primary,
-                    child: Icon(Icons.groups, color: Colors.white),
-                  )
+                ? GroupAvatar(path: _groupAvatarPath, radius: 20)
                 : CircleAvatar(
                     backgroundColor: context.appColors.primary,
                     radius: 20,
