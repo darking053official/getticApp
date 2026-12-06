@@ -1,5 +1,12 @@
 // ============================================================
 // lib/services/media_picker.dart
+// (.txt olarak verildi. Projeye eklerken adını media_picker.dart yapın.)
+//
+// Foto ve video seçimi platforma göre:
+//  - Android, iOS, web: image_picker (galeri, kamera, süre ve boyut ayarları)
+//  - Linux, Windows, macOS: file_picker (image_picker bu platformlarda desteklenmez)
+//
+// Gerekli paket: file_picker, image_picker (pubspec.yaml)
 // ============================================================
 
 import 'dart:io';
@@ -12,9 +19,9 @@ export 'package:image_picker/image_picker.dart' show ImageSource;
 class MediaPicker {
   MediaPicker._();
 
+  /// Masaüstünde (Linux, Windows, macOS) dosya seçici kullanılır
   static bool get _desktop => Platform.isLinux || Platform.isWindows || Platform.isMacOS;
 
-  // Parametreleri dynamic alarak derleme sırasında sürüm uyumsuzluğunu tamamen engelliyoruz
   static Future<File?> pickImage({
     ImageSource source = ImageSource.gallery,
     double? maxWidth,
@@ -26,10 +33,7 @@ class MediaPicker {
       final p = r?.files.single.path;
       return p == null ? null : File(p);
     }
-    
-    // image_picker sürüm farkından bağımsız çalışması için
-    final picker = ImagePicker();
-    final x = await picker.pickImage(
+    final x = await ImagePicker().pickImage(
       source: source,
       maxWidth: maxWidth,
       maxHeight: maxHeight,
@@ -50,9 +54,7 @@ class MediaPicker {
           .map((f) => File(f.path!))
           .toList();
     }
-    
-    final picker = ImagePicker();
-    final xs = await picker.pickMultiImage(
+    final xs = await ImagePicker().pickMultiImage(
       maxWidth: maxWidth,
       maxHeight: maxHeight,
       imageQuality: imageQuality,
@@ -69,8 +71,7 @@ class MediaPicker {
       final p = r?.files.single.path;
       return p == null ? null : File(p);
     }
-    final picker = ImagePicker();
-    final x = await picker.pickVideo(
+    final x = await ImagePicker().pickVideo(
       source: source,
       maxDuration: maxDuration,
     );
