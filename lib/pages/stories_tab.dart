@@ -1,5 +1,5 @@
 // ============================================================
-// lib/pages/stories_tab.dart
+// lib/pages/stories_tab
 // (.txt olarak verildi. Projeye eklerken adını stories_tab.dart yapın.)
 // Durum sekmesi: arkadaş hikayeleri, kendi hikayen, foto/video, müzik ve not.
 // Sınırlar: dosya en fazla 15 MB, video ve müzik en fazla 3 dk, paylaşımda en fazla 10 öğe,
@@ -15,6 +15,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/media_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
@@ -183,7 +184,10 @@ class _StoriesTabState extends State<StoriesTab> {
         label: const Text('Hikaye ekle'),
       ),
       body: SafeArea(
-        child: _loading
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: _loading
             ? Center(child: CircularProgressIndicator(color: c.primary))
             : RefreshIndicator(
                 color: c.primary,
@@ -261,6 +265,8 @@ class _StoriesTabState extends State<StoriesTab> {
                   ],
                 ),
               ),
+          ),
+        ),
       ),
     );
   }
@@ -673,7 +679,10 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
           ),
         ],
       ),
-      body: ListView(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           if (!hasMedia)
@@ -843,6 +852,8 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
           ),
         ],
       ),
+          ),
+        ),
     );
   }
 }
@@ -1156,17 +1167,31 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
     final note = (cur['note'] ?? '').toString();
     final hasMusic = cur['music_id'] != null;
 
-    return Scaffold(
+    return Focus(
+      autofocus: true,
+      onKeyEvent: _onKey,
+      child: Scaffold(
       backgroundColor: bg,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapUp: (d) {
-          final w = MediaQuery.of(context).size.width;
-          d.localPosition.dx < w / 3 ? _prev() : _next();
-        },
-        onLongPressStart: (_) => _pause(),
-        onLongPressEnd: (_) => _resume(),
-        child: SafeArea(
+      body: LayoutBuilder(
+        builder: (context, box) {
+          // PC'de (geniş ekran) 9:16 çerçeve, telefonda tam ekran
+          final desktopFrame = box.maxWidth > 560;
+          final w = desktopFrame ? 420.0 : box.maxWidth;
+          final h = desktopFrame ? (box.maxHeight > 780 ? 780.0 : box.maxHeight) : box.maxHeight;
+          return Center(
+            child: SizedBox(
+              width: w,
+              height: h,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(desktopFrame ? 18 : 0),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (d) {
+                    d.localPosition.dx < w / 3 ? _prev() : _next();
+                  },
+                  onLongPressStart: (_) => _pause(),
+                  onLongPressEnd: (_) => _resume(),
+                  child: SafeArea(
           child: Stack(
             children: [
               Positioned.fill(child: _media(c)),
@@ -1291,8 +1316,31 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
             ],
           ),
         ),
+                  ),
+                ),
+              ),
+            );
+        },
       ),
+    ),
     );
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
+    if (e.logicalKey == LogicalKeyboardKey.arrowRight) {
+      _next();
+      return KeyEventResult.handled;
+    }
+    if (e.logicalKey == LogicalKeyboardKey.arrowLeft) {
+      _prev();
+      return KeyEventResult.handled;
+    }
+    if (e.logicalKey == LogicalKeyboardKey.escape) {
+      Navigator.pop(context);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 }
 

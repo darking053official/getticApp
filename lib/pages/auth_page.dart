@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'legal_pages.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -1339,6 +1341,7 @@ class _AuthPageState extends State<AuthPage> {
 
   // ---------- Alt yazı ----------
   Widget _buildTerms(AppColors c) {
+    final linkStyle = TextStyle(color: c.primary, fontWeight: FontWeight.w600);
     return Text.rich(
       TextSpan(
         text: 'Devam ederek ',
@@ -1346,12 +1349,22 @@ class _AuthPageState extends State<AuthPage> {
         children: [
           TextSpan(
             text: 'Kullanım Şartları',
-            style: TextStyle(color: c.primary, fontWeight: FontWeight.w600),
+            style: linkStyle,
+            recognizer: TapGestureRecognizer()
+              ..onTap = () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const TermsPage()),
+                  ),
           ),
           const TextSpan(text: ' ve '),
           TextSpan(
             text: 'Gizlilik Politikası',
-            style: TextStyle(color: c.primary, fontWeight: FontWeight.w600),
+            style: linkStyle,
+            recognizer: TapGestureRecognizer()
+              ..onTap = () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const PrivacyPage()),
+                  ),
           ),
           const TextSpan(text: '\'nı kabul etmiş olursun.'),
         ],

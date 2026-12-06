@@ -1,5 +1,5 @@
 // ============================================================
-// lib/pages/new_group_page.dart
+// lib/pages/new_group_page
 // (.txt olarak verildi. Projeye eklerken adını new_group_page.dart yapın.)
 // Yeni grup: ad, isteğe bağlı fotoğraf, üye seçimi. Oluşturulunca grup kimliğini döndürür.
 // ============================================================

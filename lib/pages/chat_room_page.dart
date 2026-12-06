@@ -12,6 +12,7 @@ import 'package:intl/intl.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/media_picker.dart';
+import '../services/sticker_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:record/record.dart';
 import 'package:just_audio/just_audio.dart';
@@ -335,6 +336,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   bool _showEmoji = false;
   int _panelTab = 0; // 0 emoji, 1 çıkartma
   static final RegExp _stickerRe = RegExp(r'^:sticker:([a-z]+):$');
+  static final RegExp _customStickerRe = RegExp(r'^:stk:([^\s:]+):$');
+  Future<List<UserSticker>>? _stickersFuture;
   // Anında gösterilen, arka planda gönderilen mesajlar (localId -> durum)
   final Map<String, _Pend> _pend = {};
   // Görsel URL çözme sonuçları: liste kaydırılınca yeniden çözülmesin
@@ -588,18 +591,54 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   Widget _stickerGrid(AppColors c) {
-    return GridView.builder(
-      padding: const EdgeInsets.all(12),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-      ),
-      itemCount: kStickers.length,
-      itemBuilder: (_, i) => GestureDetector(
-        onTap: () => _sendSticker(kStickers[i].id),
-        child: Center(child: _stickerWidget(kStickers[i].id, size: 66)),
-      ),
+    _stickersFuture ??= StickerService.instance.mine();
+    return FutureBuilder<List<UserSticker>>(
+      future: _stickersFuture,
+      builder: (context, snap) {
+        final mine = snap.data ?? const <UserSticker>[];
+        final total = kStickers.length + mine.length + 1;
+        return GridView.builder(
+          padding: const EdgeInsets.all(12),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 4,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+          ),
+          itemCount: total,
+          itemBuilder: (_, i) {
+            if (i < kStickers.length) {
+              return GestureDetector(
+                onTap: () => _sendSticker(kStickers[i].id),
+                child: Center(child: _stickerWidget(kStickers[i].id, size: 66)),
+              );
+            }
+            final j = i - kStickers.length;
+            if (j < mine.length) {
+              final s = mine[j];
+              return GestureDetector(
+                onTap: () => _sendCustomSticker(s.path),
+                onLongPress: () => _deleteCustomSticker(s),
+                child: Center(child: _customStickerWidget(s.path, size: 66)),
+              );
+            }
+            return GestureDetector(
+              onTap: _addCustomSticker,
+              child: Center(
+                child: Container(
+                  width: 66,
+                  height: 66,
+                  decoration: BoxDecoration(
+                    color: c.surfaceVariant,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: c.border),
+                  ),
+                  child: Icon(Icons.add_rounded, color: c.primary, size: 30),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -608,6 +647,58 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     setState(() => _showEmoji = false);
     _controller.text = ':sticker:$id:';
     _send();
+  }
+
+  /// Kendi çıkartmam: metin olarak ":stk:<yol>:" gider, alıcı aynı depodan görür.
+  void _sendCustomSticker(String path) {
+    setState(() => _showEmoji = false);
+    _controller.text = ':stk:$path:';
+    _send();
+  }
+
+  Future<void> _addCustomSticker() async {
+    final file = await MediaPicker.pickImage(maxWidth: 512, imageQuality: 90);
+    if (file == null) return;
+    try {
+      await StickerService.instance.addFromFile(file);
+      if (!mounted) return;
+      setState(() => _stickersFuture = StickerService.instance.mine());
+      _showSnack('Çıkartma eklendi');
+    } catch (e) {
+      _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+    }
+  }
+
+  Future<void> _deleteCustomSticker(UserSticker s) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Çıkartma silinsin mi?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await StickerService.instance.remove(s);
+      if (!mounted) return;
+      setState(() => _stickersFuture = StickerService.instance.mine());
+    } catch (e) {
+      _showSnack('Silinemedi: $e', isError: true);
+    }
+  }
+
+  Widget _customStickerWidget(String path, {double size = 120}) {
+    return CachedNetworkImage(
+      imageUrl: StickerService.instance.publicUrl(path),
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      placeholder: (_, __) => SizedBox(width: size, height: size),
+      errorWidget: (_, __, ___) => Icon(Icons.broken_image_outlined, size: size * 0.5),
+    );
   }
 
   Widget _stickerWidget(String id, {double size = 120}) {
@@ -2799,7 +2890,9 @@ class _ChatRoomPageState extends State<ChatRoomPage>
 
   Widget _buildBubbleCore(Message msg, bool isMine, DateTime? createdAt,
       {bool grouped = false}) {
-    final maxW = MediaQuery.of(context).size.width * 0.78;
+    // Geniş ekranda (PC) baloncuk en fazla 420 px, telefonda ekranın %78'i
+    final screenW = MediaQuery.of(context).size.width;
+    final maxW = screenW > 700 ? 420.0 : screenW * 0.78;
     final bubbleColor = isMine ? _bubbleAccent : context.appColors.surface;
     final textColor = isMine ? Colors.white : context.appColors.textPrimary;
     final metaColor = isMine ? Colors.white70 : context.appColors.textSecondary;
@@ -3006,6 +3099,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   Widget _buildMessageBody(Message msg, bool isMine, Color textColor) {
     final stk = _stickerRe.firstMatch(msg.content ?? '');
     if (stk != null) return _stickerWidget(stk.group(1)!);
+    final cstk = _customStickerRe.firstMatch(msg.content ?? '');
+    if (cstk != null) return _customStickerWidget(cstk.group(1)!);
     if (msg.isDeleted) {
       return Text(
         'Bu mesaj silindi',

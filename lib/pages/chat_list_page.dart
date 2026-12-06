@@ -26,6 +26,8 @@ import 'new_group_page.dart';
 import '../services/chat_lock_service.dart';
 import '../services/chat_cache.dart';
 import 'stories_tab.dart';
+import 'meet_home_page.dart';
+import '../widgets/desktop_home_board.dart';
 import 'friends_page.dart';
 import '../widgets/suggested_friends_card.dart';
 import '../services/desktop_notifier.dart';
@@ -75,7 +77,7 @@ class _ChatListPageState extends State<ChatListPage>
   bool _loading = true;
   bool _syncing = false;
   String? _error;
-  int _currentIndex = 0; // 0 Sohbetler, 1 Durum, 2 Arşiv, 3 Ayarlar
+  int _currentIndex = 0; // 0 Sohbetler, 1 Durum, 2 Meet, 3 Arşiv, 4 Ayarlar
 
   RealtimeChannel? _channel;
   Timer? _reloadTimer;
@@ -423,7 +425,7 @@ class _ChatListPageState extends State<ChatListPage>
   /// (setState(_rebuildView) ile). build içinde çağrılmaz.
   void _rebuildView() {
     final q = _query.trim().toLowerCase();
-    final showArchive = _currentIndex == 2;
+    final showArchive = _currentIndex == 3;
 
     var direct = 0;
     var groups = 0;
@@ -523,6 +525,13 @@ class _ChatListPageState extends State<ChatListPage>
     // Kilitli sohbetse önce PIN iste
     final unlocked = await ChatLock.instance.ensureUnlocked(context, id);
     if (!unlocked || !mounted) return;
+    if (isWideLayout(context)) {
+      DesktopSelection.open(DesktopChat(
+        conversationId: item['conversation_id'].toString(),
+        otherUser: Profile.fromJson(Map<String, dynamic>.from(otherUser)),
+      ));
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -552,6 +561,16 @@ class _ChatListPageState extends State<ChatListPage>
     final unlocked = await ChatLock.instance.ensureUnlocked(context, id);
     if (!unlocked || !mounted) return;
     final name = (item['group_name'] ?? 'Grup').toString();
+    if (isWideLayout(context)) {
+      DesktopSelection.open(DesktopChat(
+        conversationId: id,
+        otherUser: Profile(id: id, username: name),
+        isGroup: true,
+        groupName: name,
+        groupCreatedBy: item['created_by']?.toString(),
+      ));
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -809,7 +828,7 @@ class _ChatListPageState extends State<ChatListPage>
   // ==========================================
   @override
   Widget build(BuildContext context) {
-    if (_currentIndex == 3) {
+    if (_currentIndex == 4) {
       return SettingsPage(
         onBack: () => setState(() {
           _currentIndex = 0;
@@ -819,7 +838,7 @@ class _ChatListPageState extends State<ChatListPage>
     }
 
     final c = context.appColors;
-    final archive = _currentIndex == 2;
+    final archive = _currentIndex == 3;
 
     return PopScope(
       canPop: _currentIndex == 0,
@@ -835,7 +854,11 @@ class _ChatListPageState extends State<ChatListPage>
         backgroundColor: c.background,
         body: _currentIndex == 1
             ? const StoriesTab()
-            : SafeArea(
+            : _currentIndex == 2
+                ? const MeetHomePage()
+                : isWideLayout(context)
+                    ? _wideBody(c, archive)
+                    : SafeArea(
           child: Column(
             children: [
               _buildHeader(c, archive),
@@ -847,6 +870,51 @@ class _ChatListPageState extends State<ChatListPage>
           ),
         ),
         bottomNavigationBar: _buildBottomNav(c),
+      ),
+    );
+  }
+
+  /// PC düzeni: solda sohbet listesi, sağda seçili sohbet ya da widget panosu
+  Widget _wideBody(AppColors c, bool archive) {
+    return SafeArea(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 380,
+            child: Column(
+              children: [
+                _buildHeader(c, archive),
+                _buildSyncBar(c),
+                _buildSearchBar(c),
+                const SizedBox(height: 8),
+                Expanded(child: _buildList(c)),
+              ],
+            ),
+          ),
+          VerticalDivider(width: 1, color: c.border),
+          Expanded(
+            child: ValueListenableBuilder<DesktopChat?>(
+              valueListenable: DesktopSelection.current,
+              builder: (context, sel, _) {
+                if (sel == null) return const DesktopHomeBoard();
+                // Sağ panel kendi gezinme yığınıyla açılır (geri tuşu uygulamayı kapatmaz)
+                return Navigator(
+                  key: ValueKey('desk_${sel.conversationId}'),
+                  onGenerateRoute: (_) => MaterialPageRoute(
+                    builder: (_) => ChatRoomPage(
+                      conversationId: sel.conversationId,
+                      otherUser: sel.otherUser,
+                      isGroup: sel.isGroup,
+                      groupName: sel.groupName,
+                      groupCreatedBy: sel.groupCreatedBy,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1125,7 +1193,7 @@ class _ChatListPageState extends State<ChatListPage>
 
   Widget _buildEmptyState(AppColors c) {
     final searching = _query.trim().isNotEmpty;
-    final archive = _currentIndex == 2;
+    final archive = _currentIndex == 3;
 
     if (searching) {
       return _buildMessageState(c,
@@ -1221,7 +1289,7 @@ class _ChatListPageState extends State<ChatListPage>
     final lastMsg = item['last_message'];
     final unread = (item['unread_count'] as int?) ?? 0;
     final isPinned = _pinnedIds.contains(id);
-    final isArchiveView = _currentIndex == 2;
+    final isArchiveView = _currentIndex == 3;
 
     final username = (otherUser['username'] ?? 'Bilinmeyen').toString();
     final avatarUrl = otherUser['avatar_url']?.toString();
@@ -1413,6 +1481,8 @@ class _ChatListPageState extends State<ChatListPage>
     final unread = (item['unread_count'] as int?) ?? 0;
     final name = (item['group_name'] ?? 'Grup').toString();
     final lastMsg = item['last_message'];
+    final groupAvatar = item['group_avatar_url']?.toString();
+    final hasGroupAvatar = groupAvatar != null && groupAvatar.isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -1429,7 +1499,11 @@ class _ChatListPageState extends State<ChatListPage>
           leading: CircleAvatar(
             radius: 28,
             backgroundColor: c.primary,
-            child: const Icon(Icons.groups, color: Colors.white),
+            backgroundImage:
+                hasGroupAvatar ? CachedNetworkImageProvider(groupAvatar) : null,
+            child: hasGroupAvatar
+                ? null
+                : const Icon(Icons.groups, color: Colors.white),
           ),
           title: Text(
             name,
@@ -1476,6 +1550,7 @@ class _ChatListPageState extends State<ChatListPage>
     final items = <_NavSpec>[
       _NavSpec('Sohbetler', Icons.chat_bubble_outline, Icons.chat_bubble, badge: total),
       const _NavSpec('Durum', Icons.auto_stories_outlined, Icons.auto_stories),
+      const _NavSpec('Meet', Icons.videocam_outlined, Icons.videocam),
       const _NavSpec('Arşiv', Icons.archive_outlined, Icons.archive),
       const _NavSpec('Ayarlar', Icons.settings_outlined, Icons.settings),
     ];
