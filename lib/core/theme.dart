@@ -54,6 +54,170 @@ class AppColors extends ThemeExtension<AppColors> {
     danger: Color(0xFFF87171),
   );
 
+  // ==========================================
+  // KOYU TEMA PALETLERİ (Off-Black / Tinted Dark)
+  // Saf siyah yerine hafif renk alt tonlu çok koyu zeminler.
+  // ==========================================
+  static const AppColors _lacivert = AppColors(
+    background: Color(0xFF0A0E1A),
+    surface: Color(0xFF111729),
+    surfaceVariant: Color(0xFF1A2238),
+    border: Color(0xFF222C45),
+    primary: Color(0xFF60A5FA),
+    textPrimary: Color(0xFFEEF2FF),
+    textSecondary: Color(0xFFA5B0CC),
+    textHint: Color(0xFF6B7691),
+    online: Color(0xFF34D399),
+    danger: Color(0xFFF87171),
+  );
+
+  static const AppColors _mirdum = AppColors(
+    background: Color(0xFF0F0A14),
+    surface: Color(0xFF181122),
+    surfaceVariant: Color(0xFF241A31),
+    border: Color(0xFF302540),
+    primary: Color(0xFFC084FC),
+    textPrimary: Color(0xFFF5EEFF),
+    textSecondary: Color(0xFFB3A3CC),
+    textHint: Color(0xFF776A8C),
+    online: Color(0xFF34D399),
+    danger: Color(0xFFF87171),
+  );
+
+  static const AppColors _cam = AppColors(
+    background: Color(0xFF09110D),
+    surface: Color(0xFF0F1A14),
+    surfaceVariant: Color(0xFF172620),
+    border: Color(0xFF203129),
+    primary: Color(0xFF4ADE80),
+    textPrimary: Color(0xFFECFDF3),
+    textSecondary: Color(0xFF9FBFAE),
+    textHint: Color(0xFF66807A),
+    online: Color(0xFF34D399),
+    danger: Color(0xFFF87171),
+  );
+
+  static const AppColors _kahve = AppColors(
+    background: Color(0xFF120E0B),
+    surface: Color(0xFF1B1612),
+    surfaceVariant: Color(0xFF26201B),
+    border: Color(0xFF332A23),
+    primary: Color(0xFFFB923C),
+    textPrimary: Color(0xFFFBF3EC),
+    textSecondary: Color(0xFFC2AE9C),
+    textHint: Color(0xFF857364),
+    online: Color(0xFF34D399),
+    danger: Color(0xFFF87171),
+  );
+
+  static const AppColors _okyanus = AppColors(
+    background: Color(0xFF07111A),
+    surface: Color(0xFF0D1B26),
+    surfaceVariant: Color(0xFF15283A),
+    border: Color(0xFF1E3446),
+    primary: Color(0xFF38BDF8),
+    textPrimary: Color(0xFFECF7FF),
+    textSecondary: Color(0xFF9DB8CC),
+    textHint: Color(0xFF627D91),
+    online: Color(0xFF34D399),
+    danger: Color(0xFFF87171),
+  );
+
+  static const AppColors _bordo = AppColors(
+    background: Color(0xFF140A0D),
+    surface: Color(0xFF1E1116),
+    surfaceVariant: Color(0xFF2A181E),
+    border: Color(0xFF3A222A),
+    primary: Color(0xFFF472B6),
+    textPrimary: Color(0xFFFFF0F6),
+    textSecondary: Color(0xFFCCA3B4),
+    textHint: Color(0xFF8C6A78),
+    online: Color(0xFF34D399),
+    danger: Color(0xFFF87171),
+  );
+
+  static const AppColors _zeytin = AppColors(
+    background: Color(0xFF0E0F09),
+    surface: Color(0xFF17190F),
+    surfaceVariant: Color(0xFF21241A),
+    border: Color(0xFF2E3223),
+    primary: Color(0xFFA3E635),
+    textPrimary: Color(0xFFF7FBEA),
+    textSecondary: Color(0xFFB5BE9C),
+    textHint: Color(0xFF7A8265),
+    online: Color(0xFF34D399),
+    danger: Color(0xFFF87171),
+  );
+
+  static const AppColors _teal = AppColors(
+    background: Color(0xFF08100F),
+    surface: Color(0xFF0E1A19),
+    surfaceVariant: Color(0xFF162725),
+    border: Color(0xFF1F3431),
+    primary: Color(0xFF2DD4BF),
+    textPrimary: Color(0xFFECFDFB),
+    textSecondary: Color(0xFF9CC2BC),
+    textHint: Color(0xFF64827D),
+    online: Color(0xFF34D399),
+    danger: Color(0xFFF87171),
+  );
+
+  static const AppColors _gul = AppColors(
+    background: Color(0xFF140D11),
+    surface: Color(0xFF1D1419),
+    surfaceVariant: Color(0xFF281C23),
+    border: Color(0xFF36262F),
+    primary: Color(0xFFFB7185),
+    textPrimary: Color(0xFFFFF1F3),
+    textSecondary: Color(0xFFCFA7B2),
+    textHint: Color(0xFF8E6F7A),
+    online: Color(0xFF34D399),
+    danger: Color(0xFFF87171),
+  );
+
+  static const AppColors _grafit = AppColors(
+    background: Color(0xFF0B0D12),
+    surface: Color(0xFF13161E),
+    surfaceVariant: Color(0xFF1C202B),
+    border: Color(0xFF272C3A),
+    primary: Color(0xFF94A3B8),
+    textPrimary: Color(0xFFF1F3F8),
+    textSecondary: Color(0xFFA4ABBB),
+    textHint: Color(0xFF6F7789),
+    online: Color(0xFF34D399),
+    danger: Color(0xFFF87171),
+  );
+
+  /// Palet kimliği -> AppColors (koyu tema için)
+  static const Map<String, AppColors> darkPalettes = {
+    'classic': dark,
+    'lacivert': _lacivert,
+    'mirdum': _mirdum,
+    'cam': _cam,
+    'kahve': _kahve,
+    'okyanus': _okyanus,
+    'bordo': _bordo,
+    'zeytin': _zeytin,
+    'teal': _teal,
+    'gul': _gul,
+    'grafit': _grafit,
+  };
+
+  /// Palet kimliği -> ekranda gösterilecek ad
+  static const Map<String, String> darkPaletteNames = {
+    'classic': 'Klasik Mor',
+    'lacivert': 'Gece Laciverti',
+    'mirdum': 'Koyu Mürdüm',
+    'cam': 'Koyu Çam Yeşili',
+    'kahve': 'Koyu Kömür-Kahve',
+    'okyanus': 'Gece Okyanusu',
+    'bordo': 'Koyu Bordo',
+    'zeytin': 'Koyu Zeytin',
+    'teal': 'Gece Teali',
+    'gul': 'Koyu Gül Kurusu',
+    'grafit': 'Gece Grafiti',
+  };
+
   /// Açık tema: temiz beyaz yüzeyler, aynı marka ailesi
   static const AppColors light = AppColors(
     background: Color(0xFFF5F5F9),
@@ -157,10 +321,13 @@ class AppTheme {
     required Brightness brightness,
     String accent = 'violet',
     String font = 'default',
+    String palette = 'classic',
   }) {
     _fontFamily = _fontFamilyFor(font);
     final dark = brightness == Brightness.dark;
-    final base = dark ? AppColors.dark : AppColors.light;
+    final base = dark
+        ? (AppColors.darkPalettes[palette] ?? AppColors.dark)
+        : AppColors.light;
     return _build(base.copyWith(primary: _accentFor(accent, dark)), brightness);
   }
 

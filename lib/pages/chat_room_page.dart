@@ -600,16 +600,16 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         return GridView.builder(
           padding: const EdgeInsets.all(12),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 4,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
+            crossAxisCount: 6,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
           ),
           itemCount: total,
           itemBuilder: (_, i) {
             if (i < kStickers.length) {
               return GestureDetector(
                 onTap: () => _sendSticker(kStickers[i].id),
-                child: Center(child: _stickerWidget(kStickers[i].id, size: 66)),
+                child: Center(child: _stickerWidget(kStickers[i].id, size: 46)),
               );
             }
             final j = i - kStickers.length;
@@ -618,21 +618,21 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               return GestureDetector(
                 onTap: () => _sendCustomSticker(s.path),
                 onLongPress: () => _deleteCustomSticker(s),
-                child: Center(child: _customStickerWidget(s.path, size: 66)),
+                child: Center(child: _customStickerWidget(s.path, size: 46)),
               );
             }
             return GestureDetector(
               onTap: _addCustomSticker,
               child: Center(
                 child: Container(
-                  width: 66,
-                  height: 66,
+                  width: 46,
+                  height: 46,
                   decoration: BoxDecoration(
                     color: c.surfaceVariant,
                     shape: BoxShape.circle,
                     border: Border.all(color: c.border),
                   ),
-                  child: Icon(Icons.add_rounded, color: c.primary, size: 30),
+                  child: Icon(Icons.add_rounded, color: c.primary, size: 22),
                 ),
               ),
             );
@@ -690,7 +690,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     }
   }
 
-  Widget _customStickerWidget(String path, {double size = 120}) {
+  Widget _customStickerWidget(String path, {double size = 96}) {
     return CachedNetworkImage(
       imageUrl: StickerService.instance.publicUrl(path),
       width: size,
@@ -701,7 +701,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     );
   }
 
-  Widget _stickerWidget(String id, {double size = 120}) {
+  Widget _stickerWidget(String id, {double size = 96}) {
     final s = kStickers.firstWhere((e) => e.id == id, orElse: () => kStickers.first);
     return Container(
       width: size,

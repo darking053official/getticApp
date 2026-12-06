@@ -31,6 +31,11 @@ class AppSettings extends ChangeNotifier {
   double fontScale = 1.0; // 0.8 - 1.5
   String accentKey = 'violet'; // violet | blue | teal | pink | orange | green
   String fontKey = 'default'; // default | inter | poppins | nunito | lora | montserrat
+  String darkPalette = 'classic'; // koyu tema paleti (AppColors.darkPalettes anahtarı)
+  // ---- Erişilebilirlik ----
+  bool boldText = false; // kalın yazı
+  bool highContrast = false; // yüksek kontrast
+  bool reduceMotion = false; // hareketi azalt
 
   // ---- Gizlilik ----
   bool showReadReceipts = true; // kapalıysa mesajlar okundu işaretlenmez
@@ -134,6 +139,9 @@ class AppSettings extends ChangeNotifier {
     autoLoadAudio = true;
     autoLoadFiles = false;
     autoLockMinutes = 2;
+    boldText = false;
+    highContrast = false;
+    reduceMotion = false;
     notifyListeners();
     await _save();
   }
@@ -144,6 +152,7 @@ class AppSettings extends ChangeNotifier {
         'themeMode': themeMode,
         'accentKey': accentKey,
         'fontKey': fontKey,
+        'darkPalette': darkPalette,
         'fontScale': fontScale,
         'showReadReceipts': showReadReceipts,
         'showTypingIndicator': showTypingIndicator,
@@ -159,6 +168,9 @@ class AppSettings extends ChangeNotifier {
         'autoLoadAudio': autoLoadAudio,
         'autoLoadFiles': autoLoadFiles,
         'autoLockMinutes': autoLockMinutes,
+        'boldText': boldText,
+        'highContrast': highContrast,
+        'reduceMotion': reduceMotion,
       };
 
   /// İçe aktarma: geçerli alanları uygular, bilinmeyenleri yok sayar.
@@ -169,6 +181,7 @@ class AppSettings extends ChangeNotifier {
     final theme = s('themeMode', themeMode);
     accentKey = s('accentKey', accentKey);
     fontKey = s('fontKey', fontKey);
+    darkPalette = s('darkPalette', darkPalette);
     final scale = j['fontScale'] is num ? (j['fontScale'] as num).toDouble() : fontScale;
     final lock = j['autoLockMinutes'] is num ? (j['autoLockMinutes'] as num).toInt() : autoLockMinutes;
 
@@ -189,6 +202,9 @@ class AppSettings extends ChangeNotifier {
     autoLoadAudio = b('autoLoadAudio', autoLoadAudio);
     autoLoadFiles = b('autoLoadFiles', autoLoadFiles);
     autoLockMinutes = const [0, 1, 2, 5, 15].contains(lock) ? lock : autoLockMinutes;
+    boldText = b('boldText', boldText);
+    highContrast = b('highContrast', highContrast);
+    reduceMotion = b('reduceMotion', reduceMotion);
 
     notifyListeners();
     await _save();
@@ -209,6 +225,7 @@ class AppSettings extends ChangeNotifier {
       themeMode = s('themeMode', themeMode);
       accentKey = s('accentKey', accentKey);
       fontKey = s('fontKey', fontKey);
+      darkPalette = s('darkPalette', darkPalette);
       fontScale = (p.getDouble('${_p}fontScale') ?? fontScale).clamp(0.8, 1.5).toDouble();
       showReadReceipts = b('showReadReceipts', showReadReceipts);
       showTypingIndicator = b('showTypingIndicator', showTypingIndicator);
@@ -224,6 +241,9 @@ class AppSettings extends ChangeNotifier {
       autoLoadAudio = b('autoLoadAudio', autoLoadAudio);
       autoLoadFiles = b('autoLoadFiles', autoLoadFiles);
       autoLockMinutes = p.getInt('${_p}autoLockMinutes') ?? autoLockMinutes;
+      boldText = b('boldText', boldText);
+      highContrast = b('highContrast', highContrast);
+      reduceMotion = b('reduceMotion', reduceMotion);
 
       notifyListeners();
     } catch (_) {
@@ -240,6 +260,7 @@ class AppSettings extends ChangeNotifier {
       await p.setString('${_p}themeMode', themeMode);
       await p.setString('${_p}accentKey', accentKey);
       await p.setString('${_p}fontKey', fontKey);
+      await p.setString('${_p}darkPalette', darkPalette);
       await p.setDouble('${_p}fontScale', fontScale);
       await p.setBool('${_p}showReadReceipts', showReadReceipts);
       await p.setBool('${_p}showTypingIndicator', showTypingIndicator);
@@ -255,6 +276,9 @@ class AppSettings extends ChangeNotifier {
       await p.setBool('${_p}autoLoadAudio', autoLoadAudio);
       await p.setBool('${_p}autoLoadFiles', autoLoadFiles);
       await p.setInt('${_p}autoLockMinutes', autoLockMinutes);
+      await p.setBool('${_p}boldText', boldText);
+      await p.setBool('${_p}highContrast', highContrast);
+      await p.setBool('${_p}reduceMotion', reduceMotion);
     } catch (_) {
       // Yazılamazsa bir sonraki değişiklikte tekrar denenir
     }

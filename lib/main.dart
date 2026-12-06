@@ -27,7 +27,7 @@ import 'core/app_state.dart';
 import 'core/constants.dart';
 import 'core/security.dart';
 import 'core/theme.dart';
-import 'pages/apps.dart';
+import 'pages/chat_list_page.dart';
 import 'pages/auth_page.dart';
 import 'services/cloud_vaults.dart';
 import 'services/meet_service.dart';
@@ -162,6 +162,7 @@ class GetticApp extends StatelessWidget {
             brightness: Brightness.dark,
             accent: s.accentKey,
             font: s.fontKey,
+            palette: s.darkPalette,
           ),
           themeMode: s.useSystemTheme
               ? ThemeMode.system
@@ -171,6 +172,9 @@ class GetticApp extends StatelessWidget {
             return MediaQuery(
               data: mq.copyWith(
                 textScaler: TextScaler.linear(s.fontScale),
+                boldText: s.boldText,
+                highContrast: s.highContrast,
+                disableAnimations: s.reduceMotion,
               ),
               child: child ?? const SizedBox.shrink(),
             );
@@ -287,7 +291,7 @@ class _AuthWrapperState extends ConsumerState<AuthWrapper> {
       ),
       data: (authState) => authState.session == null
           ? const AuthPage()
-          : const AppsPage(),
+          : const ChatListPage(),
     );
   }
 }

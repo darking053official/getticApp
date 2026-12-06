@@ -14,6 +14,8 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'accessibility_page.dart';
+import 'palette_picker_page.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path_provider/path_provider.dart';
@@ -857,13 +859,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       spacing: 12,
                       runSpacing: 10,
                       children: [
-                        for (final e in {
-                          'violet': context.appColors.primary,
+                        for (final e in const {
+                          'violet': Color(0xFF8B5CF6),
                           'blue': Color(0xFF3B82F6),
                           'teal': Color(0xFF14B8A6),
                           'pink': Color(0xFFEC4899),
                           'orange': Color(0xFFF97316),
-                          'green': context.appColors.online,
+                          'green': Color(0xFF22C55E),
                         }.entries)
                           GestureDetector(
                             onTap: () => _s.update(() => _s.accentKey = e.key),
@@ -1030,7 +1032,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       onChanged: (v) => _s.update(() => _s.notifMessageVibrate = v)),
                   _divider(c),
                   _switch(c, Icons.visibility_outlined, 'Mesaj önizlemesi',
-                      subtitle: 'Bildirimde mesaj içeriği görünsün',
+                      subtitle: 'Uçtan uca şifreleme nedeniyle bildirimde içerik gösterilmez ("Yeni mesaj" yazar)',
                       value: _s.notifMessagePreview,
                       onChanged: (v) => _s.update(() => _s.notifMessagePreview = v)),
                 ]),
@@ -1066,6 +1068,16 @@ class _SettingsPageState extends State<SettingsPage> {
                   _tile(c, Icons.text_fields, 'Yazı boyutu',
                       subtitle: '${(_s.fontScale * 100).round()}%',
                       onTap: _showFontDialog),
+                  _divider(c),
+                  _tile(c, Icons.palette_outlined, 'Koyu tema paleti',
+                      subtitle: AppColors.darkPaletteNames[_s.darkPalette] ?? 'Klasik Mor',
+                      onTap: () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const PalettePickerPage()))),
+                  _divider(c),
+                  _tile(c, Icons.accessibility_new, 'Erişilebilirlik',
+                      subtitle: 'Yazı, kontrast ve hareket',
+                      onTap: () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const AccessibilityPage()))),
                 ]),
 
                 _section('Medya ve depolama', c),

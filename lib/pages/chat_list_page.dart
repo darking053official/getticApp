@@ -27,6 +27,8 @@ import '../services/chat_lock_service.dart';
 import '../services/chat_cache.dart';
 import 'stories_tab.dart';
 import 'meet_home_page.dart';
+import 'pass_vault_page.dart';
+import 'notebook_page.dart';
 import '../widgets/desktop_home_board.dart';
 import 'friends_page.dart';
 import '../widgets/suggested_friends_card.dart';
@@ -828,7 +830,7 @@ class _ChatListPageState extends State<ChatListPage>
   // ==========================================
   @override
   Widget build(BuildContext context) {
-    if (_currentIndex == 4) {
+    if (_currentIndex == 4 && !isWideLayout(context)) {
       return SettingsPage(
         onBack: () => setState(() {
           _currentIndex = 0;
@@ -850,26 +852,127 @@ class _ChatListPageState extends State<ChatListPage>
           });
         }
       },
-      child: Scaffold(
-        backgroundColor: c.background,
-        body: _currentIndex == 1
-            ? const StoriesTab()
-            : _currentIndex == 2
-                ? const MeetHomePage()
-                : isWideLayout(context)
-                    ? _wideBody(c, archive)
-                    : SafeArea(
-          child: Column(
-            children: [
-              _buildHeader(c, archive),
-              _buildSyncBar(c),
-              _buildSearchBar(c),
-              const SizedBox(height: 8),
-              Expanded(child: _buildList(c)),
-            ],
+      child: isWideLayout(context)
+          ? Scaffold(
+              backgroundColor: c.background,
+              body: Row(
+                children: [
+                  _buildSideRail(c),
+                  VerticalDivider(width: 1, color: c.border),
+                  Expanded(child: _mainBody(c, archive)),
+                ],
+              ),
+            )
+          : Scaffold(
+              backgroundColor: c.background,
+              body: _mainBody(c, archive),
+              bottomNavigationBar: _buildBottomNav(c),
+            ),
+    );
+  }
+
+  /// Sekmeye göre ana içerik
+  Widget _mainBody(AppColors c, bool archive) {
+    if (_currentIndex == 4 && isWideLayout(context)) return _wideSettingsBody(c);
+    if (_currentIndex == 1) return const StoriesTab();
+    if (_currentIndex == 2) return const MeetHomePage();
+    if (isWideLayout(context)) return _wideBody(c, archive);
+    return SafeArea(
+      child: Column(
+        children: [
+          _buildHeader(c, archive),
+          _buildSyncBar(c),
+          _buildSearchBar(c),
+          const SizedBox(height: 8),
+          Expanded(child: _buildList(c)),
+        ],
+      ),
+    );
+  }
+
+  /// PC'de ayarlar: solda ayarlar, sağda widget panosu
+  Widget _wideSettingsBody(AppColors c) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 420,
+          child: SettingsPage(
+            onBack: () => setState(() {
+              _currentIndex = 0;
+              _rebuildView();
+            }),
           ),
         ),
-        bottomNavigationBar: _buildBottomNav(c),
+        VerticalDivider(width: 1, color: c.border),
+        const Expanded(child: DesktopHomeBoard()),
+      ],
+    );
+  }
+
+  /// PC: solda dikey, köşesiz kenar çubuğu (alt gezinmenin dikey hâli)
+  Widget _buildSideRail(AppColors c) {
+    final total = _unreadDirect + _unreadGroups;
+    final items = <_NavSpec>[
+      _NavSpec('Sohbetler', Icons.chat_bubble_outline, Icons.chat_bubble, badge: total),
+      const _NavSpec('Durum', Icons.auto_stories_outlined, Icons.auto_stories),
+      const _NavSpec('Meet', Icons.videocam_outlined, Icons.videocam),
+      const _NavSpec('Arşiv', Icons.archive_outlined, Icons.archive),
+      const _NavSpec('Ayarlar', Icons.settings_outlined, Icons.settings),
+    ];
+    return Container(
+      width: 84,
+      color: c.surface,
+      child: SafeArea(
+        right: false,
+        child: Column(
+          children: List.generate(items.length, (i) {
+            final spec = items[i];
+            final selected = i == _currentIndex;
+            final color = selected ? c.primary : c.textSecondary;
+            return InkWell(
+              onTap: () {
+                if (i == _currentIndex) return;
+                setState(() {
+                  _currentIndex = i;
+                  _rebuildView();
+                });
+              },
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                decoration: BoxDecoration(
+                  color: selected ? c.primary.withOpacity(0.14) : Colors.transparent,
+                  border: Border(
+                    left: BorderSide(
+                      color: selected ? c.primary : Colors.transparent,
+                      width: 3,
+                    ),
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Badge(
+                      isLabelVisible: spec.badge > 0,
+                      label: Text(spec.badge > 99 ? '99+' : '${spec.badge}'),
+                      backgroundColor: c.primary,
+                      child: Icon(selected ? spec.activeIcon : spec.icon, size: 24, color: color),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      spec.label,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                        color: color,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ),
       ),
     );
   }
@@ -919,6 +1022,31 @@ class _ChatListPageState extends State<ChatListPage>
     );
   }
 
+  /// Üst bardaki küçük uygulama kısayolu (logolu, yuvarlak)
+  Widget _appShortcut(AppColors c, String logo, IconData fallback, String tooltip, Widget page) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+        child: Container(
+          width: 38,
+          height: 38,
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: c.surface,
+            shape: BoxShape.circle,
+            border: Border.all(color: c.border),
+          ),
+          child: Image.asset(
+            logo,
+            errorBuilder: (_, __, ___) => Icon(fallback, color: c.primary, size: 20),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildHeader(AppColors c, bool archive) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
@@ -939,6 +1067,10 @@ class _ChatListPageState extends State<ChatListPage>
                   Icon(Icons.message, color: c.primary),
             ),
           ),
+          const SizedBox(width: 12),
+          _appShortcut(c, 'assets/getticpass_logo.png', Icons.key_outlined, 'Gettic Pass', const PassVaultPage()),
+          const SizedBox(width: 8),
+          _appShortcut(c, 'assets/getticnotebook_logo.png', Icons.note_alt_outlined, 'Gettic Notebook', const NotebookPage()),
           const SizedBox(width: 12),
           Text(
             archive ? 'Arşiv' : 'Gettic',
