@@ -17,8 +17,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../core/theme.dart';
 import '../models/profile.dart';
+import '../services/friend_service.dart';
 
 /// Geniş ekran (PC) mı?
 bool isWideLayout(BuildContext context) => MediaQuery.of(context).size.width > 900;
@@ -50,11 +53,19 @@ class _WidgetIds {
   static const clock = 'clock';
   static const reminders = 'reminders';
   static const notes = 'notes';
-  static const all = [clock, reminders, notes];
+  static const todo = 'todo';
+  static const recent = 'recent';
+  static const requests = 'requests';
+  static const stories = 'stories';
+  static const all = [clock, reminders, notes, todo, recent, requests, stories];
   static const names = {
     clock: 'Saat ve tarih',
     reminders: 'Hatırlatıcılar',
     notes: 'Hızlı not',
+    todo: 'Yapılacaklar',
+    recent: 'Son sohbetler',
+    requests: 'Arkadaş istekleri',
+    stories: 'Durum',
   };
 }
 
@@ -171,6 +182,14 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
                     return const _BoardCard(width: 340, child: _RemindersWidget());
                   case _WidgetIds.notes:
                     return const _BoardCard(width: 300, child: _NotesWidget());
+                  case _WidgetIds.todo:
+                    return const _BoardCard(width: 300, child: _TodoWidget());
+                  case _WidgetIds.recent:
+                    return const _BoardCard(width: 320, child: _RecentChatsWidget());
+                  case _WidgetIds.requests:
+                    return const _BoardCard(width: 320, child: _RequestsWidget());
+                  case _WidgetIds.stories:
+                    return const _BoardCard(width: 300, child: _StoriesWidget());
                   default:
                     return const SizedBox.shrink();
                 }
@@ -475,6 +494,336 @@ class _NotesWidgetState extends State<_NotesWidget> {
             filled: false,
           ),
         ),
+      ],
+    );
+  }
+}
+
+// ---------- Yapılacaklar ----------
+class _TodoWidget extends StatefulWidget {
+  const _TodoWidget();
+
+  @override
+  State<_TodoWidget> createState() => _TodoWidgetState();
+}
+
+class _TodoWidgetState extends State<_TodoWidget> {
+  static const _key = 'board_todos';
+  List<Map<String, dynamic>> _items = [];
+  final _ctl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final p = await SharedPreferences.getInstance();
+    final raw = p.getString(_key);
+    final list = raw == null
+        ? <Map<String, dynamic>>[]
+        : (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    if (mounted) setState(() => _items = list);
+  }
+
+  Future<void> _save() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_key, jsonEncode(_items));
+  }
+
+  void _add(String text) {
+    final t = text.trim();
+    if (t.isEmpty) return;
+    setState(() => _items.add({'t': t, 'd': false}));
+    _ctl.clear();
+    _save();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('YAPILACAKLAR',
+            style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _ctl,
+          onSubmitted: _add,
+          style: TextStyle(color: c.textPrimary),
+          decoration: const InputDecoration(hintText: 'Yeni görev, Enter ile ekle', isDense: true),
+        ),
+        const SizedBox(height: 8),
+        ..._items.map((e) => Row(
+              children: [
+                Checkbox(
+                  value: e['d'] == true,
+                  activeColor: c.primary,
+                  visualDensity: VisualDensity.compact,
+                  onChanged: (v) {
+                    setState(() => e['d'] = v == true);
+                    _save();
+                  },
+                ),
+                Expanded(
+                  child: Text(
+                    e['t'].toString(),
+                    style: TextStyle(
+                      color: e['d'] == true ? c.textSecondary : c.textPrimary,
+                      decoration: e['d'] == true ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.close, size: 18, color: c.textSecondary),
+                  onPressed: () {
+                    setState(() => _items.remove(e));
+                    _save();
+                  },
+                ),
+              ],
+            )),
+        if (_items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('Görev yok.', style: TextStyle(color: c.textSecondary, fontSize: 13)),
+          ),
+      ],
+    );
+  }
+}
+
+// ---------- Son sohbetler ----------
+class _RecentChatsWidget extends StatefulWidget {
+  const _RecentChatsWidget();
+
+  @override
+  State<_RecentChatsWidget> createState() => _RecentChatsWidgetState();
+}
+
+class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final res = await Supabase.instance.client.rpc('chat_list_summary');
+      final list = (res as List? ?? [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .take(6)
+          .toList();
+      if (mounted) setState(() { _items = list; _loading = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _open(Map<String, dynamic> it) {
+    final isGroup = it['is_group'] == true;
+    final other = it['other_user'];
+    final name = (it['group_name'] ?? (other is Map ? other['username'] : null) ?? 'Sohbet').toString();
+    DesktopSelection.open(DesktopChat(
+      conversationId: it['conversation_id'].toString(),
+      otherUser: other is Map
+          ? Profile.fromJson(Map<String, dynamic>.from(other))
+          : Profile(id: '', username: name),
+      isGroup: isGroup,
+      groupName: isGroup ? name : null,
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('SON SOHBETLER',
+            style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        const SizedBox(height: 8),
+        if (_loading)
+          const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+        else if (_items.isEmpty)
+          Text('Henüz sohbet yok.', style: TextStyle(color: c.textSecondary, fontSize: 13))
+        else
+          ..._items.map((it) {
+            final isGroup = it['is_group'] == true;
+            final other = it['other_user'];
+            final name = (it['group_name'] ?? (other is Map ? other['username'] : null) ?? 'Sohbet').toString();
+            return InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => _open(it),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 16,
+                      backgroundColor: c.primary,
+                      child: Icon(isGroup ? Icons.groups : Icons.person, size: 16, color: Colors.white),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+      ],
+    );
+  }
+}
+
+// ---------- Arkadaş istekleri ----------
+class _RequestsWidget extends StatefulWidget {
+  const _RequestsWidget();
+
+  @override
+  State<_RequestsWidget> createState() => _RequestsWidgetState();
+}
+
+class _RequestsWidgetState extends State<_RequestsWidget> {
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await FriendService.instance.incoming();
+      if (mounted) setState(() { _items = rows; _loading = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _respond(String id, bool accept) async {
+    try {
+      await FriendService.instance.respond(id, accept);
+      _load();
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('ARKADAŞ İSTEKLERİ',
+            style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        const SizedBox(height: 8),
+        if (_loading)
+          const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+        else if (_items.isEmpty)
+          Text('Bekleyen istek yok.', style: TextStyle(color: c.textSecondary, fontSize: 13))
+        else
+          ..._items.take(5).map((r) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text((r['username'] ?? '').toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Reddet',
+                      onPressed: () => _respond(r['request_id'].toString(), false),
+                      icon: Icon(Icons.close, color: c.danger, size: 18),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Kabul et',
+                      onPressed: () => _respond(r['request_id'].toString(), true),
+                      icon: Icon(Icons.check, color: c.online, size: 18),
+                    ),
+                  ],
+                ),
+              )),
+      ],
+    );
+  }
+}
+
+// ---------- Durum özeti ----------
+class _StoriesWidget extends StatefulWidget {
+  const _StoriesWidget();
+
+  @override
+  State<_StoriesWidget> createState() => _StoriesWidgetState();
+}
+
+class _StoriesWidgetState extends State<_StoriesWidget> {
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final res = await Supabase.instance.client.rpc('feed_stories');
+      final list = (res as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      if (mounted) setState(() { _items = list; _loading = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    final unseen = _items.where((e) => e['viewed'] != true).toList();
+    final names = <String>{for (final e in unseen) (e['username'] ?? '').toString()}.toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('DURUM',
+            style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        const SizedBox(height: 8),
+        if (_loading)
+          const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+        else ...[
+          Text('${unseen.length} yeni hikaye',
+              style: TextStyle(color: c.textPrimary, fontSize: 22, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(
+            names.isEmpty ? 'Arkadaşlarından yeni hikaye yok.' : names.take(4).join(', '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: c.textSecondary, fontSize: 13),
+          ),
+        ],
       ],
     );
   }

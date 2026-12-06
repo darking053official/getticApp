@@ -856,6 +856,7 @@ class _ChatListPageState extends State<ChatListPage>
           ? Scaffold(
               backgroundColor: c.background,
               body: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildSideRail(c),
                   VerticalDivider(width: 1, color: c.border),
@@ -874,6 +875,8 @@ class _ChatListPageState extends State<ChatListPage>
   /// Sekmeye göre ana içerik
   Widget _mainBody(AppColors c, bool archive) {
     if (_currentIndex == 4 && isWideLayout(context)) return _wideSettingsBody(c);
+    if (_currentIndex == 5 && isWideLayout(context)) return _wideEmbedded(c, const PassVaultPage());
+    if (_currentIndex == 6 && isWideLayout(context)) return _wideEmbedded(c, const NotebookPage());
     if (_currentIndex == 1) return const StoriesTab();
     if (_currentIndex == 2) return const MeetHomePage();
     if (isWideLayout(context)) return _wideBody(c, archive);
@@ -925,7 +928,8 @@ class _ChatListPageState extends State<ChatListPage>
       child: SafeArea(
         right: false,
         child: Column(
-          children: List.generate(items.length, (i) {
+          children: [
+            ...List.generate(items.length, (i) {
             final spec = items[i];
             final selected = i == _currentIndex;
             final color = selected ? c.primary : c.textSecondary;
@@ -971,8 +975,70 @@ class _ChatListPageState extends State<ChatListPage>
                 ),
               ),
             );
-          }),
+            }),
+            const Spacer(),
+            _railAppItem(c, 'assets/getticpass_logo.png', Icons.key_outlined, 'Pass', 5),
+            _railAppItem(c, 'assets/getticnotebook_logo.png', Icons.note_alt_outlined, 'Notebook', 6),
+            const SizedBox(height: 8),
+          ],
         ),
+      ),
+    );
+  }
+
+  /// Kenar çubuğunda uygulama sekmesi (logolu). index 5: Pass, 6: Notebook
+  Widget _railAppItem(AppColors c, String logo, IconData fallback, String label, int index) {
+    final selected = _currentIndex == index;
+    final color = selected ? c.primary : c.textSecondary;
+    return InkWell(
+      onTap: () {
+        if (_currentIndex == index) return;
+        setState(() {
+          _currentIndex = index;
+          _rebuildView();
+        });
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: selected ? c.primary.withOpacity(0.14) : Colors.transparent,
+          border: Border(
+            left: BorderSide(color: selected ? c.primary : Colors.transparent, width: 3),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              logo,
+              width: 24,
+              height: 24,
+              errorBuilder: (_, __, ___) => Icon(fallback, color: color, size: 24),
+            ),
+            const SizedBox(height: 4),
+            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: color)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// PC'de sol: sayfa (Pass / Notebook), sağ: widget panosu
+  Widget _wideEmbedded(AppColors c, Widget page) {
+    return SafeArea(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 420,
+            child: Navigator(
+              onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => page),
+            ),
+          ),
+          VerticalDivider(width: 1, color: c.border),
+          const Expanded(child: DesktopHomeBoard()),
+        ],
       ),
     );
   }
@@ -1068,10 +1134,12 @@ class _ChatListPageState extends State<ChatListPage>
             ),
           ),
           const SizedBox(width: 12),
-          _appShortcut(c, 'assets/getticpass_logo.png', Icons.key_outlined, 'Gettic Pass', const PassVaultPage()),
-          const SizedBox(width: 8),
-          _appShortcut(c, 'assets/getticnotebook_logo.png', Icons.note_alt_outlined, 'Gettic Notebook', const NotebookPage()),
-          const SizedBox(width: 12),
+          if (!isWideLayout(context)) ...[
+            _appShortcut(c, 'assets/getticpass_logo.png', Icons.key_outlined, 'Gettic Pass', const PassVaultPage()),
+            const SizedBox(width: 8),
+            _appShortcut(c, 'assets/getticnotebook_logo.png', Icons.note_alt_outlined, 'Gettic Notebook', const NotebookPage()),
+            const SizedBox(width: 12),
+          ],
           Text(
             archive ? 'Arşiv' : 'Gettic',
             style: TextStyle(
