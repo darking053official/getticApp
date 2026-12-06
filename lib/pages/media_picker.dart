@@ -12,12 +12,13 @@ export 'package:image_picker/image_picker.dart' show ImageSource;
 class MediaPicker {
   MediaPicker._();
 
+  /// Masaüstünde (Linux, Windows, macOS) dosya seçici kullanılır
   static bool get _desktop => Platform.isLinux || Platform.isWindows || Platform.isMacOS;
 
   static Future<File?> pickImage({
     ImageSource source = ImageSource.gallery,
     double? maxWidth,
-    double? maxHeight, // <--- BURAYA EKLENDİ
+    double? maxHeight,
     int? imageQuality,
   }) async {
     if (_desktop) {
@@ -28,7 +29,7 @@ class MediaPicker {
     final x = await ImagePicker().pickImage(
       source: source,
       maxWidth: maxWidth,
-      maxHeight: maxHeight, // <--- BURAYA EKLENDİ
+      maxHeight: maxHeight,
       imageQuality: imageQuality,
     );
     return x == null ? null : File(x.path);
@@ -36,7 +37,7 @@ class MediaPicker {
 
   static Future<List<File>> pickMultiImage({
     double? maxWidth,
-    double? maxHeight, // <--- BURAYA EKLENDİ
+    double? maxHeight,
     int? imageQuality,
   }) async {
     if (_desktop) {
@@ -48,7 +49,7 @@ class MediaPicker {
     }
     final xs = await ImagePicker().pickMultiImage(
       maxWidth: maxWidth,
-      maxHeight: maxHeight, // <--- BURAYA EKLENDİ
+      maxHeight: maxHeight,
       imageQuality: imageQuality,
     );
     return xs.map((x) => File(x.path)).toList();
