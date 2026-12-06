@@ -12,7 +12,6 @@ export 'package:image_picker/image_picker.dart' show ImageSource;
 class MediaPicker {
   MediaPicker._();
 
-  /// Masaüstünde (Linux, Windows, macOS) dosya seçici kullanılır
   static bool get _desktop => Platform.isLinux || Platform.isWindows || Platform.isMacOS;
 
   static Future<File?> pickImage({
@@ -22,6 +21,7 @@ class MediaPicker {
     int? imageQuality,
   }) async {
     if (_desktop) {
+      // Masaüstü platformlarda file_picker kullanılır, maxWidth/maxHeight/imageQuality desteklemez ama parametreler hata vermemesi için karşılanır
       final r = await FilePicker.platform.pickFiles(type: FileType.image, allowMultiple: false);
       final p = r?.files.single.path;
       return p == null ? null : File(p);
