@@ -1,12 +1,8 @@
-// ============================================================
+﻿// ============================================================
 // lib/services/media_picker.dart
-// (.txt olarak verildi. Projeye eklerken adını media_picker.dart yapın.)
-//
 // Foto ve video seçimi platforma göre:
-//  - Android, iOS, web: image_picker (galeri, kamera, süre ve boyut ayarları)
-//  - Linux, Windows, macOS: file_picker (image_picker bu platformlarda desteklenmez)
-//
-// Gerekli paket: file_picker, image_picker (pubspec.yaml)
+//  - Android, iOS, web: image_picker
+//  - Linux, Windows, macOS: file_picker
 // ============================================================
 
 import 'dart:io';
@@ -25,6 +21,7 @@ class MediaPicker {
   static Future<File?> pickImage({
     ImageSource source = ImageSource.gallery,
     double? maxWidth,
+    double? maxHeight,
     int? imageQuality,
   }) async {
     if (_desktop) {
@@ -35,6 +32,7 @@ class MediaPicker {
     final x = await ImagePicker().pickImage(
       source: source,
       maxWidth: maxWidth,
+      maxHeight: maxHeight,
       imageQuality: imageQuality,
     );
     return x == null ? null : File(x.path);
@@ -42,6 +40,7 @@ class MediaPicker {
 
   static Future<List<File>> pickMultiImage({
     double? maxWidth,
+    double? maxHeight,
     int? imageQuality,
   }) async {
     if (_desktop) {
@@ -53,6 +52,7 @@ class MediaPicker {
     }
     final xs = await ImagePicker().pickMultiImage(
       maxWidth: maxWidth,
+      maxHeight: maxHeight,
       imageQuality: imageQuality,
     );
     return xs.map((x) => File(x.path)).toList();
