@@ -9,7 +9,7 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+import '../services/media_picker.dart';
 
 import '../core/theme.dart';
 import '../models/profile.dart';
@@ -96,7 +96,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
   // ---------- Fotoğraf ----------
 
   Future<void> _pickAvatar() async {
-    final picked = await ImagePicker().pickImage(
+    final picked = await MediaPicker.pickImage(
       source: ImageSource.gallery,
       maxWidth: 512,
       maxHeight: 512,
@@ -155,7 +155,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
-      backgroundColor: isError ? Colors.redAccent : context.appColors.primary,
+      backgroundColor: isError ? Colors.redAccent : AppTheme.primary,
       behavior: SnackBarBehavior.floating,
     ));
   }
@@ -165,24 +165,24 @@ class _NewGroupPageState extends State<NewGroupPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.appColors.background,
+      backgroundColor: AppTheme.background,
       appBar: AppBar(
         title: const Text('Yeni grup'),
-        backgroundColor: context.appColors.background,
+        backgroundColor: AppTheme.background,
         elevation: 0,
         actions: [
           TextButton(
             onPressed: _creating ? null : _create,
             child: _creating
-                ? SizedBox(
+                ? const SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: context.appColors.primary))
-                : Text(
+                        strokeWidth: 2, color: AppTheme.primary))
+                : const Text(
                     'Oluştur',
                     style: TextStyle(
-                        color: context.appColors.primary,
+                        color: AppTheme.primary,
                         fontWeight: FontWeight.bold,
                         fontSize: 16),
                   ),
@@ -192,7 +192,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
       body: Column(
         children: [
           _buildHeader(),
-          Divider(color: context.appColors.border, height: 1),
+          const Divider(color: AppTheme.inputBorder, height: 1),
           if (_selected.isNotEmpty) _buildChips(),
           _buildSearch(),
           Expanded(child: _buildResults()),
@@ -210,10 +210,10 @@ class _NewGroupPageState extends State<NewGroupPage> {
             onTap: _creating ? null : _pickAvatar,
             child: CircleAvatar(
               radius: 26,
-              backgroundColor: context.appColors.surface,
+              backgroundColor: AppTheme.surface,
               backgroundImage: _avatar != null ? FileImage(_avatar!) : null,
               child: _avatar == null
-                  ? Icon(Icons.camera_alt, color: context.appColors.textSecondary)
+                  ? const Icon(Icons.camera_alt, color: AppTheme.textSecondary)
                   : null,
             ),
           ),
@@ -223,18 +223,18 @@ class _NewGroupPageState extends State<NewGroupPage> {
               controller: _nameCtl,
               enabled: !_creating,
               maxLength: 60,
-              style: TextStyle(color: context.appColors.textPrimary, fontSize: 16),
-              decoration: InputDecoration(
+              style: const TextStyle(color: AppTheme.textPrimary, fontSize: 16),
+              decoration: const InputDecoration(
                 hintText: 'Grup adı',
                 counterText: '',
                 border: UnderlineInputBorder(
-                  borderSide: BorderSide(color: context.appColors.border),
+                  borderSide: BorderSide(color: AppTheme.inputBorder),
                 ),
                 enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: context.appColors.border),
+                  borderSide: BorderSide(color: AppTheme.inputBorder),
                 ),
                 focusedBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: context.appColors.primary),
+                  borderSide: BorderSide(color: AppTheme.primary),
                 ),
               ),
             ),
@@ -253,7 +253,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
         children: _selected.values.map((u) {
           return Chip(
             avatar: CircleAvatar(
-              backgroundColor: context.appColors.primary,
+              backgroundColor: AppTheme.primary,
               backgroundImage: u.avatarUrl != null
                   ? CachedNetworkImageProvider(u.avatarUrl!)
                   : null,
@@ -263,11 +263,11 @@ class _NewGroupPageState extends State<NewGroupPage> {
                   : null,
             ),
             label: Text(u.username,
-                style: TextStyle(color: context.appColors.textPrimary)),
-            backgroundColor: context.appColors.surface,
-            side: BorderSide(color: context.appColors.border),
+                style: const TextStyle(color: AppTheme.textPrimary)),
+            backgroundColor: AppTheme.surface,
+            side: const BorderSide(color: AppTheme.inputBorder),
             deleteIcon:
-                Icon(Icons.close, size: 16, color: context.appColors.textSecondary),
+                const Icon(Icons.close, size: 16, color: AppTheme.textSecondary),
             onDeleted: _creating ? null : () => _toggle(u),
           );
         }).toList(),
@@ -281,10 +281,10 @@ class _NewGroupPageState extends State<NewGroupPage> {
       child: TextField(
         controller: _searchCtl,
         enabled: !_creating,
-        style: TextStyle(color: context.appColors.textPrimary),
-        decoration: InputDecoration(
+        style: const TextStyle(color: AppTheme.textPrimary),
+        decoration: const InputDecoration(
           hintText: 'Kullanıcı ara (en az 2 harf)',
-          prefixIcon: Icon(Icons.search, color: context.appColors.textSecondary),
+          prefixIcon: Icon(Icons.search, color: AppTheme.textSecondary),
         ),
         onChanged: _onSearchChanged,
       ),
@@ -293,19 +293,19 @@ class _NewGroupPageState extends State<NewGroupPage> {
 
   Widget _buildResults() {
     if (_searching) {
-      return Center(
-          child: CircularProgressIndicator(color: context.appColors.primary));
+      return const Center(
+          child: CircularProgressIndicator(color: AppTheme.primary));
     }
     if (_searchCtl.text.trim().length < 2) {
-      return Center(
+      return const Center(
         child: Text('Üye eklemek için kullanıcı adı yazın',
-            style: TextStyle(color: context.appColors.textSecondary)),
+            style: TextStyle(color: AppTheme.textSecondary)),
       );
     }
     if (_results.isEmpty) {
-      return Center(
+      return const Center(
         child: Text('Kullanıcı bulunamadı',
-            style: TextStyle(color: context.appColors.textSecondary)),
+            style: TextStyle(color: AppTheme.textSecondary)),
       );
     }
     return ListView.builder(
@@ -317,7 +317,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
         return ListTile(
           enabled: !_creating,
           leading: CircleAvatar(
-            backgroundColor: context.appColors.primary,
+            backgroundColor: AppTheme.primary,
             backgroundImage: u.avatarUrl != null
                 ? CachedNetworkImageProvider(u.avatarUrl!)
                 : null,
@@ -326,10 +326,10 @@ class _NewGroupPageState extends State<NewGroupPage> {
                 : null,
           ),
           title: Text(u.username,
-              style: TextStyle(color: context.appColors.textPrimary)),
+              style: const TextStyle(color: AppTheme.textPrimary)),
           trailing: Icon(
             isOn ? Icons.check_circle : Icons.add_circle_outline,
-            color: isOn ? context.appColors.primary : context.appColors.textSecondary,
+            color: isOn ? AppTheme.primary : AppTheme.textSecondary,
           ),
           onTap: () => _toggle(u),
         );

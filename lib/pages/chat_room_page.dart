@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:image_picker/image_picker.dart';
+import '../services/media_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:record/record.dart';
 import 'package:just_audio/just_audio.dart';
@@ -782,7 +782,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   Future<void> _pickWallpaper() async {
-    final picked = await ImagePicker().pickImage(
+    final picked = await MediaPicker.pickImage(
       source: ImageSource.gallery,
       maxWidth: 1600,
       imageQuality: 85,
@@ -1850,7 +1850,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
 
   Future<void> _pickImage({bool fromCamera = false}) async {
     try {
-      final picked = await ImagePicker().pickImage(
+      final picked = await MediaPicker.pickImage(
         source: fromCamera ? ImageSource.camera : ImageSource.gallery,
         imageQuality: 80,
         maxWidth: 1920,
@@ -1898,7 +1898,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   Future<void> _pickVideo() async {
     try {
       final picked =
-          await ImagePicker().pickVideo(source: ImageSource.gallery);
+          await MediaPicker.pickVideo(source: ImageSource.gallery);
       if (picked == null) return;
       await _uploadMedia(File(picked.path), 'video');
     } catch (e) {

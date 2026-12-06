@@ -15,7 +15,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+import '../services/media_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 
@@ -343,7 +343,6 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
   final _sb = Supabase.instance.client;
   final _text = TextEditingController();
   final _note = TextEditingController();
-  final _picker = ImagePicker();
   int _colorIndex = 0;
   final List<_Draft> _drafts = [];
   MusicSelection? _track;
@@ -400,7 +399,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
       _snack('En fazla $kMaxStoryItems öğe ekleyebilirsiniz', error: true);
       return;
     }
-    final picked = await _picker.pickMultiImage(maxWidth: 1080, imageQuality: 85);
+    final picked = await MediaPicker.pickMultiImage(maxWidth: 1080, imageQuality: 85);
     if (picked.isEmpty) return;
     var skipped = 0;
     for (final p in picked.take(room)) {
@@ -421,7 +420,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
       _snack('En fazla $kMaxStoryItems öğe ekleyebilirsiniz', error: true);
       return;
     }
-    final p = await _picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 3));
+    final p = await MediaPicker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 3));
     if (p == null) return;
     final file = File(p.path);
     if (await file.length() > kMaxStoryBytes) {
