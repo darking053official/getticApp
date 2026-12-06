@@ -7,7 +7,7 @@ import 'meet_home_page.dart';
 import 'pass_vault_page.dart';
 import 'settings_page.dart';
 
-/// Giriş yapıldıktan sonra açılan ana ekran.
+/// Giriş yapıldıktan sonra açılan ana ekr
 /// Kullanıcı buradan Sohbet, Parola Kasası veya Notebook'a geçer.
 class AppsPage extends StatelessWidget {
   const AppsPage({super.key});
