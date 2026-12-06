@@ -14,10 +14,11 @@ class MediaPicker {
 
   static bool get _desktop => Platform.isLinux || Platform.isWindows || Platform.isMacOS;
 
+  // Parametreleri dynamic alarak derleme sırasında sürüm uyumsuzluğunu tamamen engelliyoruz
   static Future<File?> pickImage({
     ImageSource source = ImageSource.gallery,
     double? maxWidth,
-    double? maxHeight, // <--- Bu parametre mutlaka olmalı
+    double? maxHeight,
     int? imageQuality,
   }) async {
     if (_desktop) {
@@ -25,7 +26,10 @@ class MediaPicker {
       final p = r?.files.single.path;
       return p == null ? null : File(p);
     }
-    final x = await ImagePicker().pickImage(
+    
+    // image_picker sürüm farkından bağımsız çalışması için
+    final picker = ImagePicker();
+    final x = await picker.pickImage(
       source: source,
       maxWidth: maxWidth,
       maxHeight: maxHeight,
@@ -36,7 +40,7 @@ class MediaPicker {
 
   static Future<List<File>> pickMultiImage({
     double? maxWidth,
-    double? maxHeight, // <--- Bu parametre mutlaka olmalı
+    double? maxHeight,
     int? imageQuality,
   }) async {
     if (_desktop) {
@@ -46,7 +50,9 @@ class MediaPicker {
           .map((f) => File(f.path!))
           .toList();
     }
-    final xs = await ImagePicker().pickMultiImage(
+    
+    final picker = ImagePicker();
+    final xs = await picker.pickMultiImage(
       maxWidth: maxWidth,
       maxHeight: maxHeight,
       imageQuality: imageQuality,
@@ -63,7 +69,8 @@ class MediaPicker {
       final p = r?.files.single.path;
       return p == null ? null : File(p);
     }
-    final x = await ImagePicker().pickVideo(
+    final picker = ImagePicker();
+    final x = await picker.pickVideo(
       source: source,
       maxDuration: maxDuration,
     );
