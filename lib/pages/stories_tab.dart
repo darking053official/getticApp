@@ -600,7 +600,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
     required String? audioPath,
     required String? note,
     Map<String, dynamic>? music,
-  }) {
+  }) async {
     final r = await _sb.rpc('create_story', params: {
       'p_kind': kind,
       'p_body': body,
@@ -985,7 +985,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
     super.dispose();
   }
 
-  Future<String?> _signedFor(String path) async {
+  Future<String?>_signedFor(String path) async {
     final hit = _urlCache[path];
     if (hit != null) return hit;
     try {
