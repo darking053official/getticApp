@@ -13,6 +13,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/media_picker.dart';
 import '../widgets/group_avatar.dart';
+import '../widgets/desktop_title_bar.dart';
+import '../widgets/app_toast.dart';
+import 'package:flutter/services.dart';
 import '../services/sticker_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:record/record.dart';
@@ -261,6 +264,15 @@ class _EditMessageDialogState extends State<_EditMessageDialog> {
   }
 }
 
+/// Masaüstü kısayolları: Enter gönderir, Esc emoji panelini ya da yanıtı kapatır
+class _SendIntent extends Intent {
+  const _SendIntent();
+}
+
+class _CancelIntent extends Intent {
+  const _CancelIntent();
+}
+
 class ChatRoomPage extends StatefulWidget {
   final String conversationId;
   /// Birebir sohbette karşı kullanıcı. Grupta grup adını taşıyan yer tutucu.
@@ -332,6 +344,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   bool _unreadJumpHidden = false;
   final GlobalKey _unreadKey = GlobalKey();
   int _recordSeconds = 0;
+  final List<double> _waveBars = [];
+  Timer? _waveTimer;
 
   Message? _replyTo;
   bool _showEmoji = false;
@@ -379,6 +393,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   void initState() {
     super.initState();
     AppState().setActiveConversation(widget.conversationId);
+    _loadRecentEmojis();
     _loadCachedMessages();
     _loadBubbleColor();
     _loadServerPrefs();
@@ -530,7 +545,25 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   /// İmleç konumuna emoji ekler (seçili metin varsa onun yerine).
+  static const String _recentKey = 'recent_emojis_v1';
+  List<String> _recentEmojis = [];
+
+  Future<void> _loadRecentEmojis() async {
+    final p = await SharedPreferences.getInstance();
+    final list = p.getStringList(_recentKey) ?? [];
+    if (mounted) setState(() => _recentEmojis = list);
+  }
+
+  /// Kullanılan emojiyi son kullanılanların başına alır (en fazla 16)
+  Future<void> _rememberEmoji(String emoji) async {
+    final list = [emoji, ..._recentEmojis.where((e) => e != emoji)].take(16).toList();
+    if (mounted) setState(() => _recentEmojis = list);
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList(_recentKey, list);
+  }
+
   void _insertEmoji(String emoji) {
+    _rememberEmoji(emoji);
     final v = _controller.value;
     final len = v.text.length;
     var start = v.selection.isValid ? v.selection.start : len;
@@ -593,12 +626,17 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         mainAxisSpacing: 4,
         crossAxisSpacing: 4,
       ),
-      itemCount: _kEmojis.length,
-      itemBuilder: (_, i) => InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: () => _insertEmoji(_kEmojis[i]),
-        child: Center(child: Text(_kEmojis[i], style: const TextStyle(fontSize: 24))),
-      ),
+      itemCount: _recentEmojis.length + _kEmojis.length,
+      itemBuilder: (_, i) {
+        final emoji = i < _recentEmojis.length
+            ? _recentEmojis[i]
+            : _kEmojis[i - _recentEmojis.length];
+        return InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => _insertEmoji(emoji),
+          child: Center(child: Text(emoji, style: const TextStyle(fontSize: 24))),
+        );
+      },
     );
   }
 
@@ -702,7 +740,31 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     }
   }
 
-  Widget _customStickerWidget(String path, {double size = 96}) {
+  Future<void> _saveReceivedSticker(String path) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Çıkartma eklensin mi?'),
+        content: const Text('Bu çıkartma kendi çıkartmalarınıza eklenecek.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Ekle')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await StickerService.instance.copyFromPath(path);
+      if (mounted) {
+        setState(() => _stickersFuture = StickerService.instance.mine());
+        _showSnack('Çıkartma eklendi');
+      }
+    } catch (e) {
+      _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+    }
+  }
+
+  Widget _customStickerWidget(String path, {double size = 72}) {
     return CachedNetworkImage(
       imageUrl: StickerService.instance.publicUrl(path),
       width: size,
@@ -713,7 +775,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     );
   }
 
-  Widget _stickerWidget(String id, {double size = 96}) {
+  Widget _stickerWidget(String id, {double size = 72}) {
     final s = kStickers.firstWhere((e) => e.id == id, orElse: () => kStickers.first);
     return Container(
       width: size,
@@ -1998,8 +2060,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               const SizedBox(height: 20),
               Wrap(
                 alignment: WrapAlignment.center,
-                spacing: 24,
-                runSpacing: 16,
+                spacing: 12,
+                runSpacing: 14,
                 children: [
                   if (Platform.isAndroid || Platform.isIOS)
                     _attachOption(Icons.photo_camera, 'Kamera', Colors.teal,
@@ -2040,25 +2102,32 @@ class _ChatRoomPageState extends State<ChatRoomPage>
 
   Widget _attachOption(
       IconData icon, String label, Color color, VoidCallback onTap) {
+    final c = context.appColors;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Column(
-        children: [
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
-              shape: BoxShape.circle,
+      borderRadius: BorderRadius.circular(18),
+      child: SizedBox(
+        width: 78,
+        child: Column(
+          children: [
+            Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.14),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: color.withOpacity(0.35)),
+              ),
+              child: Icon(icon, color: color, size: 26),
             ),
-            child: Icon(icon, color: color, size: 28),
-          ),
-          const SizedBox(height: 8),
-          Text(label,
-              style:
-                  TextStyle(color: context.appColors.textPrimary, fontSize: 12)),
-        ],
+            const SizedBox(height: 8),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2240,6 +2309,23 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         _recordSeconds = 0;
       });
 
+      _waveBars.clear();
+      _waveTimer?.cancel();
+      _waveTimer = Timer.periodic(const Duration(milliseconds: 120), (_) async {
+        if (!mounted || !_isRecording) return;
+        double level = 0.15;
+        try {
+          final amp = await _audioRecorder.getAmplitude();
+          // dBFS (-60..0) -> 0..1
+          level = ((amp.current + 60) / 60).clamp(0.08, 1.0).toDouble();
+        } catch (_) {}
+        if (!mounted) return;
+        setState(() {
+          _waveBars.add(level);
+          if (_waveBars.length > 28) _waveBars.removeAt(0);
+        });
+      });
+
       _recordTimer?.cancel();
       _recordTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
         if (!mounted) {
@@ -2260,6 +2346,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     if (!_isRecording || _isStoppingRecording) return;
     _isStoppingRecording = true;
     _recordTimer?.cancel();
+    _waveTimer?.cancel();
 
     final seconds = _recordSeconds;
     final tooShort = seconds < _minRecordSeconds;
@@ -2302,17 +2389,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   // ==========================================
   void _showSnack(String msg, {bool isError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(msg),
-          backgroundColor: isError ? Colors.redAccent : context.appColors.primary,
-          behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+    AppToast.show(context, msg, isError: isError);
   }
 
   DateTime? _createdAtOf(Message m) {
@@ -2657,6 +2734,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     _typingTimer?.cancel();
     _typingDebounce?.cancel();
     _recordTimer?.cancel();
+    _waveTimer?.cancel();
 
     if (_isRecording) {
       _audioRecorder
@@ -2821,15 +2899,15 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
                       color: context.appColors.textPrimary,
                     ),
                   ),
                   Text(
                     subtitle,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       color: (_isOtherTyping && !widget.isGroup)
                           ? context.appColors.primary
                           : context.appColors.textSecondary,
@@ -3022,16 +3100,36 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     final metaColor = isMine ? Colors.white70 : context.appColors.textSecondary;
     final read = isMine && _isReadByOther(msg);
 
+    if (_isBigEmoji(msg)) {
+      return Align(
+        alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            crossAxisAlignment: isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(msg.content!.trim(), style: const TextStyle(fontSize: 44)),
+              Text(DateFormat('HH:mm').format(msg.createdAt),
+                  style: TextStyle(color: context.appColors.textSecondary, fontSize: 11)),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: GestureDetector(
         onLongPress: () => _showMessageOptions(msg, isMine),
         child: Container(
-          margin: EdgeInsets.only(top: grouped ? 1 : 4, bottom: 1),
+          margin: EdgeInsets.only(top: grouped ? 0 : 2, bottom: 0),
           constraints: BoxConstraints(maxWidth: maxW),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: _isMediaOnly(msg)
+              ? const EdgeInsets.all(2)
+              : const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: bubbleColor,
+            color: _isMediaOnly(msg) ? Colors.transparent : bubbleColor,
             borderRadius: BorderRadius.only(
               topLeft: const Radius.circular(16),
               topRight: const Radius.circular(16),
@@ -3080,6 +3178,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               const SizedBox(height: 4),
               Align(
                 alignment: Alignment.centerRight,
+                widthFactor: 1,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -3091,7 +3190,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                       ),
                     if (createdAt != null)
                       Text(DateFormat('HH:mm').format(createdAt),
-                          style: TextStyle(color: metaColor, fontSize: 10)),
+                          style: TextStyle(color: metaColor, fontSize: 11)),
                     if (isMine && _pend[msg.id.toString()] != null) ...[
                       const SizedBox(width: 4),
                       GestureDetector(
@@ -3146,13 +3245,13 @@ class _ChatRoomPageState extends State<ChatRoomPage>
 
     final quote = Container(
       margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(8),
+        color: textColor.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(10),
         border: Border(
           left: BorderSide(
-            color: isMine ? Colors.white : context.appColors.primary,
+            color: isMine ? Colors.white70 : context.appColors.primary,
             width: 3,
           ),
         ),
@@ -3165,9 +3264,9 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  color: textColor,
+                  color: isMine ? textColor : context.appColors.primary,
                   fontSize: 12,
-                  fontWeight: FontWeight.w600)),
+                  fontWeight: FontWeight.w700)),
           Text(
             target == null ? 'Mesaj bulunamadı' : _previewText(target),
             maxLines: 2,
@@ -3224,7 +3323,14 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     final stk = _stickerRe.firstMatch(msg.content ?? '');
     if (stk != null) return _stickerWidget(stk.group(1)!);
     final cstk = _customStickerRe.firstMatch(msg.content ?? '');
-    if (cstk != null) return _customStickerWidget(cstk.group(1)!);
+    if (cstk != null) {
+      final sp = cstk.group(1)!;
+      // Uzun basınca alınan çıkartma kendi koleksiyonuna eklenir
+      return GestureDetector(
+        onLongPress: () => _saveReceivedSticker(sp),
+        child: _customStickerWidget(sp),
+      );
+    }
     if (msg.isDeleted) {
       return Text(
         'Bu mesaj silindi',
@@ -3294,6 +3400,22 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     );
   }
 
+  /// Sadece görsel/video olan mesaj (metin yok): balonsuz gösterilir
+  bool _isMediaOnly(Message m) {
+    final t = m.type;
+    return (t == 'image' || t == 'gif' || t == 'video') &&
+        (m.content ?? '').trim().isEmpty &&
+        !m.isDeleted;
+  }
+
+  /// Sadece 1-3 emoji içeren mesaj (harf ya da rakam yok)
+  bool _isBigEmoji(Message m) {
+    final text = (m.content ?? '').trim();
+    if (text.isEmpty || m.isDeleted || m.type != 'text') return false;
+    if (text.runes.length > 6) return false;
+    return RegExp(r'^[\p{Extended_Pictographic}\u200d\ufe0f\s]+$', unicode: true).hasMatch(text);
+  }
+
   Widget _mediaError() {
     return Container(
       width: 220,
@@ -3306,8 +3428,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.broken_image_outlined, color: Colors.white54),
-            SizedBox(height: 4),
+            Icon(Icons.image_not_supported_outlined, color: Colors.white54, size: 28),
+            SizedBox(height: 6),
             Text('Medya yüklenemedi',
                 style: TextStyle(color: Colors.white54, fontSize: 12)),
           ],
@@ -3442,6 +3564,65 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     );
   }
 
+  /// Dosya türüne göre renkli rozet (PDF, arşiv, belge, tablo, sunum, ses, metin)
+  Widget _fileTypeBadge(String name) {
+    final dot = name.lastIndexOf('.');
+    final ext = dot == -1 ? '' : name.substring(dot + 1).toLowerCase();
+    final spec = _fileSpec(ext);
+    return Container(
+      width: 44,
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        color: spec.color.withOpacity(0.18),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(spec.icon, color: spec.color, size: 22),
+          const SizedBox(height: 2),
+          Text(
+            ext.isEmpty ? 'DOSYA' : ext.toUpperCase().substring(0, ext.length > 4 ? 4 : ext.length),
+            style: TextStyle(color: spec.color, fontSize: 9, fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+    );
+  }
+
+  ({IconData icon, Color color}) _fileSpec(String ext) {
+    switch (ext) {
+      case 'pdf':
+        return (icon: Icons.picture_as_pdf_outlined, color: const Color(0xFFEF4444));
+      case 'zip':
+      case 'rar':
+      case '7z':
+      case 'tar':
+      case 'gz':
+        return (icon: Icons.folder_zip_outlined, color: const Color(0xFFF59E0B));
+      case 'doc':
+      case 'docx':
+        return (icon: Icons.description_outlined, color: const Color(0xFF3B82F6));
+      case 'xls':
+      case 'xlsx':
+      case 'csv':
+        return (icon: Icons.table_chart_outlined, color: const Color(0xFF22C55E));
+      case 'ppt':
+      case 'pptx':
+        return (icon: Icons.slideshow_outlined, color: const Color(0xFFF97316));
+      case 'mp3':
+      case 'wav':
+      case 'm4a':
+      case 'ogg':
+        return (icon: Icons.audio_file_outlined, color: const Color(0xFFA855F7));
+      case 'txt':
+      case 'md':
+        return (icon: Icons.article_outlined, color: const Color(0xFF94A3B8));
+      default:
+        return (icon: Icons.insert_drive_file_outlined, color: const Color(0xFF94A3B8));
+    }
+  }
+
   Widget _mediaFile(Message msg, Color textColor) {
     final path = _mediaPathOf(msg);
     if (path == null) return _mediaError();
@@ -3452,8 +3633,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.insert_drive_file, color: textColor, size: 30),
-          const SizedBox(width: 8),
+          _fileTypeBadge(name),
+          const SizedBox(width: 10),
           Flexible(
             child: Text(
               name,
@@ -3531,9 +3712,33 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _pillIcon(c, Icons.add_rounded, _isUploading ? null : _showAttachmentMenu),
+              _pillIcon(c, Icons.add_circle_outline_rounded, _isUploading ? null : _showAttachmentMenu),
               Expanded(
-                child: TextField(
+                child: Shortcuts(
+                  shortcuts: isDesktopShell
+                      ? const {
+                          SingleActivator(LogicalKeyboardKey.enter): _SendIntent(),
+                          SingleActivator(LogicalKeyboardKey.escape): _CancelIntent(),
+                        }
+                      : const {},
+                  child: Actions(
+                    actions: {
+                      _SendIntent: CallbackAction<_SendIntent>(onInvoke: (_) {
+                        _send();
+                        return null;
+                      }),
+                      _CancelIntent: CallbackAction<_CancelIntent>(onInvoke: (_) {
+                        setState(() {
+                          if (_showEmoji) {
+                            _showEmoji = false;
+                          } else {
+                            _replyTo = null;
+                          }
+                        });
+                        return null;
+                      }),
+                    },
+                    child: TextField(
                   controller: _controller,
                   focusNode: _inputFocus,
                   minLines: 1,
@@ -3551,7 +3756,9 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     hintStyle: TextStyle(color: c.textHint),
                   ),
                 ),
-              ),
+                    ),
+                  ),
+                ),
               _pillIcon(
                 c,
                 _showEmoji ? Icons.keyboard_alt_outlined : Icons.emoji_emotions_outlined,
@@ -3574,7 +3781,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                         width: 40,
                         height: 40,
                         child: Icon(
-                          hasText ? Icons.send_rounded : Icons.mic_rounded,
+                          hasText ? Icons.send_rounded : Icons.mic_none_rounded,
                           color: Colors.white,
                           size: 19,
                         ),
@@ -3601,6 +3808,30 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     );
   }
 
+  /// Canlı ses dalgası: son örneklerin seviyesi çubuk olarak
+  Widget _waveform(Color color) {
+    return SizedBox(
+      height: 28,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          for (final v in _waveBars)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              width: 3,
+              height: 4 + 24 * v,
+              margin: const EdgeInsets.symmetric(horizontal: 1),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.5 + 0.5 * v),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildRecordingBar() {
     final mm = (_recordSeconds ~/ 60).toString().padLeft(2, '0');
     final ss = (_recordSeconds % 60).toString().padLeft(2, '0');
@@ -3624,10 +3855,12 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 '$mm:$ss',
                 style: TextStyle(
                     color: context.appColors.textPrimary,
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600),
               ),
-              const Spacer(),
+              const SizedBox(width: 10),
+              Expanded(child: _waveform(context.appColors.primary)),
+              const SizedBox(width: 6),
               CircleAvatar(
                 backgroundColor: context.appColors.primary,
                 radius: 22,

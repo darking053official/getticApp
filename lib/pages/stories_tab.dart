@@ -1,5 +1,5 @@
 // ============================================================
-// lib/pages/stories_tab
+// lib/pages/stories_tab.dart
 // (.txt olarak verildi. Projeye eklerken adını stories_tab.dart yapın.)
 // Durum sekmesi: arkadaş hikayeleri, kendi hikayen, foto/video, müzik ve not.
 // Sınırlar: dosya en fazla 15 MB, video ve müzik en fazla 3 dk, paylaşımda en fazla 10 öğe,
@@ -12,6 +12,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
+import '../widgets/desktop_title_bar.dart';
+import 'image_edit_page.dart';
+import 'video_trim_page.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -41,8 +44,13 @@ class _Draft {
   final File file;
   final bool isVideo;
   final int? durationMs;
-  const _Draft({required this.file, required this.isVideo, this.durationMs});
+  int? trimStart; // ms, yalnızca video için
+  int? trimEnd; // ms, yalnızca video için
+  _Draft({required this.file, required this.isVideo, this.durationMs});
 }
+
+/// Hikaye kırpma aralıkları: hikaye kimliği -> [başlangıç ms, bitiş ms]
+final Map<String, List<int>> _trimCache = {};
 
 String _mmss(int ms) {
   final s = ms ~/ 1000;
@@ -78,8 +86,21 @@ class _StoriesTabState extends State<StoriesTab> {
     _load();
   }
 
+  Future<void> _loadTrims() async {
+    try {
+      final rows = await _sb.rpc('story_trims') as List;
+      _trimCache
+        ..clear()
+        ..addAll({
+          for (final r in rows)
+            (r as Map)['story_id'].toString(): [r['start_ms'] as int, r['end_ms'] as int],
+        });
+    } catch (_) {}
+  }
+
   Future<void> _load() async {
     if (!_loaded) setState(() => _loading = true);
+    unawaited(_loadTrims());
     try {
       final results = await Future.wait<dynamic>([
         _sb.rpc('feed_stories'),
@@ -399,6 +420,44 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
     }
   }
 
+  /// Fotoğraf taslağını düzenleme sayfasında açar, sonucu taslağın yerine koyar
+  Future<void> _editDraft(int i) async {
+    final d = _drafts[i];
+    if (d.isVideo) {
+      if (Platform.isLinux) {
+        _snack('Video kırpma bu cihazda desteklenmiyor', error: true);
+        return;
+      }
+      final total = d.durationMs ?? 0;
+      if (total <= 0) return;
+      final res = await Navigator.push<List<int>>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => VideoTrimPage(
+            file: d.file,
+            durationMs: total,
+            initialStartMs: d.trimStart ?? 0,
+            initialEndMs: d.trimEnd ?? total,
+          ),
+        ),
+      );
+      if (res != null && mounted) {
+        setState(() {
+          d.trimStart = res[0];
+          d.trimEnd = res[1];
+        });
+      }
+      return;
+    }
+    final res = await Navigator.push<File>(
+      context,
+      MaterialPageRoute(builder: (_) => ImageEditPage(source: d.file)),
+    );
+    if (res != null && mounted) {
+      setState(() => _drafts[i] = _Draft(file: res, isVideo: false));
+    }
+  }
+
   Future<void> _pickImages() async {
     final room = kMaxStoryItems - _drafts.length;
     if (room <= 0) {
@@ -530,7 +589,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
     );
   }
 
-  Future<void> _create({
+  Future<String?> _create({
     required String kind,
     required String? body,
     required int? bg,
@@ -542,7 +601,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
     required String? note,
     Map<String, dynamic>? music,
   }) {
-    return _sb.rpc('create_story', params: {
+    final r = await _sb.rpc('create_story', params: {
       'p_kind': kind,
       'p_body': body,
       'p_bg': bg,
@@ -554,6 +613,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
       'p_note': note,
       'p_music': music,
     });
+    return r?.toString();
   }
 
   Future<void> _post() async {
@@ -591,7 +651,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
           final mime = d.isVideo ? (isMov ? 'video/quicktime' : 'video/mp4') : 'image/jpeg';
           final path = '$uid/${DateTime.now().millisecondsSinceEpoch}_$i.$ext';
           await _sb.storage.from('stories').upload(path, d.file, fileOptions: FileOptions(contentType: mime));
-          await _create(
+          final sid = await _create(
             kind: d.isVideo ? 'video' : 'image',
             body: body.isEmpty ? null : body,
             bg: null,
@@ -603,6 +663,13 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
             note: noteOrNull,
             music: _track?.toJson(),
           );
+          if (d.isVideo && d.trimEnd != null && sid != null) {
+            await _sb.rpc('set_story_trim', params: {
+              'p_story': sid.toString(),
+              'p_start': d.trimStart ?? 0,
+              'p_end': d.trimEnd,
+            });
+          }
         }
       }
       if (mounted) Navigator.pop(context, true);
@@ -644,6 +711,18 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
                 )
               : null,
         ),
+        Positioned(
+          top: 4,
+          right: 44,
+            child: GestureDetector(
+              onTap: _posting ? null : () => _editDraft(i),
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                child: const Icon(Icons.edit, size: 14, color: Colors.white),
+              ),
+            ),
+          ),
         Positioned(
           top: 4,
           right: 14,
@@ -944,6 +1023,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
   }
 
   Future<void> _playTrack(Map<String, dynamic> cur, int token) async {
+    if (isDesktopShell) return; // masaüstünde hikaye müziği çalınmaz
     final id = cur['music_id'] as String?;
     if (id == null) return;
     final p = AudioPlayer();
@@ -1014,6 +1094,17 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
       if (audioPath != null || cur['music_id'] != null) await v.setVolume(0);
       final len = v.value.duration.inMilliseconds;
       _progress.duration = Duration(milliseconds: len > 0 ? len : 5000);
+      // Kırpılmış video: yalnızca seçilen aralık oynar
+      final tr = _trimCache[cur['story_id']?.toString() ?? ''];
+      if (tr != null) {
+        await v.seekTo(Duration(milliseconds: tr[0]));
+        _progress.duration = Duration(milliseconds: tr[1] - tr[0]);
+        v.addListener(() {
+          if (v.value.position.inMilliseconds >= tr[1] - 50) {
+            v.seekTo(Duration(milliseconds: tr[0]));
+          }
+        });
+      }
       setState(() => _videoReady = true);
       await v.play();
       _progress.forward();
@@ -1510,6 +1601,13 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
   }
 
   Future<void> _togglePreview(Map<String, dynamic> t) async {
+    // Windows/Linux: ses altyapısı kararsız olabiliyor, önizleme kapalı
+    if (isDesktopShell) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Müzik önizlemesi bu cihazda kapalı. Parça yine de seçilebilir.'),
+      ));
+      return;
+    }
     final id = t['id'].toString();
     if (_playingId == id) {
       await _preview.stop();
@@ -1525,7 +1623,7 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
   }
 
   Future<void> _choose(Map<String, dynamic> t) async {
-    await _preview.stop();
+    try { await _preview.stop(); } catch (_) {}
     final durationMs = ((t['duration'] as num).toInt()) * 1000;
     final maxClip = (durationMs / 1000).clamp(3.0, 30.0).toDouble();
     var clipSec = (kStoryClipMs / 1000).clamp(3.0, maxClip).toDouble();

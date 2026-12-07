@@ -49,7 +49,7 @@ class AppColors extends ThemeExtension<AppColors> {
     primary: Color(0xFF8B5CF6),
     textPrimary: Color(0xFFF5F5FA),
     textSecondary: Color(0xFFA3A3B8),
-    textHint: Color(0xFF6E6E84),
+    textHint: Color(0xFF808093),
     online: Color(0xFF34D399),
     danger: Color(0xFFF87171),
   );
@@ -497,6 +497,19 @@ class AppTheme {
         ),
       ),
 
+      // Tüm bildirimler (SnackBar): uygulama genelinde tek tip görünüm
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: c.surface,
+        contentTextStyle: TextStyle(color: c.textPrimary, fontSize: 14, height: 1.3),
+        actionTextColor: c.primary,
+        elevation: 6,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: c.border),
+        ),
+      ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: c.primary,
         foregroundColor: Colors.white,

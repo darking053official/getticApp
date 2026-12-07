@@ -14,6 +14,7 @@
 // ============================================================
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cryptography_flutter/cryptography_flutter.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +22,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:window_manager/window_manager.dart';
+
+import 'widgets/desktop_title_bar.dart';
 
 import 'core/app_settings.dart';
 import 'core/app_state.dart';
@@ -64,6 +68,23 @@ Future<T?> _safe<T>(String label, Future<T> Function() action,
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Windows ve Linux: sistem başlığı gizlenir, uygulamanın kendi başlık çubuğu kullanılır
+  if (isDesktopShell) {
+    await windowManager.ensureInitialized();
+    await windowManager.waitUntilReadyToShow(
+      const WindowOptions(
+        size: Size(1200, 760),
+        minimumSize: Size(900, 600),
+        center: true,
+        titleBarStyle: TitleBarStyle.hidden,
+      ),
+      () async {
+        await windowManager.show();
+        await windowManager.focus();
+      },
+    );
+  }
 
   // Açılışı kilitleyebilecek adımlar: zaman aşımı ve hata yakalama
   await _safe('AppLock', () => AppLock.instance.load());
@@ -169,7 +190,7 @@ class GetticApp extends StatelessWidget {
               : AppTheme.themeModeFrom(s.themeMode),
           builder: (context, child) {
             final mq = MediaQuery.of(context);
-            return MediaQuery(
+            final scaled = MediaQuery(
               data: mq.copyWith(
                 textScaler: TextScaler.linear(s.fontScale),
                 boldText: s.boldText,
@@ -177,6 +198,14 @@ class GetticApp extends StatelessWidget {
                 disableAnimations: s.reduceMotion,
               ),
               child: child ?? const SizedBox.shrink(),
+            );
+            // Windows ve Linux: uygulamanın kendi başlık çubuğu en üstte
+            if (!isDesktopShell) return scaled;
+            return Column(
+              children: [
+                const DesktopTitleBar(),
+                Expanded(child: scaled),
+              ],
             );
           },
           home: const AuthWrapper(),

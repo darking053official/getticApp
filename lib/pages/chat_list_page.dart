@@ -33,6 +33,7 @@ import '../widgets/desktop_home_board.dart';
 import 'friends_page.dart';
 import '../widgets/suggested_friends_card.dart';
 import '../widgets/group_avatar.dart';
+import '../widgets/app_toast.dart';
 import '../services/desktop_notifier.dart';
 import '../services/notification_privacy.dart';
 import 'settings_page.dart';
@@ -754,6 +755,32 @@ class _ChatListPageState extends State<ChatListPage>
                   _togglePin(id);
                 },
               ),
+            ListTile(
+              leading: Icon(Icons.notifications_off_outlined, color: c.textSecondary),
+              title: Text('Bildirimleri sessize al', style: TextStyle(color: c.textPrimary)),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  await _service.setMuted(id, true);
+                  if (mounted) AppToast.show(context, 'Bu sohbet sessize alındı');
+                } catch (e) {
+                  if (mounted) AppToast.show(context, 'Hata: $e', isError: true);
+                }
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.notifications_active_outlined, color: c.textSecondary),
+              title: Text('Bildirimleri aç', style: TextStyle(color: c.textPrimary)),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  await _service.setMuted(id, false);
+                  if (mounted) AppToast.show(context, 'Bildirimler açıldı');
+                } catch (e) {
+                  if (mounted) AppToast.show(context, 'Hata: $e', isError: true);
+                }
+              },
+            ),
             if (unread > 0)
               ListTile(
                 leading: Icon(Icons.done_all, color: c.online),
@@ -874,7 +901,32 @@ class _ChatListPageState extends State<ChatListPage>
   }
 
   /// Sekmeye göre ana içerik
+  /// Sekme değişince içerik yumuşak solma ve hafif kayma ile geçer
   Widget _mainBody(AppColors c, bool archive) {
+    final reduce = MediaQuery.of(context).disableAnimations;
+    return AnimatedSwitcher(
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 240),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, anim) {
+        if (reduce) return child;
+        final slide = Tween<Offset>(
+          begin: const Offset(0.03, 0),
+          end: Offset.zero,
+        ).animate(anim);
+        return FadeTransition(
+          opacity: anim,
+          child: SlideTransition(position: slide, child: child),
+        );
+      },
+      child: KeyedSubtree(
+        key: ValueKey<int>(_currentIndex),
+        child: _mainBodyInner(c, archive),
+      ),
+    );
+  }
+
+  Widget _mainBodyInner(AppColors c, bool archive) {
     if (_currentIndex == 4 && isWideLayout(context)) return _wideSettingsBody(c);
     if (_currentIndex == 5 && isWideLayout(context)) return _wideEmbedded(c, const PassVaultPage());
     if (_currentIndex == 6 && isWideLayout(context)) return _wideEmbedded(c, const NotebookPage());
@@ -935,6 +987,7 @@ class _ChatListPageState extends State<ChatListPage>
             final selected = i == _currentIndex;
             final color = selected ? c.primary : c.textSecondary;
             return InkWell(
+              hoverColor: c.surfaceVariant,
               onTap: () {
                 if (i == _currentIndex) return;
                 setState(() {
@@ -961,7 +1014,7 @@ class _ChatListPageState extends State<ChatListPage>
                       isLabelVisible: spec.badge > 0,
                       label: Text(spec.badge > 99 ? '99+' : '${spec.badge}'),
                       backgroundColor: c.primary,
-                      child: Icon(selected ? spec.activeIcon : spec.icon, size: 24, color: color),
+                      child: Icon(spec.icon, size: 24, color: color),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -992,6 +1045,7 @@ class _ChatListPageState extends State<ChatListPage>
     final selected = _currentIndex == index;
     final color = selected ? c.primary : c.textSecondary;
     return InkWell(
+      hoverColor: c.surfaceVariant,
       onTap: () {
         if (_currentIndex == index) return;
         setState(() {
@@ -1522,7 +1576,7 @@ class _ChatListPageState extends State<ChatListPage>
     final subtitleColor = unread > 0 ? c.textPrimary : c.textSecondary;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Dismissible(
         key: ValueKey('conv_$id'),
         direction: isArchiveView
@@ -1612,12 +1666,13 @@ class _ChatListPageState extends State<ChatListPage>
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: c.textPrimary,
-                fontWeight: unread > 0 ? FontWeight.bold : FontWeight.w600,
-                fontSize: 16,
+                fontWeight: unread > 0 ? FontWeight.w800 : FontWeight.w700,
+                fontSize: 15.5,
+                letterSpacing: -0.2,
               ),
             ),
             subtitle: Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: 2),
               child: Row(
                 children: [
                   if (_lockedIds.contains(id)) ...[
@@ -1637,7 +1692,7 @@ class _ChatListPageState extends State<ChatListPage>
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: subtitleColor,
-                        fontSize: 14,
+                        fontSize: 13,
                         fontStyle:
                             deleted ? FontStyle.italic : FontStyle.normal,
                         fontWeight:
@@ -1700,7 +1755,7 @@ class _ChatListPageState extends State<ChatListPage>
     final groupAvatar = item['group_avatar_url']?.toString();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: _rowColor(c, unread, item['conversation_id'].toString()),
         borderRadius: BorderRadius.circular(16),
@@ -1814,7 +1869,7 @@ class _ChatListPageState extends State<ChatListPage>
                           transitionBuilder: (child, anim) =>
                               ScaleTransition(scale: anim, child: child),
                           child: Icon(
-                            selected ? spec.activeIcon : spec.icon,
+                            spec.icon,
                             key: ValueKey<bool>(selected),
                             size: 21,
                             color: color,
