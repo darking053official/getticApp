@@ -368,6 +368,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   RealtimeChannel? _metaChannel;
   // Parti 2: oda ayarları
   bool _muted = false;
+  bool _receipts = true;
   int? _disappear;
   String? _wallpaper;
   Timer? _outboxTimer;
@@ -476,16 +477,24 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   Future<void> _flushPending(_Pend p) async {
     try {
       await _service.sendMessage(widget.conversationId, p.text,
-          replyToId: p.replyToId);
+          replyToId: p.replyToId, clientId: p.clientId);
       p.failed = false;
       // Gerçek mesaj akışa düşmezse geçici kaydı yine de kaldır
       Future.delayed(const Duration(seconds: 15), () {
         if (mounted && _pend.remove(p.localId) != null) setState(() {});
       });
     } catch (e) {
-      p.failed = true;
-      if (mounted) {
-        _showSnack('Gönderilemedi. Mesajın yanındaki simgeye dokunun', isError: true);
+      if (e is PostgrestException) {
+        // Sunucu reddetti (yetki, kural vb.): yeniden deneme simgesi gösterilir
+        p.failed = true;
+        if (mounted) {
+          _showSnack('Gönderilemedi. Mesajın yanındaki simgeye dokunun', isError: true);
+        }
+      } else {
+        // Ağ yok: kuyruğa al, bağlantı gelince aynı kimlikle gönderilir. Balon bekliyor olarak kalır.
+        await ChatOutbox.instance.add(widget.conversationId, p.text, p.replyToId, clientId: p.clientId);
+        p.failed = false;
+        _flushOutbox();
       }
     }
     if (mounted) setState(() {});
@@ -729,11 +738,13 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   Future<void> _loadRoomSettings() async {
     try {
       final muted = await _service.getMuted(widget.conversationId);
+      final receipts = await _service.getReadReceipts(widget.conversationId);
       final secs = await _service.getDisappearing(widget.conversationId);
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
         _muted = muted;
+        _receipts = receipts;
         _disappear = secs;
         _wallpaper = prefs.getString(_wallpaperKey);
       });
@@ -1012,6 +1023,25 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     await _service.setMuted(widget.conversationId, v);
                     if (!mounted) return;
                     setState(() => _muted = v);
+                    setS(() {});
+                  } catch (e) {
+                    _showSnack('Hata: $e', isError: true);
+                  }
+                },
+              ),
+              SwitchListTile(
+                secondary: Icon(Icons.visibility_outlined, color: context.appColors.primary),
+                activeColor: context.appColors.primary,
+                title: Text('Okundu bilgisi',
+                    style: TextStyle(color: context.appColors.textPrimary)),
+                subtitle: Text('Kapalıyken bu sohbette okuduğunuzu karşı taraf görmez',
+                    style: TextStyle(color: context.appColors.textSecondary)),
+                value: _receipts,
+                onChanged: (v) async {
+                  try {
+                    await _service.setReadReceipts(widget.conversationId, v);
+                    if (!mounted) return;
+                    setState(() => _receipts = v);
                     setS(() {});
                   } catch (e) {
                     _showSnack('Hata: $e', isError: true);
@@ -4630,6 +4660,7 @@ class _LinkPreviewCardState extends State<_LinkPreviewCard> {
 // ============================================================
 class _Pend {
   final String localId = 'local_${DateTime.now().microsecondsSinceEpoch}';
+  final String clientId = newClientMessageId();
   final String text;
   final String? replyToId;
   final DateTime at = DateTime.now();

@@ -27,6 +27,23 @@ class AccountService {
     } catch (_) {}
   }
 
+  /// Adım 1: hesabın e-postasına tek kullanımlık kod gönderir (Magic Link şablonunda {{ .Token }} olmalı).
+  Future<void> requestDeleteCode() async {
+    final email = Supabase.instance.client.auth.currentUser?.email;
+    if (email == null) throw Exception('E-posta adresi bulunamadı');
+    await Supabase.instance.client.auth.signInWithOtp(email: email, shouldCreateUser: false);
+  }
+
+  /// Adım 2: kodu doğrular, doğrulanırsa hesabı siler.
+  Future<void> confirmDeleteCode(String email, String code) async {
+    await Supabase.instance.client.auth.verifyOTP(
+      type: OtpType.email,
+      email: email,
+      token: code,
+    );
+    await deleteMyAccount();
+  }
+
   /// Cihazdaki şifreleme anahtarları, PIN ve önbellek (şifreli değerler dahil) silinir.
   Future<void> _wipeLocalData() async {
     try {

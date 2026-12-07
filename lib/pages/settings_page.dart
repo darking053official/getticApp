@@ -320,20 +320,72 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _deleteAccount() async {
-    final ok = await _confirm(
-      title: 'Hesabı sil',
-      content:
-          'Hesabın ve tüm mesajların kalıcı olarak silinecek. Bu işlem geri alınamaz.',
-      confirm: 'Kalıcı sil',
-      isDanger: true,
+    final c = context.appColors;
+    final email = Supabase.instance.client.auth.currentUser?.email;
+    if (email == null) {
+      _snack('E-posta adresi bulunamadı', isError: true);
+      return;
+    }
+
+    // Adım 1: kod gönder
+    setState(() => _busy = true);
+    try {
+      await AccountService.instance.requestDeleteCode();
+    } catch (e) {
+      if (mounted) _snack('Kod gönderilemedi: $e', isError: true);
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
+    if (mounted) setState(() => _busy = false);
+    if (!mounted) return;
+
+    // Adım 2: kodu iste
+    final ctl = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: c.surface,
+        title: Text('Doğrulama kodu', style: TextStyle(color: c.textPrimary)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$email adresine gönderilen kodu girin. Hesabınız, mesajlarınız ve verileriniz kalıcı olarak silinir.',
+              style: TextStyle(color: c.textSecondary, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: ctl,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              maxLength: 8,
+              decoration: const InputDecoration(hintText: 'Kod', counterText: ''),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
+            child: Text('Hesabımı sil', style: TextStyle(color: c.danger)),
+          ),
+        ],
+      ),
     );
-    if (ok != true) return;
+    ctl.dispose();
+    if (code == null || code.isEmpty || !mounted) return;
+
+    // Adım 3: doğrula ve sil
+    setState(() => _busy = true);
     try {
       CloudVaults.lockAll();
-      await AccountService.instance.deleteMyAccount();
+      await AccountService.instance.confirmDeleteCode(email, code);
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } catch (e) {
-      _snack('Hata: $e', isError: true);
+      if (mounted) _snack('Silinemedi: ${e.toString().replaceFirst('Exception: ', '')}', isError: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 

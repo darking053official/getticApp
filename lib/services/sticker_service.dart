@@ -62,6 +62,32 @@ class StickerService {
     return UserSticker(row['id'].toString(), path);
   }
 
+  /// Karşıdan gelen çıkartmayı kendi koleksiyonuna kopyalar (kendi klasörüne yeni dosya olarak).
+  Future<UserSticker> copyFromPath(String sourcePath) async {
+    final uid = _sb.auth.currentUser!.id;
+    final existing = await mine();
+    if (existing.any((s) => s.path == sourcePath)) {
+      throw Exception('Bu çıkartma zaten sizde');
+    }
+    final bytes = await _sb.storage.from('stickers').download(sourcePath);
+    if (bytes.length > maxBytes) {
+      throw Exception('Çıkartma en fazla 1 MB olabilir');
+    }
+    final ext = sourcePath.toLowerCase().endsWith('.webp') ? 'webp' : 'png';
+    final path = '$uid/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await _sb.storage.from('stickers').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(contentType: ext == 'webp' ? 'image/webp' : 'image/png'),
+        );
+    final row = await _sb
+        .from('user_stickers')
+        .insert({'owner_id': uid, 'storage_path': path})
+        .select('id')
+        .single();
+    return UserSticker(row['id'].toString(), path);
+  }
+
   Future<void> remove(UserSticker s) async {
     await _sb.from('user_stickers').delete().eq('id', s.id);
     await _sb.storage.from('stickers').remove([s.path]);

@@ -2,6 +2,7 @@
 // (.txt olarak verildi. Projeye eklerken adını supabase_service.dart yapın.)
 
 import 'dart:async';
+import 'dart:math';
 import 'dart:convert';
 import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -10,6 +11,17 @@ import '../models/profile.dart';
 import '../models/message.dart';
 import 'e2ee_chat.dart';
 import 'e2ee_media.dart';
+
+/// İstemci tarafı benzersiz mesaj kimliği (UUID v4)
+String newClientMessageId() {
+  final r = Random.secure();
+  final b = List<int>.generate(16, (_) => r.nextInt(256));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  String hex(int from, int to) =>
+      b.sublist(from, to).map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+  return '${hex(0, 4)}-${hex(4, 6)}-${hex(6, 8)}-${hex(8, 10)}-${hex(10, 16)}';
+}
 
 class SupabaseService {
   final SupabaseClient _client = Supabase.instance.client;
@@ -300,11 +312,11 @@ class SupabaseService {
     if (me == null) return null;
     final row = await _client
         .from(AppConstants.tableConversationMembers)
-        .select('last_read_at')
+        .select('shared_read_at')
         .eq('conversation_id', conversationId)
         .neq('user_id', me)
         .maybeSingle();
-    final v = row?['last_read_at'];
+    final v = row?['shared_read_at'];
     return v == null ? null : DateTime.tryParse(v.toString())?.toLocal();
   }
 
@@ -418,24 +430,32 @@ class SupabaseService {
 
   /// Metin mesajı gönderir
   Future<void> sendMessage(String conversationId, String content,
-      {String? replyToId, bool forwarded = false}) async {
+      {String? replyToId, bool forwarded = false, String? clientId}) async {
     if (currentUser == null) throw Exception('Giriş yapmalısınız');
     if (content.trim().isEmpty) throw Exception('Boş mesaj gönderilemez');
 
     final enc = await E2eeChat.instance.encrypt(conversationId, content.trim());
+    // Kimlik: tekrar gönderimde aynı kimlik kullanılır, sunucu aynı mesajı ikinci kez eklemez
+    final id = clientId ?? newClientMessageId();
 
-    final inserted = await _client.from(AppConstants.tableMessages).insert({
-      'conversation_id': conversationId,
-      'sender_id': currentUser!.id,
-      'content': enc == null ? content.trim() : null,
-      'enc': enc,
-      'enc_version': enc == null ? null : 1,
-      'type': 'text',
-      'forwarded': forwarded,
-      if (replyToId != null) 'reply_to': replyToId,
-    }).select('id').single();
+    try {
+      await _client.from(AppConstants.tableMessages).insert({
+        'id': id,
+        'conversation_id': conversationId,
+        'sender_id': currentUser!.id,
+        'content': enc == null ? content.trim() : null,
+        'enc': enc,
+        'enc_version': enc == null ? null : 1,
+        'type': 'text',
+        'forwarded': forwarded,
+        if (replyToId != null) 'reply_to': replyToId,
+      });
+    } on PostgrestException catch (e) {
+      // 23505: bu kimlikle mesaj zaten var, yani daha önce gönderilmiş
+      if (e.code != '23505') rethrow;
+    }
 
-    _pushMessage(conversationId, inserted['id'].toString());
+    _pushMessage(conversationId, id);
     _touchConversation(conversationId);
   }
 
@@ -615,6 +635,23 @@ class SupabaseService {
         .update({'muted': muted})
         .eq('conversation_id', conversationId)
         .eq('user_id', me);
+  }
+
+  /// Bu sohbette okundu bilgisi gönderilsin mi (varsayılan: evet)
+  Future<bool> getReadReceipts(String conversationId) async {
+    final me = currentUser?.id;
+    if (me == null) return true;
+    final row = await _client
+        .from(AppConstants.tableConversationMembers)
+        .select('read_receipts')
+        .eq('conversation_id', conversationId)
+        .eq('user_id', me)
+        .maybeSingle();
+    return row?['read_receipts'] != false;
+  }
+
+  Future<void> setReadReceipts(String conversationId, bool on) async {
+    await _client.rpc('set_read_receipts', params: {'p_conv': conversationId, 'p_on': on});
   }
 
   Future<bool> getMuted(String conversationId) async {

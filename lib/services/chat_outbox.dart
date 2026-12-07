@@ -1,5 +1,6 @@
 // ============================================================
 // lib/services/chat_outbox.dart
+// (.txt olarak verildi. Projeye eklerken adını chat_outbox.dart yapın.)
 // Çevrimdışı mesaj kuyruğu: gönderilemeyen metinler cihazda saklanır,
 // bağlantı gelince sırayla gönderilir.
 // ============================================================
@@ -34,12 +35,13 @@ class ChatOutbox {
   }
 
   /// Gönderilemeyen metni kuyruğa ekler.
-  Future<void> add(String conversationId, String text, String? replyToId) async {
+  Future<void> add(String conversationId, String text, String? replyToId, {String? clientId}) async {
     final items = await _load();
     items.add({
       'conversationId': conversationId,
       'text': text,
       'replyTo': replyToId,
+      'clientId': clientId ?? newClientMessageId(),
       'at': DateTime.now().toIso8601String(),
     });
     await _save(items);
@@ -68,6 +70,7 @@ class ChatOutbox {
             item['conversationId'] as String,
             item['text'] as String,
             replyToId: item['replyTo'] as String?,
+            clientId: item['clientId'] as String?,
           );
           items.removeAt(i);
           await _save(items);

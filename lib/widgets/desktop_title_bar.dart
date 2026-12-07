@@ -1,0 +1,146 @@
+// ============================================================
+// lib/widgets/desktop_title_bar.dart
+// (.txt olarak verildi. Projeye eklerken adını desktop_title_bar.dart yapın.)
+// Windows ve Linux için uygulamanın renklerinde başlık çubuğu.
+// Sistem başlığı gizlenir (main.dart), sürükleme ve pencere düğmeleri burada.
+// Paket: window_manager
+// ============================================================
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:window_manager/window_manager.dart';
+
+import '../core/theme.dart';
+
+/// Windows ve Linux'ta kendi başlık çubuğumuz kullanılır
+bool get isDesktopShell => Platform.isWindows || Platform.isLinux;
+
+class DesktopTitleBar extends StatefulWidget {
+  const DesktopTitleBar({super.key});
+
+  @override
+  State<DesktopTitleBar> createState() => _DesktopTitleBarState();
+}
+
+class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
+  bool _maximized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    windowManager.addListener(this);
+    _syncMaximized();
+  }
+
+  @override
+  void dispose() {
+    windowManager.removeListener(this);
+    super.dispose();
+  }
+
+  Future<void> _syncMaximized() async {
+    final m = await windowManager.isMaximized();
+    if (mounted) setState(() => _maximized = m);
+  }
+
+  @override
+  void onWindowMaximize() => setState(() => _maximized = true);
+
+  @override
+  void onWindowUnmaximize() => setState(() => _maximized = false);
+
+  Future<void> _toggleMaximize() async {
+    if (await windowManager.isMaximized()) {
+      await windowManager.unmaximize();
+    } else {
+      await windowManager.maximize();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return Container(
+      height: 40,
+      color: c.surface,
+      child: Row(
+        children: [
+          const SizedBox(width: 12),
+          Image.asset(
+            'assets/logo.png',
+            width: 18,
+            height: 18,
+            errorBuilder: (_, __, ___) => Icon(Icons.chat_bubble, size: 16, color: c.primary),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'Gettic',
+            style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700, fontSize: 13),
+          ),
+          // Boş alan: pencereyi sürüklemek ve çift tıklayıp büyütmek için
+          Expanded(
+            child: DragToMoveArea(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onDoubleTap: _toggleMaximize,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+          _WinButton(
+            icon: Icons.remove,
+            tooltip: 'Küçült',
+            onTap: () => windowManager.minimize(),
+            c: c,
+          ),
+          _WinButton(
+            icon: _maximized ? Icons.filter_none : Icons.crop_square,
+            tooltip: _maximized ? 'Geri al' : 'Büyüt',
+            onTap: _toggleMaximize,
+            c: c,
+          ),
+          _WinButton(
+            icon: Icons.close,
+            tooltip: 'Kapat',
+            danger: true,
+            onTap: () => windowManager.close(),
+            c: c,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WinButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final bool danger;
+  final VoidCallback onTap;
+  final AppColors c;
+
+  const _WinButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    required this.c,
+    this.danger = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        hoverColor: danger ? const Color(0xFFE81123) : c.surfaceVariant,
+        child: SizedBox(
+          width: 46,
+          height: 40,
+          child: Icon(icon, size: 16, color: c.textSecondary),
+        ),
+      ),
+    );
+  }
+}
