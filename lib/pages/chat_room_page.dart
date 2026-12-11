@@ -362,7 +362,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   static const double _mediaSize = 220;
   String? _typingName;
   String? _mentionQuery;
-  Color _bubbleAccent = const AppBrand.c8B5CF6;
+  Color _bubbleAccent = AppBrand.c8B5CF6;
   final Map<String, String> _memberAvatars = {};
   static const Map<String, List<Color>> kWallpaperPresets = {
     'ocean': [AppBrand.c0F2027, AppBrand.c2C5364],
@@ -3675,33 +3675,33 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   ({IconData icon, Color color}) _fileSpec(String ext) {
     switch (ext) {
       case 'pdf':
-        return (icon: Icons.picture_as_pdf_outlined, color: const AppBrand.cEF4444);
+        return (icon: Icons.picture_as_pdf_outlined, color: AppBrand.cEF4444);
       case 'zip':
       case 'rar':
       case '7z':
       case 'tar':
       case 'gz':
-        return (icon: Icons.folder_zip_outlined, color: const AppBrand.cF59E0B);
+        return (icon: Icons.folder_zip_outlined, color: AppBrand.cF59E0B);
       case 'doc':
       case 'docx':
-        return (icon: Icons.description_outlined, color: const AppBrand.c3B82F6);
+        return (icon: Icons.description_outlined, color: AppBrand.c3B82F6);
       case 'xls':
       case 'xlsx':
       case 'csv':
-        return (icon: Icons.table_chart_outlined, color: const AppBrand.c22C55E);
+        return (icon: Icons.table_chart_outlined, color: AppBrand.c22C55E);
       case 'ppt':
       case 'pptx':
-        return (icon: Icons.slideshow_outlined, color: const AppBrand.cF97316);
+        return (icon: Icons.slideshow_outlined, color: AppBrand.cF97316);
       case 'mp3':
       case 'wav':
       case 'm4a':
       case 'ogg':
-        return (icon: Icons.audio_file_outlined, color: const AppBrand.cA855F7);
+        return (icon: Icons.audio_file_outlined, color: AppBrand.cA855F7);
       case 'txt':
       case 'md':
-        return (icon: Icons.article_outlined, color: const AppBrand.c94A3B8);
+        return (icon: Icons.article_outlined, color: AppBrand.c94A3B8);
       default:
-        return (icon: Icons.insert_drive_file_outlined, color: const AppBrand.c94A3B8);
+        return (icon: Icons.insert_drive_file_outlined, color: AppBrand.c94A3B8);
     }
   }
 

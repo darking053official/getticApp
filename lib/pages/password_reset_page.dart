@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme.dart';
+import '../core/design_tokens.dart';
 
 class PasswordResetPage extends StatefulWidget {
   final String email;
@@ -49,8 +50,8 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
     final p1 = _passCtl.text;
     final p2 = _pass2Ctl.text;
 
-    if (!RegExp(r'^\d{6,8}$').hasMatch(code)) {
-      setState(() => _error = 'E-postadaki kodu (6-8 rakam) girin');
+    if (!RegExp(r'^\d{8}$').hasMatch(code)) {
+      setState(() => _error = 'E-postadaki 8 haneli kodu girin');
       return;
     }
     if (p1.length < 6) {
@@ -107,7 +108,7 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
     const labels = ['Çok zayıf', 'Zayıf', 'Orta', 'İyi', 'Güçlü'];
     final color = s <= 1 ? c.danger : (s == 2 ? Colors.orange : c.online);
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: AppSpace.s8),
       child: Row(
         children: [
           Expanded(
@@ -127,11 +128,11 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.s10),
           Text(
             labels[s],
             style: TextStyle(
-                color: color, fontSize: 12, fontWeight: FontWeight.w600),
+                color: color, fontSize: AppFont.f12, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -164,32 +165,32 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
                     color: c.primary, size: 34),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
             Text(
               'Kodu girin',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineSmall,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             Text(
-              '${widget.email} adresine gönderilen 6-8 haneli kodu ve yeni şifrenizi girin.',
+              '${widget.email} adresine gönderilen 8 haneli kodu ve yeni şifrenizi girin.',
               textAlign: TextAlign.center,
               style: TextStyle(color: c.textSecondary, height: 1.4),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: AppSpace.s28),
             TextField(
               controller: _codeCtl,
               keyboardType: TextInputType.number,
               maxLength: 8,
               textAlign: TextAlign.center,
               style: TextStyle(
-                  color: c.textPrimary, fontSize: 22, letterSpacing: 6),
+                  color: c.textPrimary, fontSize: AppFont.f22, letterSpacing: 6),
               decoration: const InputDecoration(
                 labelText: 'Doğrulama kodu',
                 counterText: '',
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpace.s20),
             TextField(
               controller: _passCtl,
               obscureText: !_showPass,
@@ -205,7 +206,7 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
               ),
             ),
             if (_passCtl.text.isNotEmpty) _strengthBar(c),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             TextField(
               controller: _pass2Ctl,
               obscureText: !_showPass,
@@ -213,9 +214,9 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
               decoration: const InputDecoration(labelText: 'Yeni şifre (tekrar)'),
             ),
             if (_error != null) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.s16),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppSpace.s12),
                 decoration: BoxDecoration(
                   color: c.danger.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(12),
@@ -223,18 +224,18 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
                 child: Row(
                   children: [
                     Icon(Icons.error_outline, color: c.danger, size: 20),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpace.s8),
                     Expanded(
                       child: Text(
                         _error!,
-                        style: TextStyle(color: c.danger, fontSize: 13),
+                        style: TextStyle(color: c.danger, fontSize: AppFont.f13),
                       ),
                     ),
                   ],
                 ),
               ),
             ],
-            const SizedBox(height: 28),
+            const SizedBox(height: AppSpace.s28),
             ElevatedButton(
               onPressed: _busy ? null : _submit,
               child: _busy
@@ -245,7 +246,7 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
                           strokeWidth: 2, color: Colors.white))
                   : const Text('Şifreyi değiştir'),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             TextButton(
               onPressed: _busy ? null : () => Navigator.pop(context),
               child: Text('Vazgeç', style: TextStyle(color: c.textSecondary)),

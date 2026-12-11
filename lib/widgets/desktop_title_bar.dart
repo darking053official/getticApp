@@ -138,7 +138,7 @@ class _WinButton extends StatelessWidget {
       message: tooltip,
       child: InkWell(
         onTap: onTap,
-        hoverColor: danger ? const AppBrand.cE81123 : c.surfaceVariant,
+        hoverColor: danger ? AppBrand.cE81123 : c.surfaceVariant,
         child: SizedBox(
           width: 46,
           height: 40,

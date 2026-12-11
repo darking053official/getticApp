@@ -549,18 +549,6 @@ class AppTheme {
         }),
       ),
 
-      snackBarTheme: SnackBarThemeData(
-        backgroundColor: isDark ? c.surfaceVariant : c.textPrimary,
-        contentTextStyle: TextStyle(
-          color: isDark ? c.textPrimary : Colors.white,
-          fontFamily: _fontFamily,
-          fontSize: 14,
-        ),
-        behavior: SnackBarBehavior.floating,
-        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSm)),
-        elevation: 0,
-      ),
 
       dividerTheme: DividerThemeData(
         color: c.border.withOpacity(0.6),
