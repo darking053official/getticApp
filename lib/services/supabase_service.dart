@@ -493,6 +493,7 @@ class SupabaseService {
     String? replyToId,
     String? originalName,
     bool forwarded = false,
+    String? albumId,
   }) async {
     if (currentUser == null) throw Exception('Giriş yapmalısınız');
     final name = originalName ?? file.path.split(Platform.pathSeparator).last;
@@ -519,6 +520,7 @@ class SupabaseService {
       'media_url': up['path'],
       'forwarded': forwarded,
       if (replyToId != null) 'reply_to': replyToId,
+      if (albumId != null) 'album_id': albumId,
     }).select('id').single();
 
     _pushMessage(conversationId, inserted['id'].toString());

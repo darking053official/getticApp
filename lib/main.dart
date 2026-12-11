@@ -42,6 +42,7 @@ import 'services/notification_privacy.dart';
 import 'services/meet_push_handler.dart';
 import 'services/ban_watcher.dart';
 import 'services/notification_service.dart';
+import 'core/design_tokens.dart';
 
 /// Oturum durumu: mevcut oturum hemen yayınlanır, sonra olaylar dinlenir.
 /// Böylece olay gecikse ya da gelmese bile splash ekranı takılı kalmaz.
@@ -80,6 +81,11 @@ void main() async {
         titleBarStyle: TitleBarStyle.hidden,
       ),
       () async {
+        // Windows'un kendi pencere düğmelerini gizle: yalnızca uygulamanın başlık çubuğu kalsın
+        await windowManager.setTitleBarStyle(
+          TitleBarStyle.hidden,
+          windowButtonVisibility: false,
+        );
         await windowManager.show();
         await windowManager.focus();
       },
@@ -348,7 +354,7 @@ class SplashScreen extends StatelessWidget {
               errorBuilder: (_, __, ___) =>
                   Icon(Icons.message_rounded, size: 100, color: c.primary),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.s24),
             Text(
               'Gettic',
               style: TextStyle(

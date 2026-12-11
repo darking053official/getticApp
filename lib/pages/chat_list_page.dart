@@ -17,6 +17,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_state.dart';
 import '../core/theme.dart';
+import '../core/design_tokens.dart';
 import '../core/utils.dart';
 import '../models/profile.dart';
 import '../services/notification_service.dart';
@@ -724,10 +725,10 @@ class _ChatListPageState extends State<ChatListPage>
             Container(
               width: 40,
               height: 4,
-              margin: const EdgeInsets.only(top: 12),
+              margin: const EdgeInsets.only(top: AppSpace.s12),
               decoration: BoxDecoration(
                 color: c.border,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: AppR.r2,
               ),
             ),
             if (name.isNotEmpty)
@@ -738,7 +739,7 @@ class _ChatListPageState extends State<ChatListPage>
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         color: c.textSecondary,
-                        fontSize: 13,
+                        fontSize: AppFont.f13,
                         fontWeight: FontWeight.w600)),
               ),
             if (!isArchived)
@@ -826,7 +827,7 @@ class _ChatListPageState extends State<ChatListPage>
                 _confirmDelete(conv);
               },
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
           ],
         ),
       ),
@@ -939,7 +940,7 @@ class _ChatListPageState extends State<ChatListPage>
           _buildHeader(c, archive),
           _buildSyncBar(c),
           _buildSearchBar(c),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
           Expanded(child: _buildList(c)),
         ],
       ),
@@ -997,7 +998,7 @@ class _ChatListPageState extends State<ChatListPage>
               },
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.s14),
                 decoration: BoxDecoration(
                   color: selected ? c.primary.withOpacity(0.14) : Colors.transparent,
                   border: Border(
@@ -1016,11 +1017,11 @@ class _ChatListPageState extends State<ChatListPage>
                       backgroundColor: c.primary,
                       child: Icon(spec.icon, size: 24, color: color),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.s4),
                     Text(
                       spec.label,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: AppFont.f11,
                         fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                         color: color,
                       ),
@@ -1033,7 +1034,7 @@ class _ChatListPageState extends State<ChatListPage>
             const Spacer(),
             _railAppItem(c, 'assets/getticpass_logo.png', Icons.key_outlined, 'Pass', 5),
             _railAppItem(c, 'assets/getticnotebook_logo.png', Icons.note_alt_outlined, 'Notebook', 6),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
           ],
         ),
       ),
@@ -1055,7 +1056,7 @@ class _ChatListPageState extends State<ChatListPage>
       },
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
         decoration: BoxDecoration(
           color: selected ? c.primary.withOpacity(0.14) : Colors.transparent,
           border: Border(
@@ -1069,10 +1070,12 @@ class _ChatListPageState extends State<ChatListPage>
               logo,
               width: 24,
               height: 24,
+              color: color,
+              colorBlendMode: BlendMode.srcIn,
               errorBuilder: (_, __, ___) => Icon(fallback, color: color, size: 24),
             ),
-            const SizedBox(height: 4),
-            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: color)),
+            const SizedBox(height: AppSpace.s4),
+            Text(label, style: TextStyle(fontSize: AppFont.f11, fontWeight: FontWeight.w500, color: color)),
           ],
         ),
       ),
@@ -1111,7 +1114,7 @@ class _ChatListPageState extends State<ChatListPage>
                 _buildHeader(c, archive),
                 _buildSyncBar(c),
                 _buildSearchBar(c),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.s8),
                 Expanded(
                   child: ValueListenableBuilder<DesktopChat?>(
                     valueListenable: DesktopSelection.current,
@@ -1166,6 +1169,8 @@ class _ChatListPageState extends State<ChatListPage>
           ),
           child: Image.asset(
             logo,
+            color: c.primary,
+            colorBlendMode: BlendMode.srcIn,
             errorBuilder: (_, __, ___) => Icon(fallback, color: c.primary, size: 20),
           ),
         ),
@@ -1181,7 +1186,7 @@ class _ChatListPageState extends State<ChatListPage>
           Container(
             width: 38,
             height: 38,
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(AppSpace.s4),
             decoration: BoxDecoration(
               color: c.surface,
               shape: BoxShape.circle,
@@ -1193,12 +1198,12 @@ class _ChatListPageState extends State<ChatListPage>
                   Icon(Icons.message, color: c.primary),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.s12),
           if (!isWideLayout(context)) ...[
             _appShortcut(c, 'assets/getticpass_logo.png', Icons.key_outlined, 'Gettic Pass', const PassVaultPage()),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.s8),
             _appShortcut(c, 'assets/getticnotebook_logo.png', Icons.note_alt_outlined, 'Gettic Notebook', const NotebookPage()),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.s12),
           ],
           Text(
             archive ? 'Arşiv' : 'Gettic',
@@ -1235,13 +1240,13 @@ class _ChatListPageState extends State<ChatListPage>
 
   Widget _buildSearchBar(AppColors c) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         height: 48,
         decoration: BoxDecoration(
           color: c.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppR.r16,
           border: Border.all(
             color: _searchFocus.hasFocus ? c.primary : c.border,
             width: 1.5,
@@ -1254,7 +1259,7 @@ class _ChatListPageState extends State<ChatListPage>
           style: TextStyle(color: c.textPrimary, fontSize: 15),
           decoration: InputDecoration(
             hintText: 'Sohbet veya kişi ara...',
-            hintStyle: TextStyle(color: c.textHint, fontSize: 14),
+            hintStyle: TextStyle(color: c.textHint, fontSize: AppFont.f14),
             prefixIcon: Icon(Icons.search, color: c.textSecondary, size: 22),
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
@@ -1272,7 +1277,7 @@ class _ChatListPageState extends State<ChatListPage>
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,
             filled: false,
-            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.s14),
           ),
           onChanged: (v) => setState(() {
             _query = v;
@@ -1295,13 +1300,13 @@ class _ChatListPageState extends State<ChatListPage>
       curve: Curves.easeOut,
       child: show
           ? Padding(
-              padding: const EdgeInsets.only(top: 2, bottom: 4),
+              padding: const EdgeInsets.only(top: AppSpace.s2, bottom: AppSpace.s4),
               child: Center(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: 5),
                   decoration: BoxDecoration(
                     color: c.surface,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: AppR.r20,
                     border: Border.all(color: c.border),
                     boxShadow: [
                       BoxShadow(color: Colors.black.withOpacity(0.12), blurRadius: 10, offset: const Offset(0, 3)),
@@ -1315,9 +1320,9 @@ class _ChatListPageState extends State<ChatListPage>
                         height: 12,
                         child: CircularProgressIndicator(strokeWidth: 2, color: c.primary),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpace.s8),
                       Text('Senkronize ediliyor',
-                          style: TextStyle(color: c.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+                          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12, fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ),
@@ -1350,7 +1355,7 @@ class _ChatListPageState extends State<ChatListPage>
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
         itemCount: _view.length + (_showSuggestion ? 1 : 0),
         itemBuilder: (_, i) {
           if (_showSuggestion && i == _suggestionIndex) return const SuggestedFriendsCard();
@@ -1367,18 +1372,18 @@ class _ChatListPageState extends State<ChatListPage>
           height: height,
           decoration: BoxDecoration(
             color: c.surfaceVariant,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: AppR.r8,
           ),
         );
 
     return ListView.builder(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
       itemCount: 8,
       itemBuilder: (_, __) => FadeTransition(
         opacity: Tween<double>(begin: 0.35, end: 1.0).animate(_pulse),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
           child: Row(
             children: [
               Container(
@@ -1389,13 +1394,13 @@ class _ChatListPageState extends State<ChatListPage>
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: AppSpace.s14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     bar(140, 14),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.s10),
                     bar(null, 12),
                   ],
                 ),
@@ -1421,23 +1426,23 @@ class _ChatListPageState extends State<ChatListPage>
         const SizedBox(height: 80),
         Center(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s32),
             child: Column(
               children: [
                 Icon(icon, size: 44, color: c.primary.withOpacity(0.8)),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.s16),
                 Text(title,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                         color: c.textPrimary,
-                        fontSize: 18,
+                        fontSize: AppFont.f18,
                         fontWeight: FontWeight.w600)),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.s8),
                 Text(subtitle,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: c.textSecondary, fontSize: 14)),
+                    style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14)),
                 if (actionLabel != null && onAction != null) ...[
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.s20),
                   ElevatedButton(
                     onPressed: onAction,
                     child: Text(actionLabel),
@@ -1533,10 +1538,10 @@ class _ChatListPageState extends State<ChatListPage>
       required Alignment alignment}) {
     return Container(
       alignment: alignment,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s24),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppR.r16,
       ),
       child: Icon(icon, color: Colors.white),
     );
@@ -1576,7 +1581,7 @@ class _ChatListPageState extends State<ChatListPage>
     final subtitleColor = unread > 0 ? c.textPrimary : c.textSecondary;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: AppSpace.s10),
       child: Dismissible(
         key: ValueKey('conv_$id'),
         direction: isArchiveView
@@ -1602,15 +1607,15 @@ class _ChatListPageState extends State<ChatListPage>
         onDismissed: (_) => _toggleArchive(id),
         child: Material(
           color: _rowColor(c, unread, item['conversation_id'].toString()),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppR.r16,
           clipBehavior: Clip.antiAlias,
           child: ListTile(
             onTap: () => _openChat(item, otherUser),
             onLongPress: () => _showConversationMenu(item),
             contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s6),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)),
+                borderRadius: AppR.r16),
             leading: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -1624,7 +1629,7 @@ class _ChatListPageState extends State<ChatListPage>
                           username.isNotEmpty ? username[0].toUpperCase() : '?',
                           style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 22,
+                              fontSize: AppFont.f22,
                               fontWeight: FontWeight.bold),
                         )
                       : null,
@@ -1648,7 +1653,7 @@ class _ChatListPageState extends State<ChatListPage>
                     right: -6,
                     top: -6,
                     child: Container(
-                      padding: const EdgeInsets.all(4),
+                      padding: const EdgeInsets.all(AppSpace.s4),
                       decoration: BoxDecoration(
                         color: c.primary,
                         shape: BoxShape.circle,
@@ -1672,15 +1677,15 @@ class _ChatListPageState extends State<ChatListPage>
               ),
             ),
             subtitle: Padding(
-              padding: const EdgeInsets.only(top: 2),
+              padding: const EdgeInsets.only(top: AppSpace.s2),
               child: Row(
                 children: [
                   if (_lockedIds.contains(id)) ...[
                     Icon(Icons.lock, size: 14, color: subtitleColor),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpace.s4),
                   ] else if (previewIcon != null) ...[
                     Icon(previewIcon, size: 16, color: subtitleColor),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpace.s4),
                   ],
                   Expanded(
                     child: Text(
@@ -1692,7 +1697,7 @@ class _ChatListPageState extends State<ChatListPage>
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: subtitleColor,
-                        fontSize: 13,
+                        fontSize: AppFont.f13,
                         fontStyle:
                             deleted ? FontStyle.italic : FontStyle.normal,
                         fontWeight:
@@ -1712,27 +1717,27 @@ class _ChatListPageState extends State<ChatListPage>
                     timeStr,
                     style: TextStyle(
                       color: unread > 0 ? c.primary : c.textSecondary,
-                      fontSize: 12,
+                      fontSize: AppFont.f12,
                       fontWeight:
                           unread > 0 ? FontWeight.bold : FontWeight.normal,
                     ),
                   ),
                 if (unread > 0) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.s6),
                   Container(
                     constraints: const BoxConstraints(minWidth: 22),
                     padding:
                         const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
                       color: c.primary,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: AppR.r12,
                     ),
                     child: Text(
                       unread > 99 ? '99+' : '$unread',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
+                        fontSize: AppFont.f12,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -1755,17 +1760,17 @@ class _ChatListPageState extends State<ChatListPage>
     final groupAvatar = item['group_avatar_url']?.toString();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: AppSpace.s10),
       child: Material(
         color: _rowColor(c, unread, item['conversation_id'].toString()),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppR.r16,
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           onTap: () => _openGroup(item),
           onLongPress: () => _showConversationMenu(item),
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s6),
+          shape: RoundedRectangleBorder(borderRadius: AppR.r16),
           leading: GroupAvatar(path: groupAvatar, radius: 28),
           title: Text(
             name,
@@ -1774,14 +1779,14 @@ class _ChatListPageState extends State<ChatListPage>
             style: TextStyle(
               color: c.textPrimary,
               fontWeight: unread > 0 ? FontWeight.bold : FontWeight.w600,
-              fontSize: 16,
+              fontSize: AppFont.f16,
             ),
           ),
           subtitle: Text(
             _previewText(lastMsg),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: c.textSecondary, fontSize: 14),
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14),
           ),
           trailing: unread > 0
               ? Container(
@@ -1790,14 +1795,14 @@ class _ChatListPageState extends State<ChatListPage>
                       const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                   decoration: BoxDecoration(
                     color: c.primary,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: AppR.r12,
                   ),
                   child: Text(
                     unread > 99 ? '99+' : '$unread',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
+                        fontSize: AppFont.f12,
                         fontWeight: FontWeight.bold),
                   ),
                 )
@@ -1821,10 +1826,10 @@ class _ChatListPageState extends State<ChatListPage>
       top: false,
       child: Container(
         margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(AppSpace.s4),
         decoration: BoxDecoration(
           color: c.surface,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: AppR.r24,
           border: Border.all(color: c.border.withOpacity(0.7)),
           boxShadow: [
             BoxShadow(
@@ -1855,7 +1860,7 @@ class _ChatListPageState extends State<ChatListPage>
                   padding: const EdgeInsets.symmetric(vertical: 5),
                   decoration: BoxDecoration(
                     color: selected ? c.primary.withOpacity(0.16) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: AppR.r18,
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -1880,7 +1885,7 @@ class _ChatListPageState extends State<ChatListPage>
                       AnimatedDefaultTextStyle(
                         duration: const Duration(milliseconds: 220),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: AppFont.f11,
                           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                           color: color,
                         ),
@@ -1992,13 +1997,13 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
         ),
         child: Column(
           children: [
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             Container(
               width: 40,
               height: 4,
               decoration: BoxDecoration(
                 color: c.border,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: AppR.r2,
               ),
             ),
             Padding(
@@ -2009,7 +2014,7 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
                   'Yeni sohbet',
                   style: TextStyle(
                     color: c.textPrimary,
-                    fontSize: 20,
+                    fontSize: AppFont.f20,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -2028,7 +2033,7 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
             ),
             Divider(height: 1, color: c.border),
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpace.s12),
               child: TextField(
                 controller: _controller,
                 autofocus: true,
@@ -2053,7 +2058,7 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 44, color: c.textSecondary),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           Text(text,
               textAlign: TextAlign.center,
               style: TextStyle(color: c.textSecondary)),
@@ -2083,7 +2088,7 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
 
     return ListView.builder(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8),
       itemCount: _results.length,
       itemBuilder: (_, i) {
         final u = _results[i];

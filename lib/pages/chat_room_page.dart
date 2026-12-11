@@ -26,6 +26,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_state.dart';
 import '../core/theme.dart';
+import '../core/design_tokens.dart';
 import '../models/message.dart';
 import '../models/profile.dart';
 import '../services/supabase_service.dart';
@@ -361,19 +362,19 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   static const double _mediaSize = 220;
   String? _typingName;
   String? _mentionQuery;
-  Color _bubbleAccent = const Color(0xFF8B5CF6);
+  Color _bubbleAccent = const AppBrand.c8B5CF6;
   final Map<String, String> _memberAvatars = {};
   static const Map<String, List<Color>> kWallpaperPresets = {
-    'ocean': [Color(0xFF0F2027), Color(0xFF2C5364)],
-    'forest': [Color(0xFF134E5E), Color(0xFF0F3D2E)],
-    'night': [Color(0xFF0B0B10), Color(0xFF1A1033)],
-    'rose': [Color(0xFF4A1942), Color(0xFF1A0B1F)],
-    'sunset': [Color(0xFF41295A), Color(0xFF2F0743)],
+    'ocean': [AppBrand.c0F2027, AppBrand.c2C5364],
+    'forest': [AppBrand.c134E5E, AppBrand.c0F3D2E],
+    'night': [AppBrand.c0B0B10, AppBrand.c1A1033],
+    'rose': [AppBrand.c4A1942, AppBrand.c1A0B1F],
+    'sunset': [AppBrand.c41295A, AppBrand.c2F0743],
   };
   String get _bubbleKey => 'bubble_color_${widget.conversationId}';
   static const List<Color> kBubbleColors = [
-    Color(0xFF8B5CF6), Color(0xFF2563EB), Color(0xFF0D9488), Color(0xFFDB2777),
-    Color(0xFFEA580C), Color(0xFF16A34A), Color(0xFF475569),
+    AppBrand.c8B5CF6, AppBrand.c2563EB, AppBrand.c0D9488, AppBrand.cDB2777,
+    AppBrand.cEA580C, AppBrand.c16A34A, AppBrand.c475569,
   ];
   // Parti 1: tepkiler (mesaj id -> emoji -> kullanıcı id listesi), sabitleme
   Map<String, Map<String, List<String>>> _reactionUsers = {};
@@ -589,7 +590,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
             child: Row(
               children: [
                 _panelChip(c, 'Emoji', 0),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.s8),
                 _panelChip(c, 'Çıkartma', 1),
               ],
             ),
@@ -606,21 +607,21 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       onTap: () => setState(() => _panelTab = idx),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s6),
         decoration: BoxDecoration(
           color: on ? c.primary : c.surfaceVariant,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppR.r16,
         ),
         child: Text(label,
             style: TextStyle(
-                color: on ? Colors.white : c.textSecondary, fontWeight: FontWeight.w600, fontSize: 13)),
+                color: on ? Colors.white : c.textSecondary, fontWeight: FontWeight.w600, fontSize: AppFont.f13)),
       ),
     );
   }
 
   Widget _emojiGrid(AppColors c) {
     return GridView.builder(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(AppSpace.s8),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 46,
         mainAxisSpacing: 4,
@@ -632,9 +633,9 @@ class _ChatRoomPageState extends State<ChatRoomPage>
             ? _recentEmojis[i]
             : _kEmojis[i - _recentEmojis.length];
         return InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: AppR.r8,
           onTap: () => _insertEmoji(emoji),
-          child: Center(child: Text(emoji, style: const TextStyle(fontSize: 24))),
+          child: Center(child: Text(emoji, style: const TextStyle(fontSize: AppFont.f24))),
         );
       },
     );
@@ -648,7 +649,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         final mine = snap.data ?? const <UserSticker>[];
         final total = kStickers.length + mine.length + 1;
         return GridView.builder(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSpace.s12),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 6,
             mainAxisSpacing: 8,
@@ -903,7 +904,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       backgroundColor: context.appColors.surface,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(AppSpace.s20),
           child: Wrap(
             spacing: 12,
             runSpacing: 12,
@@ -918,7 +919,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     width: 64,
                     height: 96,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: AppR.r12,
                       gradient: LinearGradient(
                         colors: e.value,
                         begin: Alignment.topCenter,
@@ -993,7 +994,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                         color: context.appColors.textPrimary, fontWeight: FontWeight.w600)),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
                 child: Wrap(
                   spacing: 12,
                   children: [
@@ -1014,14 +1015,14 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.s12),
+              const SizedBox(height: AppSpace.s12),
               Container(
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
                   color: context.appColors.border,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: AppR.r2,
                 ),
               ),
               ListTile(
@@ -1138,7 +1139,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     _removeWallpaper();
                   },
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.s8),
             ],
           ),
         ),
@@ -1206,7 +1207,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     }
     final me = _service.currentUser?.id;
     return Padding(
-      padding: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.only(top: AppSpace.s4),
       child: Wrap(
         spacing: 4,
         runSpacing: 4,
@@ -1215,19 +1216,19 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           return GestureDetector(
             onTap: () => _toggleReaction(msg.id, e.key),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s6, vertical: AppSpace.s2),
               decoration: BoxDecoration(
                 color: mine
                     ? context.appColors.primary.withOpacity(0.25)
                     : context.appColors.surface,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: AppR.r12,
                 border: Border.all(
                     color: mine ? context.appColors.primary : context.appColors.border),
               ),
               child: Text(
                 '${e.key} ${e.value.length}',
                 style: TextStyle(
-                    color: context.appColors.textPrimary, fontSize: 12),
+                    color: context.appColors.textPrimary, fontSize: AppFont.f12),
               ),
             ),
           );
@@ -1277,14 +1278,14 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           child: Row(
             children: [
               Icon(Icons.push_pin, size: 16, color: context.appColors.primary),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.s8),
               Expanded(
                 child: Text(
                   m == null ? 'Sabitlenen mesaj' : _previewText(m),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      color: context.appColors.textPrimary, fontSize: 13),
+                      color: context.appColors.textPrimary, fontSize: AppFont.f13),
                 ),
               ),
               IconButton(
@@ -1325,19 +1326,19 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       builder: (ctx) => SafeArea(
         child: ListView(
           shrinkWrap: true,
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: AppSpace.s12),
           children: [
             Padding(
-              padding: EdgeInsets.all(16),
+              padding: EdgeInsets.all(AppSpace.s16),
               child: Text('Şuraya ilet',
                   style: TextStyle(
                       color: context.appColors.textPrimary,
-                      fontSize: 16,
+                      fontSize: AppFont.f16,
                       fontWeight: FontWeight.bold)),
             ),
             if (convs.isEmpty)
               Padding(
-                padding: EdgeInsets.all(16),
+                padding: EdgeInsets.all(AppSpace.s16),
                 child: Text('İletilecek başka sohbet yok',
                     style: TextStyle(color: context.appColors.textSecondary)),
               ),
@@ -1449,7 +1450,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     ),
                     onChanged: (_) => setS(() {}),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.s4),
                   Row(
                     children: [
                       TextButton.icon(
@@ -1469,10 +1470,10 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                       const Spacer(),
                       if (deepDone)
                         Text('${deep.length} geçmiş sonuç',
-                            style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.s4),
                   Expanded(
                     child: results.isEmpty
                         ? Center(
@@ -1498,7 +1499,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                                   when == null
                                       ? ''
                                       : DateFormat('dd.MM.yyyy HH:mm').format(when),
-                                  style: TextStyle(color: c.textSecondary, fontSize: 12),
+                                  style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12),
                                 ),
                                 onTap: () {
                                   if (isLoaded) {
@@ -1513,7 +1514,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                                           when == null
                                               ? 'Eski mesaj'
                                               : DateFormat('dd.MM.yyyy HH:mm').format(when),
-                                          style: TextStyle(color: c.textSecondary, fontSize: 13),
+                                          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13),
                                         ),
                                         content: Text(m.content ?? '',
                                             style: TextStyle(color: c.textPrimary, height: 1.4)),
@@ -1906,14 +1907,14 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     final c = context.appColors;
     return Padding(
       key: _unreadKey,
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
       child: Row(
         children: [
           Expanded(child: Divider(color: c.primary.withOpacity(0.5))),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s10),
             child: Text('Yeni mesajlar',
-                style: TextStyle(color: c.primary, fontSize: 12, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: c.primary, fontSize: AppFont.f12, fontWeight: FontWeight.w700)),
           ),
           Expanded(child: Divider(color: c.primary.withOpacity(0.5))),
         ],
@@ -2045,7 +2046,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpace.s16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2054,10 +2055,10 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 height: 4,
                 decoration: BoxDecoration(
                   color: context.appColors.border,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: AppR.r2,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpace.s20),
               Wrap(
                 alignment: WrapAlignment.center,
                 spacing: 12,
@@ -2092,7 +2093,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                   }),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.s16),
             ],
           ),
         ),
@@ -2105,7 +2106,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     final c = context.appColors;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: AppR.r18,
       child: SizedBox(
         width: 78,
         child: Column(
@@ -2115,16 +2116,16 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               height: 62,
               decoration: BoxDecoration(
                 color: color.withOpacity(0.14),
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: AppR.r18,
                 border: Border.all(color: color.withOpacity(0.35)),
               ),
               child: Icon(icon, color: color, size: 26),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             Text(
               label,
               textAlign: TextAlign.center,
-              style: TextStyle(color: c.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+              style: TextStyle(color: c.textPrimary, fontSize: AppFont.f12, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -2134,17 +2135,40 @@ class _ChatRoomPageState extends State<ChatRoomPage>
 
   Future<void> _pickImage({bool fromCamera = false}) async {
     try {
-      final picked = await MediaPicker.pickImage(
-        source: fromCamera ? ImageSource.camera : ImageSource.gallery,
+      if (fromCamera) {
+        final picked = await MediaPicker.pickImage(
+          source: ImageSource.camera,
+          imageQuality: 80,
+          maxWidth: 1920,
+          maxHeight: 1920,
+        );
+        if (picked == null || !mounted) return;
+        final ok = await _confirmSendImage(picked);
+        if (ok != true) return;
+        await _uploadMedia(picked, 'image');
+        return;
+      }
+
+      final files = await MediaPicker.pickMultiImage(
         imageQuality: 80,
         maxWidth: 1920,
         maxHeight: 1920,
       );
-      if (picked == null || !mounted) return;
-      final file = File(picked.path);
-      final ok = await _confirmSendImage(file);
-      if (ok != true) return;
-      await _uploadMedia(file, 'image');
+      if (files.isEmpty || !mounted) return;
+
+      if (files.length == 1) {
+        final ok = await _confirmSendImage(files.first);
+        if (ok != true) return;
+        await _uploadMedia(files.first, 'image');
+        return;
+      }
+
+      // Birden fazla fotoğraf: aynı albüm kimliğiyle sırayla gönderilir
+      final albumId = newClientMessageId();
+      for (final f in files) {
+        if (!mounted) return;
+        await _uploadMedia(f, 'image', albumId: albumId);
+      }
     } catch (e) {
       _showSnack('Fotoğraf seçilemedi: $e', isError: true);
     }
@@ -2157,7 +2181,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         backgroundColor: context.appColors.surface,
         contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
         content: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppR.r12,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 360),
             child: Image.file(file, fit: BoxFit.contain),
@@ -2215,7 +2239,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   Future<void> _uploadMedia(File file, String type,
-      {bool deleteAfter = false}) async {
+      {bool deleteAfter = false, String? albumId}) async {
     if (_isUploading) {
       _showSnack('Önceki yükleme devam ediyor');
       return;
@@ -2239,6 +2263,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         type: type,
         file: file,
         replyToId: reply?.id,
+        albumId: albumId,
       );
       if (mounted) setState(() => _replyTo = null);
     } catch (e) {
@@ -2518,7 +2543,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         child: SizedBox(
           height: 300,
           child: GridView.builder(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppSpace.s12),
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: 46,
               mainAxisSpacing: 4,
@@ -2526,13 +2551,13 @@ class _ChatRoomPageState extends State<ChatRoomPage>
             ),
             itemCount: _kEmojis.length,
             itemBuilder: (_, i) => InkWell(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: AppR.r8,
               onTap: () {
                 Navigator.pop(ctx);
                 _toggleReaction(msg.id, _kEmojis[i]);
               },
               child: Center(
-                child: Text(_kEmojis[i], style: const TextStyle(fontSize: 24)),
+                child: Text(_kEmojis[i], style: const TextStyle(fontSize: AppFont.f24)),
               ),
             ),
           ),
@@ -2557,25 +2582,25 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               Container(
                 width: 40,
                 height: 4,
-                margin: const EdgeInsets.only(top: 12),
+                margin: const EdgeInsets.only(top: AppSpace.s12),
                 decoration: BoxDecoration(
                   color: context.appColors.border,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: AppR.r2,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.s16),
               if (!msg.isDeleted)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: ['👍', '❤️', '😂', '😮', '😢', '🙏']
                       .map<Widget>((e) => InkWell(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: AppR.r20,
                             onTap: () {
                               Navigator.pop(ctx);
                               _toggleReaction(msg.id, e);
                             },
                             child: Padding(
-                              padding: const EdgeInsets.all(8),
+                              padding: const EdgeInsets.all(AppSpace.s8),
                               child: Text(e,
                                   style: const TextStyle(fontSize: 26)),
                             ),
@@ -2591,7 +2616,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                       },
                     )),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.s8),
               ListTile(
                 leading: Icon(Icons.reply, color: context.appColors.primary),
                 title: Text('Yanıtla',
@@ -2670,7 +2695,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                   },
                 ),
               ],
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.s8),
             ],
           ),
         ),
@@ -2784,7 +2809,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           if (_isUploading)
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -2794,35 +2819,35 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: context.appColors.primary),
                   ),
-                  SizedBox(width: 12),
+                  SizedBox(width: AppSpace.s12),
                   Text('Medya yükleniyor...',
                       style: TextStyle(
-                          color: context.appColors.textSecondary, fontSize: 13)),
+                          color: context.appColors.textSecondary, fontSize: AppFont.f13)),
                 ],
               ),
             ),
 
           if (_isOtherTyping)
             Padding(
-              padding: const EdgeInsets.only(left: 12, bottom: 6),
+              padding: const EdgeInsets.only(left: AppSpace.s12, bottom: AppSpace.s6),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
+                        horizontal: AppSpace.s14, vertical: AppSpace.s8),
                     decoration: BoxDecoration(
                       color: context.appColors.surface,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: AppR.r18,
                     ),
                     child: const _TypingDots(),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.s8),
                   Text(
                     widget.isGroup
                         ? '${_typingName ?? 'Biri'} yazıyor'
                         : '${widget.otherUser.username} yazıyor',
                     style: TextStyle(
-                        color: context.appColors.textSecondary, fontSize: 12),
+                        color: context.appColors.textSecondary, fontSize: AppFont.f12),
                   ),
                 ],
               ),
@@ -2878,7 +2903,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                         ? Text(
                             widget.otherUser.initial,
                             style: const TextStyle(
-                              fontSize: 16,
+                              fontSize: AppFont.f16,
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
                             ),
@@ -2886,7 +2911,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                         : null,
                   ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.s12),
           Expanded(
             child: GestureDetector(
               onTap: widget.isGroup ? _openGroupInfo : null,
@@ -2899,7 +2924,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 17,
+                      fontSize: AppFont.f17,
                       fontWeight: FontWeight.w700,
                       color: context.appColors.textPrimary,
                     ),
@@ -2907,7 +2932,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                   Text(
                     subtitle,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppFont.f13,
                       color: (_isOtherTyping && !widget.isGroup)
                           ? context.appColors.primary
                           : context.appColors.textSecondary,
@@ -2936,10 +2961,10 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           children: [
             Icon(Icons.waving_hand_outlined,
                 size: 56, color: context.appColors.primary.withOpacity(0.6)),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
             Text(
               'İlk mesajı sen gönder!',
-              style: TextStyle(color: context.appColors.textSecondary, fontSize: 16),
+              style: TextStyle(color: context.appColors.textSecondary, fontSize: AppFont.f16),
             ),
           ],
         ),
@@ -2951,13 +2976,13 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         ListView.builder(
           controller: _scroll,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
           itemCount: _messages.length,
           itemBuilder: (context, i) => _buildMessageItem(i),
         ),
         if (_unreadIndex != null && !_unreadJumpHidden)
           Positioned(
-            top: 8,
+            top: AppSpace.s8,
             left: 0,
             right: 0,
             child: Center(
@@ -2973,8 +2998,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           ),
         if (_showScrollToBottom)
           Positioned(
-            right: 12,
-            bottom: 12,
+            right: AppSpace.s12,
+            bottom: AppSpace.s12,
             child: Badge(
               isLabelVisible: _newWhileAway > 0,
               label: Text('$_newWhileAway'),
@@ -3039,15 +3064,15 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   Widget _buildDateChip(DateTime d) {
     return Center(
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        margin: const EdgeInsets.symmetric(vertical: AppSpace.s10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s4),
         decoration: BoxDecoration(
           color: context.appColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppR.r12,
         ),
         child: Text(
           _dateLabel(d),
-          style: TextStyle(color: context.appColors.textSecondary, fontSize: 12),
+          style: TextStyle(color: context.appColors.textSecondary, fontSize: AppFont.f12),
         ),
       ),
     );
@@ -3055,6 +3080,16 @@ class _ChatRoomPageState extends State<ChatRoomPage>
 
   Widget _buildBubble(Message msg, bool isMine, DateTime? createdAt,
       {bool grouped = false}) {
+    final aid = msg.albumId;
+    if (aid != null && msg.type == 'image' && !msg.isDeleted) {
+      final group = _messages
+          .where((m) => m.albumId == aid && m.type == 'image' && !m.isDeleted)
+          .toList();
+      if (group.length > 1) {
+        if (group.first.id != msg.id) return const SizedBox.shrink();
+        return _albumView(group, isMine);
+      }
+    }
     final core = _buildBubbleCore(msg, isMine, createdAt, grouped: grouped);
     if (!widget.isGroup || isMine) return core;
     final avatar = _memberAvatars[msg.senderId];
@@ -3067,7 +3102,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           child: grouped
               ? null
               : Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
+                  padding: const EdgeInsets.only(bottom: AppSpace.s4),
                   child: GestureDetector(
                     onTap: () => _openMemberProfile(msg.senderId),
                     child: CircleAvatar(
@@ -3079,7 +3114,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                       child: avatar == null
                           ? Text(name.isNotEmpty ? name[0].toUpperCase() : '?',
                               style: const TextStyle(
-                                  color: Colors.white, fontSize: 11))
+                                  color: Colors.white, fontSize: AppFont.f11))
                           : null,
                     ),
                   ),
@@ -3104,14 +3139,14 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       return Align(
         alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
           child: Column(
             crossAxisAlignment: isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(msg.content!.trim(), style: const TextStyle(fontSize: 44)),
+              Text(msg.content!.trim(), style: const TextStyle(fontSize: AppFont.f44)),
               Text(DateFormat('HH:mm').format(msg.createdAt),
-                  style: TextStyle(color: context.appColors.textSecondary, fontSize: 11)),
+                  style: TextStyle(color: context.appColors.textSecondary, fontSize: AppFont.f11)),
             ],
           ),
         ),
@@ -3126,8 +3161,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           margin: EdgeInsets.only(top: grouped ? 0 : 2, bottom: 0),
           constraints: BoxConstraints(maxWidth: maxW),
           padding: _isMediaOnly(msg)
-              ? const EdgeInsets.all(2)
-              : const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              ? const EdgeInsets.all(AppSpace.s2)
+              : const EdgeInsets.symmetric(horizontal: AppSpace.s10, vertical: AppSpace.s6),
           decoration: BoxDecoration(
             color: _isMediaOnly(msg) ? Colors.transparent : bubbleColor,
             borderRadius: BorderRadius.only(
@@ -3143,39 +3178,39 @@ class _ChatRoomPageState extends State<ChatRoomPage>
             children: [
               if (widget.isGroup && !isMine && !grouped)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
+                  padding: const EdgeInsets.only(bottom: AppSpace.s2),
                   child: Text(
                     _memberNames[msg.senderId] ?? 'Üye',
                     style: TextStyle(
                         color: context.appColors.primary,
-                        fontSize: 12,
+                        fontSize: AppFont.f12,
                         fontWeight: FontWeight.w600),
                   ),
                 ),
               _buildQuotedReply(msg, isMine, textColor),
               if (msg.forwarded && !msg.isDeleted)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
+                  padding: const EdgeInsets.only(bottom: AppSpace.s4),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.forward,
                           size: 12,
                           color: isMine ? Colors.white70 : context.appColors.textSecondary),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.s4),
                       Text('İletildi',
                           style: TextStyle(
                               color: isMine
                                   ? Colors.white70
                                   : context.appColors.textSecondary,
-                              fontSize: 11,
+                              fontSize: AppFont.f11,
                               fontStyle: FontStyle.italic)),
                     ],
                   ),
                 ),
               _buildMessageBody(msg, isMine, textColor),
               _buildReactionChips(msg),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpace.s4),
               Align(
                 alignment: Alignment.centerRight,
                 widthFactor: 1,
@@ -3184,15 +3219,15 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                   children: [
                     if (!msg.isDeleted && _isEditedOf(msg))
                       Padding(
-                        padding: const EdgeInsets.only(right: 4),
+                        padding: const EdgeInsets.only(right: AppSpace.s4),
                         child: Text('düzenlendi',
-                            style: TextStyle(color: metaColor, fontSize: 10)),
+                            style: TextStyle(color: metaColor, fontSize: AppFont.f10)),
                       ),
                     if (createdAt != null)
                       Text(DateFormat('HH:mm').format(createdAt),
-                          style: TextStyle(color: metaColor, fontSize: 11)),
+                          style: TextStyle(color: metaColor, fontSize: AppFont.f11)),
                     if (isMine && _pend[msg.id.toString()] != null) ...[
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.s4),
                       GestureDetector(
                         onTap: _pend[msg.id.toString()]!.failed
                             ? () => _retryPending(_pend[msg.id.toString()]!)
@@ -3209,7 +3244,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                       ),
                     ],
                     if (isMine && !msg.isDeleted && !widget.isGroup && _pend[msg.id.toString()] == null) ...[
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.s4),
                       Icon(
                         read ? Icons.done_all : Icons.done,
                         size: 14,
@@ -3244,11 +3279,11 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         : (targetIsMine ? 'Sen' : widget.otherUser.username);
 
     final quote = Container(
-      margin: const EdgeInsets.only(bottom: 6),
+      margin: const EdgeInsets.only(bottom: AppSpace.s6),
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
       decoration: BoxDecoration(
         color: textColor.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppR.r10,
         border: Border(
           left: BorderSide(
             color: isMine ? Colors.white70 : context.appColors.primary,
@@ -3265,13 +3300,13 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   color: isMine ? textColor : context.appColors.primary,
-                  fontSize: 12,
+                  fontSize: AppFont.f12,
                   fontWeight: FontWeight.w700)),
           Text(
             target == null ? 'Mesaj bulunamadı' : _previewText(target),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: textColor.withOpacity(0.8), fontSize: 12),
+            style: TextStyle(color: textColor.withOpacity(0.8), fontSize: AppFont.f12),
           ),
         ],
       ),
@@ -3337,7 +3372,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         style: TextStyle(
           color: textColor.withOpacity(0.6),
           fontStyle: FontStyle.italic,
-          fontSize: 14,
+          fontSize: AppFont.f14,
         ),
       );
     }
@@ -3348,7 +3383,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         style: TextStyle(
           color: textColor.withOpacity(0.7),
           fontStyle: FontStyle.italic,
-          fontSize: 14,
+          fontSize: AppFont.f14,
         ),
       );
     }
@@ -3387,7 +3422,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       height: height,
       decoration: BoxDecoration(
         color: Colors.black.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppR.r12,
       ),
       child: Center(
         child: SizedBox(
@@ -3422,16 +3457,16 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       height: 100,
       decoration: BoxDecoration(
         color: Colors.black.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppR.r12,
       ),
       child: const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.image_not_supported_outlined, color: Colors.white54, size: 28),
-            SizedBox(height: 6),
+            SizedBox(height: AppSpace.s6),
             Text('Medya yüklenemedi',
-                style: TextStyle(color: Colors.white54, fontSize: 12)),
+                style: TextStyle(color: Colors.white54, fontSize: AppFont.f12)),
           ],
         ),
       ),
@@ -3439,9 +3474,56 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   Widget _fixedMedia(Widget child) => ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppR.r12,
         child: SizedBox(width: _mediaSize, height: _mediaSize, child: child),
       );
+
+  /// Albüm: aynı anda gönderilen fotoğraflar 2 sütunlu ızgara olarak
+  Widget _albumView(List<Message> group, bool isMine) {
+    final shown = group.take(4).toList();
+    final extra = group.length - shown.length;
+    return Align(
+      alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 280),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
+          child: Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              for (var i = 0; i < shown.length; i++)
+                SizedBox(
+                  width: 136,
+                  height: 136,
+                  child: ClipRRect(
+                    borderRadius: AppR.r12,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _mediaImage(shown[i]),
+                        if (i == shown.length - 1 && extra > 0)
+                          Container(
+                            color: Colors.black54,
+                            alignment: Alignment.center,
+                            child: Text(
+                              '+$extra',
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: AppFont.f22,
+                                  fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _mediaImage(Message msg) {
     final path = _mediaPathOf(msg);
@@ -3493,7 +3575,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         height: 140,
         decoration: BoxDecoration(
           color: Colors.black87,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppR.r12,
         ),
         child: const Center(
           child: Icon(Icons.play_circle_fill, color: Colors.white, size: 52),
@@ -3571,16 +3653,16 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     final spec = _fileSpec(ext);
     return Container(
       width: 44,
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s6),
       decoration: BoxDecoration(
         color: spec.color.withOpacity(0.18),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppR.r10,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(spec.icon, color: spec.color, size: 22),
-          const SizedBox(height: 2),
+          const SizedBox(height: AppSpace.s2),
           Text(
             ext.isEmpty ? 'DOSYA' : ext.toUpperCase().substring(0, ext.length > 4 ? 4 : ext.length),
             style: TextStyle(color: spec.color, fontSize: 9, fontWeight: FontWeight.w800),
@@ -3593,33 +3675,33 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   ({IconData icon, Color color}) _fileSpec(String ext) {
     switch (ext) {
       case 'pdf':
-        return (icon: Icons.picture_as_pdf_outlined, color: const Color(0xFFEF4444));
+        return (icon: Icons.picture_as_pdf_outlined, color: const AppBrand.cEF4444);
       case 'zip':
       case 'rar':
       case '7z':
       case 'tar':
       case 'gz':
-        return (icon: Icons.folder_zip_outlined, color: const Color(0xFFF59E0B));
+        return (icon: Icons.folder_zip_outlined, color: const AppBrand.cF59E0B);
       case 'doc':
       case 'docx':
-        return (icon: Icons.description_outlined, color: const Color(0xFF3B82F6));
+        return (icon: Icons.description_outlined, color: const AppBrand.c3B82F6);
       case 'xls':
       case 'xlsx':
       case 'csv':
-        return (icon: Icons.table_chart_outlined, color: const Color(0xFF22C55E));
+        return (icon: Icons.table_chart_outlined, color: const AppBrand.c22C55E);
       case 'ppt':
       case 'pptx':
-        return (icon: Icons.slideshow_outlined, color: const Color(0xFFF97316));
+        return (icon: Icons.slideshow_outlined, color: const AppBrand.cF97316);
       case 'mp3':
       case 'wav':
       case 'm4a':
       case 'ogg':
-        return (icon: Icons.audio_file_outlined, color: const Color(0xFFA855F7));
+        return (icon: Icons.audio_file_outlined, color: const AppBrand.cA855F7);
       case 'txt':
       case 'md':
-        return (icon: Icons.article_outlined, color: const Color(0xFF94A3B8));
+        return (icon: Icons.article_outlined, color: const AppBrand.c94A3B8);
       default:
-        return (icon: Icons.insert_drive_file_outlined, color: const Color(0xFF94A3B8));
+        return (icon: Icons.insert_drive_file_outlined, color: const AppBrand.c94A3B8);
     }
   }
 
@@ -3634,13 +3716,13 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         mainAxisSize: MainAxisSize.min,
         children: [
           _fileTypeBadge(name),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.s10),
           Flexible(
             child: Text(
               name,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: textColor, fontSize: 14),
+              style: TextStyle(color: textColor, fontSize: AppFont.f14),
             ),
           ),
         ],
@@ -3662,7 +3744,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       child: Row(
         children: [
           Container(width: 3, height: 36, color: context.appColors.primary),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.s10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3671,7 +3753,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                   mine ? 'Sen' : widget.otherUser.username,
                   style: TextStyle(
                     color: context.appColors.primary,
-                    fontSize: 12,
+                    fontSize: AppFont.f12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -3680,7 +3762,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      color: context.appColors.textSecondary, fontSize: 13),
+                      color: context.appColors.textSecondary, fontSize: AppFont.f13),
                 ),
               ],
             ),
@@ -3704,7 +3786,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
         child: Container(
           constraints: const BoxConstraints(minHeight: h),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4, vertical: AppSpace.s4),
           decoration: BoxDecoration(
             color: c.surfaceVariant,
             borderRadius: BorderRadius.circular(h / 2),
@@ -3751,7 +3833,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s6, vertical: AppSpace.s10),
                     hintText: 'Mesaj yaz...',
                     hintStyle: TextStyle(color: c.textHint),
                   ),
@@ -3802,7 +3884,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       tooltip: tooltip,
       onPressed: onTap,
       visualDensity: VisualDensity.compact,
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(AppSpace.s6),
       constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
       icon: Icon(icon, color: c.textSecondary, size: 22),
     );
@@ -3824,7 +3906,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               margin: const EdgeInsets.symmetric(horizontal: 1),
               decoration: BoxDecoration(
                 color: color.withOpacity(0.5 + 0.5 * v),
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: AppR.r2,
               ),
             ),
         ],
@@ -3850,7 +3932,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               ),
               const Icon(Icons.fiber_manual_record,
                   color: Colors.redAccent, size: 14),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.s8),
               Text(
                 '$mm:$ss',
                 style: TextStyle(
@@ -3858,9 +3940,9 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     fontSize: 15,
                     fontWeight: FontWeight.w600),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.s10),
               Expanded(child: _waveform(context.appColors.primary)),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpace.s6),
               CircleAvatar(
                 backgroundColor: context.appColors.primary,
                 radius: 22,
@@ -4072,7 +4154,7 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
                   width: 40,
                   height: 40,
                   child: Padding(
-                    padding: EdgeInsets.all(10),
+                    padding: EdgeInsets.all(AppSpace.s10),
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                 );
@@ -4126,7 +4208,7 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(left: 8),
+                      padding: const EdgeInsets.only(left: AppSpace.s8),
                       child: Row(
                         children: [
                           Text(
@@ -4135,7 +4217,7 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
                                 : 'Ses',
                             style: TextStyle(
                                 color: widget.color.withOpacity(0.8),
-                                fontSize: 11),
+                                fontSize: AppFont.f11),
                           ),
                           const Spacer(),
                           if (_loaded)
@@ -4143,9 +4225,9 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
                               onTap: _cycleSpeed,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 1),
+                                    horizontal: AppSpace.s6, vertical: 1),
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: AppR.r8,
                                   border: Border.all(
                                       color: widget.color.withOpacity(0.6)),
                                 ),
@@ -4155,7 +4237,7 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
                                       ? '${_speeds[_speedIndex].toInt()}x'
                                       : '${_speeds[_speedIndex]}x',
                                   style: TextStyle(
-                                      color: widget.color, fontSize: 10),
+                                      color: widget.color, fontSize: AppFont.f10),
                                 ),
                               ),
                             ),
@@ -4349,22 +4431,22 @@ class _VideoPlayerPageState extends State<_VideoPlayerPage> {
                           backgroundColor: Colors.white12,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.s8),
                       Row(
                         children: [
                           Text(
                             '${_fmt(pos)} / ${_fmt(dur)}',
                             style: const TextStyle(
-                                color: Colors.white, fontSize: 12),
+                                color: Colors.white, fontSize: AppFont.f12),
                           ),
                           const Spacer(),
                           GestureDetector(
                             onTap: _cycleSpeed,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 2),
+                                  horizontal: AppSpace.s8, vertical: AppSpace.s2),
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: AppR.r8,
                                 border: Border.all(color: Colors.white70),
                               ),
                               child: Text(
@@ -4372,7 +4454,7 @@ class _VideoPlayerPageState extends State<_VideoPlayerPage> {
                                     ? '${speed.toInt()}x'
                                     : '${speed}x',
                                 style: const TextStyle(
-                                    color: Colors.white, fontSize: 12),
+                                    color: Colors.white, fontSize: AppFont.f12),
                               ),
                             ),
                           ),
@@ -4559,17 +4641,17 @@ class _GifSearchSheetState extends State<_GifSearchSheet> {
         ),
         child: Column(
           children: [
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             Container(
               width: 36,
               height: 4,
               decoration: BoxDecoration(
                 color: context.appColors.border,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: AppR.r2,
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpace.s12),
               child: TextField(
                 controller: _searchController,
                 onChanged: _onChanged,
@@ -4581,17 +4663,17 @@ class _GifSearchSheetState extends State<_GifSearchSheet> {
                       Icon(Icons.search, color: context.appColors.textSecondary),
                   filled: true,
                   fillColor: context.appColors.background,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                  contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: AppR.r24,
                     borderSide: BorderSide(color: context.appColors.border),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: AppR.r24,
                     borderSide: BorderSide(color: context.appColors.border),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: AppR.r24,
                     borderSide: BorderSide(color: context.appColors.primary),
                   ),
                 ),
@@ -4645,7 +4727,7 @@ class _GifSearchSheetState extends State<_GifSearchSheet> {
         return GestureDetector(
           onTap: () => Navigator.pop(context, url),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: AppR.r12,
             child: CachedNetworkImage(
               imageUrl: url,
               fit: BoxFit.cover,
@@ -4700,7 +4782,7 @@ class _TypingDotsState extends State<_TypingDots>
             child: Container(
               width: 7,
               height: 7,
-              margin: const EdgeInsets.symmetric(horizontal: 2),
+              margin: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
               decoration: BoxDecoration(
                 color: context.appColors.primary.withOpacity(0.4 + 0.6 * lift),
                 shape: BoxShape.circle,
@@ -4823,9 +4905,9 @@ class _LinkPreviewCardState extends State<_LinkPreviewCard> {
         final image = d['image']?.toString();
         if (title.isEmpty && image == null) return const SizedBox.shrink();
         return Padding(
-          padding: const EdgeInsets.only(top: 6),
+          padding: const EdgeInsets.only(top: AppSpace.s6),
           child: InkWell(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: AppR.r10,
             onTap: () {
               Clipboard.setData(ClipboardData(text: widget.url));
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -4837,7 +4919,7 @@ class _LinkPreviewCardState extends State<_LinkPreviewCard> {
               width: 220,
               decoration: BoxDecoration(
                 color: Colors.black.withOpacity(0.18),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: AppR.r10,
               ),
               clipBehavior: Clip.antiAlias,
               child: Column(
@@ -4851,7 +4933,7 @@ class _LinkPreviewCardState extends State<_LinkPreviewCard> {
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                   Padding(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(AppSpace.s8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -4862,7 +4944,7 @@ class _LinkPreviewCardState extends State<_LinkPreviewCard> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                   color: widget.textColor,
-                                  fontSize: 13,
+                                  fontSize: AppFont.f13,
                                   fontWeight: FontWeight.w600)),
                         if (desc.isNotEmpty)
                           Text(desc,
@@ -4870,11 +4952,11 @@ class _LinkPreviewCardState extends State<_LinkPreviewCard> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                   color: widget.textColor.withOpacity(0.8),
-                                  fontSize: 12)),
+                                  fontSize: AppFont.f12)),
                         Text((d['site'] ?? '').toString(),
                             style: TextStyle(
                                 color: widget.textColor.withOpacity(0.6),
-                                fontSize: 11)),
+                                fontSize: AppFont.f11)),
                       ],
                     ),
                   ),
@@ -4923,16 +5005,16 @@ class _StickerSpec {
 }
 
 const List<_StickerSpec> kStickers = [
-  _StickerSpec('heart', Icons.favorite_rounded, [Color(0xFFF472B6), Color(0xFFEF4444)]),
-  _StickerSpec('star', Icons.star_rounded, [Color(0xFFFDE68A), Color(0xFFF59E0B)]),
-  _StickerSpec('thumbs', Icons.thumb_up_rounded, [Color(0xFF60A5FA), Color(0xFF2563EB)]),
-  _StickerSpec('fire', Icons.local_fire_department_rounded, [Color(0xFFFB923C), Color(0xFFEF4444)]),
-  _StickerSpec('party', Icons.celebration_rounded, [Color(0xFFC4B5FD), Color(0xFF7C3AED)]),
-  _StickerSpec('smile', Icons.sentiment_very_satisfied_rounded, [Color(0xFFFDE68A), Color(0xFFF59E0B)]),
-  _StickerSpec('cake', Icons.cake_rounded, [Color(0xFFFBCFE8), Color(0xFFDB2777)]),
-  _StickerSpec('rocket', Icons.rocket_launch_rounded, [Color(0xFF93C5FD), Color(0xFF1D4ED8)]),
-  _StickerSpec('coffee', Icons.coffee_rounded, [Color(0xFFD6B48A), Color(0xFF92400E)]),
-  _StickerSpec('music', Icons.music_note_rounded, [Color(0xFF86EFAC), Color(0xFF15803D)]),
-  _StickerSpec('sun', Icons.wb_sunny_rounded, [Color(0xFFFDE68A), Color(0xFFEA580C)]),
-  _StickerSpec('bolt', Icons.bolt_rounded, [Color(0xFF67E8F9), Color(0xFF0891B2)]),
+  _StickerSpec('heart', Icons.favorite_rounded, [AppBrand.cF472B6, AppBrand.cEF4444]),
+  _StickerSpec('star', Icons.star_rounded, [AppBrand.cFDE68A, AppBrand.cF59E0B]),
+  _StickerSpec('thumbs', Icons.thumb_up_rounded, [AppBrand.c60A5FA, AppBrand.c2563EB]),
+  _StickerSpec('fire', Icons.local_fire_department_rounded, [AppBrand.cFB923C, AppBrand.cEF4444]),
+  _StickerSpec('party', Icons.celebration_rounded, [AppBrand.cC4B5FD, AppBrand.c7C3AED]),
+  _StickerSpec('smile', Icons.sentiment_very_satisfied_rounded, [AppBrand.cFDE68A, AppBrand.cF59E0B]),
+  _StickerSpec('cake', Icons.cake_rounded, [AppBrand.cFBCFE8, AppBrand.cDB2777]),
+  _StickerSpec('rocket', Icons.rocket_launch_rounded, [AppBrand.c93C5FD, AppBrand.c1D4ED8]),
+  _StickerSpec('coffee', Icons.coffee_rounded, [AppBrand.cD6B48A, AppBrand.c92400E]),
+  _StickerSpec('music', Icons.music_note_rounded, [AppBrand.c86EFAC, AppBrand.c15803D]),
+  _StickerSpec('sun', Icons.wb_sunny_rounded, [AppBrand.cFDE68A, AppBrand.cEA580C]),
+  _StickerSpec('bolt', Icons.bolt_rounded, [AppBrand.c67E8F9, AppBrand.c0891B2]),
 ];

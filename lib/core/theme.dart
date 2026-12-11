@@ -7,6 +7,7 @@
 // ============================================================
 
 import 'package:flutter/material.dart';
+import 'design_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -506,7 +507,7 @@ class AppTheme {
         elevation: 6,
         insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: AppRadius.control,
           side: BorderSide(color: c.border),
         ),
       ),
@@ -546,6 +547,19 @@ class AppTheme {
           if (states.contains(MaterialState.selected)) return c.primary;
           return c.textSecondary;
         }),
+      ),
+
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: isDark ? c.surfaceVariant : c.textPrimary,
+        contentTextStyle: TextStyle(
+          color: isDark ? c.textPrimary : Colors.white,
+          fontFamily: _fontFamily,
+          fontSize: 14,
+        ),
+        behavior: SnackBarBehavior.floating,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSm)),
+        elevation: 0,
       ),
 
       dividerTheme: DividerThemeData(

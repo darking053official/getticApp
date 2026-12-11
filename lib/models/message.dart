@@ -6,6 +6,7 @@ class Message {
   final String type;
   final String? mediaUrl;
   final String? replyToId;
+  final String? albumId; // aynı anda gönderilen fotoğraf grubu
   final DateTime createdAt;
   final DateTime? editedAt;
   final bool isRead;
@@ -15,6 +16,7 @@ class Message {
   final Map<String, dynamic>? mediaSecret;
 
   Message({
+    this.albumId,
     required this.id,
     required this.conversationId,
     required this.senderId,
@@ -40,6 +42,7 @@ class Message {
         'type': type,
         'media_url': mediaUrl,
         'reply_to': replyToId,
+        'album_id': albumId,
         'created_at': createdAt.toUtc().toIso8601String(),
         'edited_at': editedAt?.toUtc().toIso8601String(),
         'is_deleted': isDeleted,
@@ -57,6 +60,7 @@ class Message {
       type: (json['type'] as String?) ?? 'text',
       mediaUrl: json['media_url'] as String?,
       replyToId: json['reply_to']?.toString(),
+      albumId: json['album_id']?.toString(),
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),

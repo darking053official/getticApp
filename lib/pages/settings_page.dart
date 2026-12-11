@@ -27,6 +27,7 @@ import '../core/app_settings.dart';
 import '../core/constants.dart';
 import '../core/security.dart';
 import '../core/theme.dart';
+import '../core/design_tokens.dart';
 import '../models/profile.dart';
 import '../services/cloud_notebook.dart';
 import '../services/cloud_pass.dart';
@@ -275,7 +276,7 @@ class _SettingsPageState extends State<SettingsPage> {
               leading: Icon(Icons.phone_android, color: c.online),
               title: Text('Bu cihaz', style: TextStyle(color: c.textPrimary)),
               subtitle: Text('Şu an aktif',
-                  style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                  style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
             ),
             Divider(color: c.border),
             ListTile(
@@ -284,7 +285,7 @@ class _SettingsPageState extends State<SettingsPage> {
               title: Text('Tüm oturumları kapat',
                   style: TextStyle(color: c.danger)),
               subtitle: Text('Tüm cihazlardan çıkış yap',
-                  style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                  style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
               onTap: () async {
                 Navigator.pop(ctx);
                 try {
@@ -354,7 +355,7 @@ class _SettingsPageState extends State<SettingsPage> {
               '$email adresine gönderilen kodu girin. Hesabınız, mesajlarınız ve verileriniz kalıcı olarak silinir.',
               style: TextStyle(color: c.textSecondary, height: 1.4),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             TextField(
               controller: ctl,
               autofocus: true,
@@ -577,7 +578,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: Row(
           children: [
             Image.asset('assets/logo.png', width: 32, height: 32),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.s10),
             Text('Gettic', style: TextStyle(color: c.textPrimary)),
           ],
         ),
@@ -586,15 +587,15 @@ class _SettingsPageState extends State<SettingsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Sürüm: ${AppConstants.appVersion}',
-                style: TextStyle(color: c.textSecondary, fontSize: 13)),
-            const SizedBox(height: 4),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
+            const SizedBox(height: AppSpace.s4),
             Text('Kullanıcı: ${_profile?.username ?? '-'}',
-                style: TextStyle(color: c.textSecondary, fontSize: 13)),
-            const SizedBox(height: 12),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
+            const SizedBox(height: AppSpace.s12),
             Text('Gizlilik odaklı mesajlaşma. Flutter ve Supabase ile geliştirildi.',
-                style: TextStyle(color: c.textSecondary, fontSize: 13)),
-            const SizedBox(height: 12),
-            Text('© 2026 Gettic', style: TextStyle(color: c.textHint, fontSize: 11)),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
+            const SizedBox(height: AppSpace.s12),
+            Text('© 2026 Gettic', style: TextStyle(color: c.textHint, fontSize: AppFont.f11)),
           ],
         ),
         actions: [
@@ -622,7 +623,7 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (ctx) => AlertDialog(
         backgroundColor: c.surface,
         title: Text(title, style: TextStyle(color: c.textPrimary)),
-        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
         content: SizedBox(
           width: double.maxFinite,
           child: ListView(
@@ -659,7 +660,7 @@ class _SettingsPageState extends State<SettingsPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('Önizleme: Merhaba!',
-                  style: TextStyle(color: c.textPrimary, fontSize: 16 * value)),
+                  style: TextStyle(color: c.textPrimary, fontSize: AppFont.f16 * value)),
               Slider(
                 value: value,
                 min: 0.8,
@@ -717,7 +718,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 decoration: InputDecoration(hintText: hint),
               ),
               if (withConfirm) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.s10),
                 TextField(
                   controller: second,
                   obscureText: true,
@@ -728,9 +729,9 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
               if (error != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.only(top: AppSpace.s8),
                   child: Text(error!,
-                      style: TextStyle(color: c.danger, fontSize: 12)),
+                      style: TextStyle(color: c.danger, fontSize: AppFont.f12)),
                 ),
             ],
           ),
@@ -847,7 +848,7 @@ class _SettingsPageState extends State<SettingsPage> {
           'Ayarlar',
           style: TextStyle(
             color: c.textPrimary,
-            fontSize: 18,
+            fontSize: AppFont.f18,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
           ),
@@ -858,11 +859,11 @@ class _SettingsPageState extends State<SettingsPage> {
           ListenableBuilder(
             listenable: _s,
             builder: (context, _) => ListView(
-              padding: const EdgeInsets.only(bottom: 32),
+              padding: const EdgeInsets.only(bottom: AppSpace.s32),
               children: [
                 if (_loadingProfile)
                   Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(AppSpace.s24),
                     child: Center(child: CircularProgressIndicator(color: c.primary)),
                   )
                 else if (_profile != null)
@@ -908,12 +909,12 @@ class _SettingsPageState extends State<SettingsPage> {
                       runSpacing: 10,
                       children: [
                         for (final e in const {
-                          'violet': Color(0xFF8B5CF6),
-                          'blue': Color(0xFF3B82F6),
-                          'teal': Color(0xFF14B8A6),
-                          'pink': Color(0xFFEC4899),
-                          'orange': Color(0xFFF97316),
-                          'green': Color(0xFF22C55E),
+                          'violet': AppBrand.c8B5CF6,
+                          'blue': AppBrand.c3B82F6,
+                          'teal': AppBrand.c14B8A6,
+                          'pink': AppBrand.cEC4899,
+                          'orange': AppBrand.cF97316,
+                          'green': AppBrand.c22C55E,
                         }.entries)
                           GestureDetector(
                             onTap: () => _s.update(() => _s.accentKey = e.key),
@@ -1222,7 +1223,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       onTap: _busy ? null : _deleteAccount),
                 ]),
 
-                const SizedBox(height: 28),
+                const SizedBox(height: AppSpace.s28),
                 _footer(c),
               ],
             ),
@@ -1246,17 +1247,17 @@ class _SettingsPageState extends State<SettingsPage> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Material(
         color: c.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppR.r16,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppR.r16,
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const ProfilePage()),
           ).then((_) => _loadProfile()),
           child: Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.s16),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: AppR.r16,
               border: Border.all(color: c.border),
             ),
             child: Row(
@@ -1270,13 +1271,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       ? Text(
                           p.username.isNotEmpty ? p.username[0].toUpperCase() : '?',
                           style: const TextStyle(
-                              fontSize: 24,
+                              fontSize: AppFont.f24,
                               color: Colors.white,
                               fontWeight: FontWeight.bold),
                         )
                       : null,
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppSpace.s16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1287,16 +1288,16 @@ class _SettingsPageState extends State<SettingsPage> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: c.textPrimary,
-                          fontSize: 17,
+                          fontSize: AppFont.f17,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpace.s2),
                       Text(
                         p.status ?? 'Durum belirtilmemiş',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: c.textSecondary, fontSize: 13),
+                        style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13),
                       ),
                     ],
                   ),
@@ -1321,10 +1322,10 @@ class _SettingsPageState extends State<SettingsPage> {
             height: 14,
             decoration: BoxDecoration(
               color: accent,
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: AppR.r2,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.s8),
           Text(
             text.toUpperCase(),
             style: TextStyle(
@@ -1346,7 +1347,7 @@ class _SettingsPageState extends State<SettingsPage> {
       height: 36,
       decoration: BoxDecoration(
         color: color.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppR.r10,
       ),
       child: Icon(icon, color: color, size: 20),
     );
@@ -1354,11 +1355,11 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _card(AppColors c, List<Widget> children) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
       child: Container(
         decoration: BoxDecoration(
           color: c.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: AppR.r20,
           border: Border.all(color: c.border.withOpacity(0.6)),
           boxShadow: [
             BoxShadow(
@@ -1387,7 +1388,7 @@ class _SettingsPageState extends State<SettingsPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             for (final opt in const [
               ['active', 'Aktif', 'Herkes size mesaj gönderebilir', Colors.green],
               ['idle', 'Boşta', 'Uzakta olduğunuzu gösterir', Colors.amber],
@@ -1407,13 +1408,13 @@ class _SettingsPageState extends State<SettingsPage> {
                         color: ctx.appColors.textPrimary,
                         fontWeight: FontWeight.w600)),
                 subtitle: Text(opt[2] as String,
-                    style: TextStyle(color: ctx.appColors.textSecondary, fontSize: 12)),
+                    style: TextStyle(color: ctx.appColors.textSecondary, fontSize: AppFont.f12)),
                 trailing: current == opt[0]
                     ? Icon(Icons.check, color: ctx.appColors.primary)
                     : null,
                 onTap: () => Navigator.pop(ctx, opt[0] as String),
               ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
           ],
         ),
       ),
@@ -1553,7 +1554,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }) {
     final enabled = onTap != null;
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s4),
       leading: _iconBox(icon, iconColor ?? c.primary),
       title: Text(
         title,
@@ -1565,7 +1566,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       subtitle: subtitle != null
           ? Text(subtitle,
-              style: TextStyle(color: c.textSecondary, fontSize: 12),
+              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12),
               maxLines: 2,
               overflow: TextOverflow.ellipsis)
           : null,
@@ -1585,13 +1586,13 @@ class _SettingsPageState extends State<SettingsPage> {
     required ValueChanged<bool> onChanged,
   }) {
     return SwitchListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s4),
       secondary: _iconBox(icon, c.primary),
       title: Text(title,
           style: TextStyle(
               color: c.textPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
       subtitle: subtitle != null
-          ? Text(subtitle, style: TextStyle(color: c.textSecondary, fontSize: 12))
+          ? Text(subtitle, style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12))
           : null,
       value: value,
       activeColor: c.primary,
@@ -1607,10 +1608,10 @@ class _SettingsPageState extends State<SettingsPage> {
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s6),
             decoration: BoxDecoration(
               color: c.surface,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: AppR.r20,
               border: Border.all(color: c.border),
             ),
             child: Row(
@@ -1621,18 +1622,18 @@ class _SettingsPageState extends State<SettingsPage> {
                   height: 8,
                   decoration: BoxDecoration(color: c.online, shape: BoxShape.circle),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.s8),
                 Text(
                   '${AppConstants.appName} v${AppConstants.appVersion}',
                   style: TextStyle(
-                      color: c.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                      color: c.textPrimary, fontSize: AppFont.f12, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
           Text("Türkiye'de sevgiyle yapıldı",
-              style: TextStyle(color: c.textHint, fontSize: 11)),
+              style: TextStyle(color: c.textHint, fontSize: AppFont.f11)),
         ],
       ),
     );
