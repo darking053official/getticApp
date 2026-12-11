@@ -1,13 +1,5 @@
 // ============================================================
 // lib/widgets/desktop_home_board.dart
-// (.txt olarak verildi. Projeye eklerken adını desktop_home_board.dart yapın.)
-//
-// PC (geniş ekran) düzeni için:
-//  - DesktopSelection: sol listede seçilen sohbeti sağ panelde açar
-//  - DesktopHomeBoard: hiçbir sohbet seçili değilken sağ panelde widget panosu
-//    Widget'lar: Saat, Hatırlatıcılar, Hızlı not. Hangileri görüneceği seçilebilir.
-// Hatırlatıcılar uygulama açıkken kontrol edilir (masaüstünde zamanlanmış bildirim
-// tüm platformlarda desteklenmediği için).
 // ============================================================
 
 import 'dart:async';
@@ -357,7 +349,6 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
     await p.setString(_key, jsonEncode(_items));
   }
 
-  /// Zamanı gelen hatırlatıcıları gösterir ve listeden çıkarır
   void _fireDue() {
     if (!mounted) return;
     final now = DateTime.now();
@@ -688,7 +679,12 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
           .map((e) => Map<String, dynamic>.from(e as Map))
           .take(6)
           .toList();
-      if (mounted) setState(() { _items = list; _loading = false; });
+      if (mounted) {
+        setState(() {
+          _items = list;
+          _loading = false;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -780,7 +776,12 @@ class _RequestsWidgetState extends State<_RequestsWidget> {
   Future<void> _load() async {
     try {
       final rows = await FriendService.instance.incoming();
-      if (mounted) setState(() { _items = rows; _loading = false; });
+      if (mounted) {
+        setState(() {
+          _items = rows;
+          _loading = false;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -865,7 +866,12 @@ class _StoriesWidgetState extends State<_StoriesWidget> {
     try {
       final res = await Supabase.instance.client.rpc('feed_stories');
       final list = (res as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-      if (mounted) setState(() { _items = list; _loading = false; });
+      if (mounted) {
+        setState(() {
+          _items = list;
+          _loading = false;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
