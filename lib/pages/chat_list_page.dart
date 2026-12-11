@@ -12,6 +12,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -1522,11 +1523,19 @@ class _ChatListPageState extends State<ChatListPage>
     }
   }
 
+  /// Bugün: saat. Dün: "Dün". Son 7 gün: gün adı. Daha eski: tarih.
   String _timeText(dynamic lastMsg) {
     if (lastMsg == null) return '';
     try {
-      return AppUtils.formatChatListTime(
-          DateTime.parse(lastMsg['created_at'].toString()));
+      final t = DateTime.parse(lastMsg['created_at'].toString()).toLocal();
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final day = DateTime(t.year, t.month, t.day);
+      final diff = today.difference(day).inDays;
+      if (diff == 0) return DateFormat('HH:mm').format(t);
+      if (diff == 1) return 'Dün';
+      if (diff < 7) return DateFormat('EEEE', 'tr_TR').format(t);
+      return DateFormat('dd.MM.yyyy').format(t);
     } catch (_) {
       return '';
     }
@@ -1636,15 +1645,15 @@ class _ChatListPageState extends State<ChatListPage>
                 ),
                 if (isOnline)
                   Positioned(
-                    right: 0,
-                    bottom: 0,
+                    right: 1,
+                    bottom: 1,
                     child: Container(
-                      width: 14,
-                      height: 14,
+                      width: 12,
+                      height: 12,
                       decoration: BoxDecoration(
                         color: c.online,
                         shape: BoxShape.circle,
-                        border: Border.all(color: c.background, width: 2),
+                        border: Border.all(color: c.background, width: 1.5),
                       ),
                     ),
                   ),

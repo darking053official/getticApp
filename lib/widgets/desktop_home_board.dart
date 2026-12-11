@@ -14,6 +14,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -22,6 +23,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/theme.dart';
 import '../models/profile.dart';
 import '../services/friend_service.dart';
+import 'group_avatar.dart';
+import '../core/design_tokens.dart';
 
 /// Geniş ekran (PC) mı?
 bool isWideLayout(BuildContext context) => MediaQuery.of(context).size.width > 900;
@@ -142,7 +145,7 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
 
     return Container(
       color: c.background,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppSpace.s24),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,7 +153,7 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
             Row(
               children: [
                 Text('Pano',
-                    style: TextStyle(color: c.textPrimary, fontSize: 22, fontWeight: FontWeight.w800)),
+                    style: TextStyle(color: c.textPrimary, fontSize: AppFont.f22, fontWeight: FontWeight.w800)),
                 const Spacer(),
                 IconButton(
                   tooltip: 'Widget ekle / kaldır',
@@ -159,10 +162,10 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.s4),
             Text('Bir sohbet seçin ya da panoyu kullanın.',
-                style: TextStyle(color: c.textSecondary, fontSize: 13)),
-            const SizedBox(height: 18),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
+            const SizedBox(height: AppSpace.s18),
             if (ordered.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 40),
@@ -171,30 +174,37 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
                       style: TextStyle(color: c.textSecondary)),
                 ),
               ),
-            Wrap(
-              spacing: 16,
-              runSpacing: 16,
+            LayoutBuilder(builder: (ctx, cons) {
+            final cols = cons.maxWidth > 720 ? 2 : 1;
+            return GridView.count(
+              crossAxisCount: cols,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+              mainAxisExtent: 232,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
               children: ordered.map((id) {
                 switch (id) {
                   case _WidgetIds.clock:
-                    return const _BoardCard(width: 300, child: _ClockWidget());
+                    return const _BoardCard(child: _ClockWidget());
                   case _WidgetIds.reminders:
-                    return const _BoardCard(width: 340, child: _RemindersWidget());
+                    return const _BoardCard(child: _RemindersWidget());
                   case _WidgetIds.notes:
-                    return const _BoardCard(width: 300, child: _NotesWidget());
+                    return const _BoardCard(child: _NotesWidget());
                   case _WidgetIds.todo:
-                    return const _BoardCard(width: 300, child: _TodoWidget());
+                    return const _BoardCard(child: _TodoWidget());
                   case _WidgetIds.recent:
-                    return const _BoardCard(width: 320, child: _RecentChatsWidget());
+                    return const _BoardCard(child: _RecentChatsWidget());
                   case _WidgetIds.requests:
-                    return const _BoardCard(width: 320, child: _RequestsWidget());
+                    return const _BoardCard(child: _RequestsWidget());
                   case _WidgetIds.stories:
-                    return const _BoardCard(width: 300, child: _StoriesWidget());
+                    return const _BoardCard(child: _StoriesWidget());
                   default:
                     return const SizedBox.shrink();
                 }
               }).toList(),
-            ),
+            );
+            }),
           ],
         ),
       ),
@@ -204,16 +214,15 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
 
 /// Pano kartı: ortak çerçeve
 class _BoardCard extends StatelessWidget {
-  final double width;
   final Widget child;
-  const _BoardCard({required this.width, required this.child});
+  const _BoardCard({required this.child});
 
   @override
   Widget build(BuildContext context) {
     final c = context.appColors;
     return Container(
       width: width,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.s16),
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(20),
@@ -256,13 +265,23 @@ class _ClockWidgetState extends State<_ClockWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('SAAT', style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-        const SizedBox(height: 8),
-        Text(DateFormat('HH:mm:ss').format(_now),
-            style: TextStyle(color: c.textPrimary, fontSize: 44, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()])),
-        const SizedBox(height: 6),
+        Container(width: 28, height: 3, decoration: BoxDecoration(color: c.primary, borderRadius: AppR.r6)),
+        const SizedBox(height: AppSpace.s8),
+        Text('SAAT', style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        const SizedBox(height: AppSpace.s8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(DateFormat('HH:mm').format(_now),
+                style: TextStyle(color: c.textPrimary, fontSize: AppFont.f44, fontWeight: FontWeight.w800)),
+            const SizedBox(width: AppSpace.s4),
+            Text(DateFormat('ss').format(_now),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f18, fontWeight: FontWeight.w600)),
+          ],
+        ),
         Text(DateFormat('d MMMM yyyy, EEEE', 'tr_TR').format(_now),
-            style: TextStyle(color: c.textSecondary, fontSize: 14)),
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14)),
       ],
     );
   }
@@ -386,7 +405,7 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
         Row(
           children: [
             Text('HATIRLATICILAR',
-                style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
             const Spacer(),
             IconButton(
               tooltip: 'Hatırlatıcı ekle',
@@ -398,12 +417,12 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
         ),
         if (_items.isEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text('Yaklaşan hatırlatıcı yok.', style: TextStyle(color: c.textSecondary, fontSize: 13)),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
+            child: _emptyHint(c, Icons.inbox_outlined, 'Yaklaşan hatırlatıcı yok.'),
           ),
         ..._items.map((e) => Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              margin: const EdgeInsets.only(bottom: AppSpace.s8),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s10),
               decoration: BoxDecoration(
                 color: c.surfaceVariant,
                 borderRadius: BorderRadius.circular(12),
@@ -411,7 +430,7 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
               child: Row(
                 children: [
                   Icon(Icons.alarm, color: c.primary, size: 18),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpace.s10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,7 +440,7 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
                         Text(fmt.format(DateTime.parse(e['at'] as String).toLocal()),
-                            style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
                       ],
                     ),
                   ),
@@ -479,8 +498,8 @@ class _NotesWidgetState extends State<_NotesWidget> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('HIZLI NOT',
-            style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-        const SizedBox(height: 8),
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        const SizedBox(height: AppSpace.s8),
         TextField(
           controller: _ctl,
           maxLines: 8,
@@ -553,15 +572,15 @@ class _TodoWidgetState extends State<_TodoWidget> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('YAPILACAKLAR',
-            style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-        const SizedBox(height: 8),
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        const SizedBox(height: AppSpace.s8),
         TextField(
           controller: _ctl,
           onSubmitted: _add,
           style: TextStyle(color: c.textPrimary),
           decoration: const InputDecoration(hintText: 'Yeni görev, Enter ile ekle', isDense: true),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s8),
         ..._items.map((e) => Row(
               children: [
                 Checkbox(
@@ -594,8 +613,8 @@ class _TodoWidgetState extends State<_TodoWidget> {
             )),
         if (_items.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text('Görev yok.', style: TextStyle(color: c.textSecondary, fontSize: 13)),
+            padding: const EdgeInsets.only(top: AppSpace.s6),
+            child: _emptyHint(c, Icons.inbox_outlined, 'Görev yok.'),
           ),
       ],
     );
@@ -654,12 +673,12 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('SON SOHBETLER',
-            style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-        const SizedBox(height: 8),
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        const SizedBox(height: AppSpace.s8),
         if (_loading)
-          const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+          const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
         else if (_items.isEmpty)
-          Text('Henüz sohbet yok.', style: TextStyle(color: c.textSecondary, fontSize: 13))
+          _emptyHint(c, Icons.inbox_outlined, 'Henüz sohbet yok.')
         else
           ..._items.map((it) {
             final isGroup = it['is_group'] == true;
@@ -669,15 +688,13 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
               borderRadius: BorderRadius.circular(10),
               onTap: () => _open(it),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.s6),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 16,
-                      backgroundColor: c.primary,
-                      child: Icon(isGroup ? Icons.groups : Icons.person, size: 16, color: Colors.white),
-                    ),
-                    const SizedBox(width: 10),
+                    isGroup
+                        ? GroupAvatar(path: it['group_avatar_url']?.toString(), radius: 16)
+                        : _miniAvatar(c, (other is Map ? other['avatar_url'] : null)?.toString()),
+                    const SizedBox(width: AppSpace.s10),
                     Expanded(
                       child: Text(name,
                           maxLines: 1,
@@ -735,15 +752,15 @@ class _RequestsWidgetState extends State<_RequestsWidget> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('ARKADAŞ İSTEKLERİ',
-            style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-        const SizedBox(height: 8),
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        const SizedBox(height: AppSpace.s8),
         if (_loading)
-          const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+          const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
         else if (_items.isEmpty)
-          Text('Bekleyen istek yok.', style: TextStyle(color: c.textSecondary, fontSize: 13))
+          _emptyHint(c, Icons.inbox_outlined, 'Bekleyen istek yok.')
         else
           ..._items.take(5).map((r) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
                 child: Row(
                   children: [
                     Expanded(
@@ -809,22 +826,50 @@ class _StoriesWidgetState extends State<_StoriesWidget> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('DURUM',
-            style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-        const SizedBox(height: 8),
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        const SizedBox(height: AppSpace.s8),
         if (_loading)
-          const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+          const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
         else ...[
           Text('${unseen.length} yeni hikaye',
-              style: TextStyle(color: c.textPrimary, fontSize: 22, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
+              style: TextStyle(color: c.textPrimary, fontSize: AppFont.f22, fontWeight: FontWeight.w800)),
+          const SizedBox(height: AppSpace.s4),
           Text(
             names.isEmpty ? 'Arkadaşlarından yeni hikaye yok.' : names.take(4).join(', '),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: c.textSecondary, fontSize: 13),
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13),
           ),
         ],
       ],
     );
   }
+}
+
+/// Boş durum ipucu: ikon + kısa metin
+Widget _emptyHint(AppColors c, IconData icon, String text) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
+    child: Row(
+      children: [
+        Icon(icon, size: 18, color: c.textHint),
+        const SizedBox(width: AppSpace.s8),
+        Expanded(
+          child: Text(text, style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Kişi avatarı: fotoğraf varsa onu, yoksa baş harfi gösterir
+Widget _miniAvatar(AppColors c, String? url) {
+  return CircleAvatar(
+    radius: 16,
+    backgroundColor: c.primary,
+    backgroundImage: (url != null && url.isNotEmpty) ? CachedNetworkImageProvider(url) : null,
+    child: (url == null || url.isEmpty)
+        ? const Icon(Icons.person, size: 16, color: Colors.white)
+        : null,
+  );
 }

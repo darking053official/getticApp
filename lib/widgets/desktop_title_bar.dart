@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../core/theme.dart';
+import '../core/design_tokens.dart';
 
 /// Windows ve Linux'ta kendi başlık çubuğumuz kullanılır
 bool get isDesktopShell => Platform.isWindows || Platform.isLinux;
@@ -63,20 +64,23 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
     final c = context.appColors;
     return Container(
       height: 40,
-      color: c.surface,
+      decoration: BoxDecoration(
+        color: c.background,
+        border: Border(bottom: BorderSide(color: c.border, width: 1)),
+      ),
       child: Row(
         children: [
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.s12),
           Image.asset(
             'assets/logo.png',
             width: 18,
             height: 18,
             errorBuilder: (_, __, ___) => Icon(Icons.chat_bubble, size: 16, color: c.primary),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.s8),
           Text(
             'Gettic',
-            style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700, fontSize: 13),
+            style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700, fontSize: AppFont.f13),
           ),
           // Boş alan: pencereyi sürüklemek ve çift tıklayıp büyütmek için
           Expanded(
@@ -134,7 +138,7 @@ class _WinButton extends StatelessWidget {
       message: tooltip,
       child: InkWell(
         onTap: onTap,
-        hoverColor: danger ? const Color(0xFFE81123) : c.surfaceVariant,
+        hoverColor: danger ? const AppBrand.cE81123 : c.surfaceVariant,
         child: SizedBox(
           width: 46,
           height: 40,
