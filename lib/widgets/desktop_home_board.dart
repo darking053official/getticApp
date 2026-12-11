@@ -138,6 +138,27 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
     );
   }
 
+  Widget _buildWidgetForId(String id) {
+    switch (id) {
+      case _WidgetIds.clock:
+        return const _BoardCard(child: _ClockWidget());
+      case _WidgetIds.reminders:
+        return const _BoardCard(child: _RemindersWidget());
+      case _WidgetIds.notes:
+        return const _BoardCard(child: _NotesWidget());
+      case _WidgetIds.todo:
+        return const _BoardCard(child: _TodoWidget());
+      case _WidgetIds.recent:
+        return const _BoardCard(child: _RecentChatsWidget());
+      case _WidgetIds.requests:
+        return const _BoardCard(child: _RequestsWidget());
+      case _WidgetIds.stories:
+        return const _BoardCard(child: _StoriesWidget());
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.appColors;
@@ -152,8 +173,14 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
           children: [
             Row(
               children: [
-                Text('Pano',
-                    style: TextStyle(color: c.textPrimary, fontSize: AppFont.f22, fontWeight: FontWeight.w800)),
+                Text(
+                  'Pano',
+                  style: TextStyle(
+                    color: c.textPrimary,
+                    fontSize: AppFont.f22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 const Spacer(),
                 IconButton(
                   tooltip: 'Widget ekle / kaldır',
@@ -163,48 +190,39 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
               ],
             ),
             const SizedBox(height: AppSpace.s4),
-            Text('Bir sohbet seçin ya da panoyu kullanın.',
-                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
+            Text(
+              'Bir sohbet seçin ya da panoyu kullanın.',
+              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13),
+            ),
             const SizedBox(height: AppSpace.s18),
             if (ordered.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 40),
                 child: Center(
-                  child: Text('Panoda widget yok. Sağ üstteki simgeyle ekleyebilirsiniz.',
-                      style: TextStyle(color: c.textSecondary)),
+                  child: Text(
+                    'Panoda widget yok. Sağ üstteki simgeyle ekleyebilirsiniz.',
+                    style: TextStyle(color: c.textSecondary),
+                  ),
                 ),
+              )
+            else
+              LayoutBuilder(
+                builder: (ctx, cons) {
+                  final cols = cons.maxWidth > 720 ? 2 : 1;
+                  return GridView.builder(
+                    itemCount: ordered.length,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: cols,
+                      crossAxisSpacing: 16,
+                      mainAxisSpacing: 16,
+                      mainAxisExtent: 232,
+                    ),
+                    itemBuilder: (_, index) => _buildWidgetForId(ordered[index]),
+                  );
+                },
               ),
-            LayoutBuilder(builder: (ctx, cons) {
-            final cols = cons.maxWidth > 720 ? 2 : 1;
-            return GridView.count(
-              crossAxisCount: cols,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-              mainAxisExtent: 232,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              children: ordered.map((id) {
-                switch (id) {
-                  case _WidgetIds.clock:
-                    return const _BoardCard(child: _ClockWidget());
-                  case _WidgetIds.reminders:
-                    return const _BoardCard(child: _RemindersWidget());
-                  case _WidgetIds.notes:
-                    return const _BoardCard(child: _NotesWidget());
-                  case _WidgetIds.todo:
-                    return const _BoardCard(child: _TodoWidget());
-                  case _WidgetIds.recent:
-                    return const _BoardCard(child: _RecentChatsWidget());
-                  case _WidgetIds.requests:
-                    return const _BoardCard(child: _RequestsWidget());
-                  case _WidgetIds.stories:
-                    return const _BoardCard(child: _StoriesWidget());
-                  default:
-                    return const SizedBox.shrink();
-                }
-              }).toList(),
-            );
-            }),
           ],
         ),
       ),
@@ -221,14 +239,18 @@ class _BoardCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     return Container(
-      width: width,
       padding: const EdgeInsets.all(AppSpace.s16),
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: c.border),
       ),
-      child: child,
+      child: ClipRect(
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: child,
+        ),
+      ),
     );
   }
 }
@@ -273,15 +295,21 @@ class _ClockWidgetState extends State<_ClockWidget> {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Text(DateFormat('HH:mm').format(_now),
-                style: TextStyle(color: c.textPrimary, fontSize: AppFont.f44, fontWeight: FontWeight.w800)),
+            Text(
+              DateFormat('HH:mm').format(_now),
+              style: TextStyle(color: c.textPrimary, fontSize: AppFont.f44, fontWeight: FontWeight.w800),
+            ),
             const SizedBox(width: AppSpace.s4),
-            Text(DateFormat('ss').format(_now),
-                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f18, fontWeight: FontWeight.w600)),
+            Text(
+              DateFormat('ss').format(_now),
+              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f18, fontWeight: FontWeight.w600),
+            ),
           ],
         ),
-        Text(DateFormat('d MMMM yyyy, EEEE', 'tr_TR').format(_now),
-            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14)),
+        Text(
+          DateFormat('d MMMM yyyy, EEEE', 'tr_TR').format(_now),
+          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14),
+        ),
       ],
     );
   }
@@ -297,7 +325,7 @@ class _RemindersWidget extends StatefulWidget {
 
 class _RemindersWidgetState extends State<_RemindersWidget> {
   static const _key = 'board_reminders';
-  List<Map<String, dynamic>> _items = [];
+  List> _items = [];
   Timer? _check;
 
   @override
@@ -317,7 +345,7 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
     final p = await SharedPreferences.getInstance();
     final raw = p.getString(_key);
     final list = raw == null
-        ? <Map<String, dynamic>>[]
+        ? >[]
         : (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     if (!mounted) return;
     setState(() => _items = list);
@@ -404,8 +432,10 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
       children: [
         Row(
           children: [
-            Text('HATIRLATICILAR',
-                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+            Text(
+              'HATIRLATICILAR',
+              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+            ),
             const Spacer(),
             IconButton(
               tooltip: 'Hatırlatıcı ekle',
@@ -420,38 +450,44 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
             padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
             child: _emptyHint(c, Icons.inbox_outlined, 'Yaklaşan hatırlatıcı yok.'),
           ),
-        ..._items.map((e) => Container(
-              margin: const EdgeInsets.only(bottom: AppSpace.s8),
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s10),
-              decoration: BoxDecoration(
-                color: c.surfaceVariant,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.alarm, color: c.primary, size: 18),
-                  const SizedBox(width: AppSpace.s10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(e['title'].toString(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
-                        Text(fmt.format(DateTime.parse(e['at'] as String).toLocal()),
-                            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
-                      ],
-                    ),
+        ..._items.map(
+          (e) => Container(
+            margin: const EdgeInsets.only(bottom: AppSpace.s8),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s10),
+            decoration: BoxDecoration(
+              color: c.surfaceVariant,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.alarm, color: c.primary, size: 18),
+                const SizedBox(width: AppSpace.s10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        e['title'].toString(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600),
+                      ),
+                      Text(
+                        fmt.format(DateTime.parse(e['at'] as String).toLocal()),
+                        style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => _remove(e),
-                    icon: Icon(Icons.close, color: c.textSecondary, size: 18),
-                  ),
-                ],
-              ),
-            )),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _remove(e),
+                  icon: Icon(Icons.close, color: c.textSecondary, size: 18),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -497,13 +533,15 @@ class _NotesWidgetState extends State<_NotesWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('HIZLI NOT',
-            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        Text(
+          'HIZLI NOT',
+          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+        ),
         const SizedBox(height: AppSpace.s8),
         TextField(
           controller: _ctl,
-          maxLines: 8,
-          minLines: 5,
+          maxLines: 6,
+          minLines: 4,
           onChanged: _save,
           style: TextStyle(color: c.textPrimary, height: 1.4),
           decoration: InputDecoration(
@@ -528,7 +566,7 @@ class _TodoWidget extends StatefulWidget {
 
 class _TodoWidgetState extends State<_TodoWidget> {
   static const _key = 'board_todos';
-  List<Map<String, dynamic>> _items = [];
+  List> _items = [];
   final _ctl = TextEditingController();
 
   @override
@@ -547,7 +585,7 @@ class _TodoWidgetState extends State<_TodoWidget> {
     final p = await SharedPreferences.getInstance();
     final raw = p.getString(_key);
     final list = raw == null
-        ? <Map<String, dynamic>>[]
+        ? >[]
         : (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     if (mounted) setState(() => _items = list);
   }
@@ -571,8 +609,10 @@ class _TodoWidgetState extends State<_TodoWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('YAPILACAKLAR',
-            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        Text(
+          'YAPILACAKLAR',
+          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+        ),
         const SizedBox(height: AppSpace.s8),
         TextField(
           controller: _ctl,
@@ -581,36 +621,38 @@ class _TodoWidgetState extends State<_TodoWidget> {
           decoration: const InputDecoration(hintText: 'Yeni görev, Enter ile ekle', isDense: true),
         ),
         const SizedBox(height: AppSpace.s8),
-        ..._items.map((e) => Row(
-              children: [
-                Checkbox(
-                  value: e['d'] == true,
-                  activeColor: c.primary,
-                  visualDensity: VisualDensity.compact,
-                  onChanged: (v) {
-                    setState(() => e['d'] = v == true);
-                    _save();
-                  },
-                ),
-                Expanded(
-                  child: Text(
-                    e['t'].toString(),
-                    style: TextStyle(
-                      color: e['d'] == true ? c.textSecondary : c.textPrimary,
-                      decoration: e['d'] == true ? TextDecoration.lineThrough : null,
-                    ),
+        ..._items.map(
+          (e) => Row(
+            children: [
+              Checkbox(
+                value: e['d'] == true,
+                activeColor: c.primary,
+                visualDensity: VisualDensity.compact,
+                onChanged: (v) {
+                  setState(() => e['d'] = v == true);
+                  _save();
+                },
+              ),
+              Expanded(
+                child: Text(
+                  e['t'].toString(),
+                  style: TextStyle(
+                    color: e['d'] == true ? c.textSecondary : c.textPrimary,
+                    decoration: e['d'] == true ? TextDecoration.lineThrough : null,
                   ),
                 ),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.close, size: 18, color: c.textSecondary),
-                  onPressed: () {
-                    setState(() => _items.remove(e));
-                    _save();
-                  },
-                ),
-              ],
-            )),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.close, size: 18, color: c.textSecondary),
+                onPressed: () {
+                  setState(() => _items.remove(e));
+                  _save();
+                },
+              ),
+            ],
+          ),
+        ),
         if (_items.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: AppSpace.s6),
@@ -630,7 +672,7 @@ class _RecentChatsWidget extends StatefulWidget {
 }
 
 class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
-  List<Map<String, dynamic>> _items = [];
+  List> _items = [];
   bool _loading = true;
 
   @override
@@ -656,14 +698,16 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
     final isGroup = it['is_group'] == true;
     final other = it['other_user'];
     final name = (it['group_name'] ?? (other is Map ? other['username'] : null) ?? 'Sohbet').toString();
-    DesktopSelection.open(DesktopChat(
-      conversationId: it['conversation_id'].toString(),
-      otherUser: other is Map
-          ? Profile.fromJson(Map<String, dynamic>.from(other))
-          : Profile(id: '', username: name),
-      isGroup: isGroup,
-      groupName: isGroup ? name : null,
-    ));
+    DesktopSelection.open(
+      DesktopChat(
+        conversationId: it['conversation_id'].toString(),
+        otherUser: other is Map
+            ? Profile.fromJson(Map<String, dynamic>.from(other))
+            : Profile(id: '', username: name),
+        isGroup: isGroup,
+        groupName: isGroup ? name : null,
+      ),
+    );
   }
 
   @override
@@ -672,8 +716,10 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('SON SOHBETLER',
-            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        Text(
+          'SON SOHBETLER',
+          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+        ),
         const SizedBox(height: AppSpace.s8),
         if (_loading)
           const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
@@ -696,10 +742,12 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
                         : _miniAvatar(c, (other is Map ? other['avatar_url'] : null)?.toString()),
                     const SizedBox(width: AppSpace.s10),
                     Expanded(
-                      child: Text(name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ],
                 ),
@@ -720,7 +768,7 @@ class _RequestsWidget extends StatefulWidget {
 }
 
 class _RequestsWidgetState extends State<_RequestsWidget> {
-  List<Map<String, dynamic>> _items = [];
+  List> _items = [];
   bool _loading = true;
 
   @override
@@ -751,39 +799,45 @@ class _RequestsWidgetState extends State<_RequestsWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('ARKADAŞ İSTEKLERİ',
-            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        Text(
+          'ARKADAŞ İSTEKLERİ',
+          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+        ),
         const SizedBox(height: AppSpace.s8),
         if (_loading)
           const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
         else if (_items.isEmpty)
           _emptyHint(c, Icons.inbox_outlined, 'Bekleyen istek yok.')
         else
-          ..._items.take(5).map((r) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text((r['username'] ?? '').toString(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
+          ..._items.take(5).map(
+            (r) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      (r['username'] ?? '').toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600),
                     ),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      tooltip: 'Reddet',
-                      onPressed: () => _respond(r['request_id'].toString(), false),
-                      icon: Icon(Icons.close, color: c.danger, size: 18),
-                    ),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      tooltip: 'Kabul et',
-                      onPressed: () => _respond(r['request_id'].toString(), true),
-                      icon: Icon(Icons.check, color: c.online, size: 18),
-                    ),
-                  ],
-                ),
-              )),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'Reddet',
+                    onPressed: () => _respond(r['request_id'].toString(), false),
+                    icon: Icon(Icons.close, color: c.danger, size: 18),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'Kabul et',
+                    onPressed: () => _respond(r['request_id'].toString(), true),
+                    icon: Icon(Icons.check, color: c.online, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -798,7 +852,7 @@ class _StoriesWidget extends StatefulWidget {
 }
 
 class _StoriesWidgetState extends State<_StoriesWidget> {
-  List<Map<String, dynamic>> _items = [];
+  List> _items = [];
   bool _loading = true;
 
   @override
@@ -825,14 +879,18 @@ class _StoriesWidgetState extends State<_StoriesWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('DURUM',
-            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+        Text(
+          'DURUM',
+          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+        ),
         const SizedBox(height: AppSpace.s8),
         if (_loading)
           const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
         else ...[
-          Text('${unseen.length} yeni hikaye',
-              style: TextStyle(color: c.textPrimary, fontSize: AppFont.f22, fontWeight: FontWeight.w800)),
+          Text(
+            '${unseen.length} yeni hikaye',
+            style: TextStyle(color: c.textPrimary, fontSize: AppFont.f22, fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: AppSpace.s4),
           Text(
             names.isEmpty ? 'Arkadaşlarından yeni hikaye yok.' : names.take(4).join(', '),
