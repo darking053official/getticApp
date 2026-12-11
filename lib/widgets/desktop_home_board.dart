@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme.dart';
@@ -17,6 +16,8 @@ import '../models/profile.dart';
 import '../services/friend_service.dart';
 import 'group_avatar.dart';
 import '../core/design_tokens.dart';
+
+typedef _BoardItem = Map<String, dynamic>;
 
 /// Geniş ekran (PC) mı?
 bool isWideLayout(BuildContext context) => MediaQuery.of(context).size.width > 900;
@@ -317,7 +318,7 @@ class _RemindersWidget extends StatefulWidget {
 
 class _RemindersWidgetState extends State<_RemindersWidget> {
   static const _key = 'board_reminders';
-  List> _items = [];
+  List<_BoardItem> _items = [];
   Timer? _check;
 
   @override
@@ -337,8 +338,8 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
     final p = await SharedPreferences.getInstance();
     final raw = p.getString(_key);
     final list = raw == null
-        ? >[]
-        : (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        ? <_BoardItem>[]
+        : (jsonDecode(raw) as List).map((e) => _BoardItem.from(e as Map)).toList();
     if (!mounted) return;
     setState(() => _items = list);
     _fireDue();
@@ -409,7 +410,7 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
     _save();
   }
 
-  void _remove(Map<String, dynamic> item) {
+  void _remove(_BoardItem item) {
     setState(() => _items.remove(item));
     _save();
   }
@@ -557,7 +558,7 @@ class _TodoWidget extends StatefulWidget {
 
 class _TodoWidgetState extends State<_TodoWidget> {
   static const _key = 'board_todos';
-  List> _items = [];
+  List<_BoardItem> _items = [];
   final _ctl = TextEditingController();
 
   @override
@@ -576,8 +577,8 @@ class _TodoWidgetState extends State<_TodoWidget> {
     final p = await SharedPreferences.getInstance();
     final raw = p.getString(_key);
     final list = raw == null
-        ? >[]
-        : (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        ? <_BoardItem>[]
+        : (jsonDecode(raw) as List).map((e) => _BoardItem.from(e as Map)).toList();
     if (mounted) setState(() => _items = list);
   }
 
@@ -663,7 +664,7 @@ class _RecentChatsWidget extends StatefulWidget {
 }
 
 class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
-  List> _items = [];
+  List<_BoardItem> _items = [];
   bool _loading = true;
 
   @override
@@ -676,7 +677,7 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
     try {
       final res = await Supabase.instance.client.rpc('chat_list_summary');
       final list = (res as List? ?? [])
-          .map((e) => Map<String, dynamic>.from(e as Map))
+          .map((e) => _BoardItem.from(e as Map))
           .take(6)
           .toList();
       if (mounted) {
@@ -690,7 +691,7 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
     }
   }
 
-  void _open(Map<String, dynamic> it) {
+  void _open(_BoardItem it) {
     final isGroup = it['is_group'] == true;
     final other = it['other_user'];
     final name = (it['group_name'] ?? (other is Map ? other['username'] : null) ?? 'Sohbet').toString();
@@ -698,7 +699,7 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
       DesktopChat(
         conversationId: it['conversation_id'].toString(),
         otherUser: other is Map
-            ? Profile.fromJson(Map<String, dynamic>.from(other))
+            ? Profile.fromJson(_BoardItem.from(other))
             : Profile(id: '', username: name),
         isGroup: isGroup,
         groupName: isGroup ? name : null,
@@ -764,7 +765,7 @@ class _RequestsWidget extends StatefulWidget {
 }
 
 class _RequestsWidgetState extends State<_RequestsWidget> {
-  List> _items = [];
+  List<_BoardItem> _items = [];
   bool _loading = true;
 
   @override
@@ -853,7 +854,7 @@ class _StoriesWidget extends StatefulWidget {
 }
 
 class _StoriesWidgetState extends State<_StoriesWidget> {
-  List> _items = [];
+  List<_BoardItem> _items = [];
   bool _loading = true;
 
   @override
@@ -865,7 +866,7 @@ class _StoriesWidgetState extends State<_StoriesWidget> {
   Future<void> _load() async {
     try {
       final res = await Supabase.instance.client.rpc('feed_stories');
-      final list = (res as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      final list = (res as List? ?? []).map((e) => _BoardItem.from(e as Map)).toList();
       if (mounted) {
         setState(() {
           _items = list;
