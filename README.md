@@ -8,8 +8,6 @@
   <img alt="Version" src="https://img.shields.io/badge/version-1.0.7-blue">
 </p>
 
-# Gettic
-
 **Gettic**, mesajlarınızın gizli kaldığı, Türkçe bir mesajlaşma uygulamasıdır. Arkadaşlarınızla yazışırken, grup sohbetleri kurarken, fotoğraf ve video paylaşırken, sesli ve görüntülü görüşme yaparken mesajlarınızın içeriğini yalnızca siz ve karşı taraf görebilir. Gettic'in sunucuları mesajlarınızın içeriğini okuyamaz.
 
 - **Web sitesi:** https://gettic.com.tr
