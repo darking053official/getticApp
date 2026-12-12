@@ -1,8 +1,6 @@
 import 'package:flutter/foundation.dart';
 
 /// Uygulama genelinde kullanılan global state.
-/// Özellikle bildirim (notification) mantığı için hangi sohbetin
-/// açık olduğunu ve kullanıcının aktif olup olmadığını tutar.
 class AppState {
   AppState._internal();
   static final AppState _instance = AppState._internal();
