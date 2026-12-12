@@ -2,104 +2,188 @@
   <img src="assets/logo.png" alt="Gettic Logo" width="150" height="150">
 </p>
 
-<h1 align="center">Gettic — Sohbet Platformu</h1>
+<h1 align="center">Gettic — Gizlilik önce gelir.</h1>
 
 <p align="center">
-  <a href="#-özellikler"><img alt="Platform" src="https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white"></a>
-  <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.19+-02569B?logo=flutter&logoColor=white">
-  <img alt="Dart" src="https://img.shields.io/badge/Dart-3+-0175C2?logo=dart&logoColor=white">
-  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Realtime-3FCF8E?logo=supabase&logoColor=white">
-  <img alt="Riverpod" src="https://img.shields.io/badge/State-Riverpod-3FCF8E">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.2.0-blue">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPLv3-green"></a>
+  <img alt="Version" src="https://img.shields.io/badge/version-1.0.7-blue">
 </p>
 
-[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/darking053official/getticapp?utm_source=readme&utm_medium=badge)
+**Gettic**, mesajlarınızın gizli kaldığı, Türkçe bir mesajlaşma uygulamasıdır. Arkadaşlarınızla yazışırken, grup sohbetleri kurarken, fotoğraf ve video paylaşırken, sesli ve görüntülü görüşme yaparken mesajlarınızın içeriğini yalnızca siz ve karşı taraf görebilir. Gettic'in sunucuları mesajlarınızın içeriğini okuyamaz.
 
-<p align="center">
-  Gizlilik odaklı, modern ve hızlı mesajlaşma uygulaması.<br/>
-  <b>Flutter</b> ile geliştirilmiş, <b>Supabase</b> altyapısı üzerinde çalışır.
-</p>
+- **Web sitesi:** https://gettic.com.tr
+- **İndir:** https://gettic.com.tr/download.html
+- **Gizlilik Politikası:** https://gettic.com.tr/privacy.html
+- **Kullanım Şartları:** https://gettic.com.tr/conditions.html
+- **Destek:** support@gettic.com.tr
 
 ---
 
-## Genel Bakış
+## İçindekiler
 
-Gettic; birebir sohbetlere odaklanan, kullanıcı verisini ön planda tutan bir mesajlaşma uygulamasıdır. Uygulama, Supabase'in sunduğu PostgreSQL, Auth, Realtime ve Storage servislerini tek bir servis katmanı üzerinden kullanır; arayüz tamamen özel, koyu renkli premium bir tema ile inşa edilmiştir. State yönetimi Riverpod ile yapılır ve tüm asenkron akışlar stream/tabanlı olacak şekilde tasarlanmıştır.
-
-Proje; temiz katman ayrımı (sayfalar, modeller, servisler, yardımcı çekirdek bileşenler), null-safe Dart pratiği ve tutarlı bir tema sistemi üzerine kuruludur. Bu sayede yeni özellik eklemek mevcut akışları bozmadan yapılabilir.
-
-## Özellikler
-
-| | Özellik | Açıklama |
-|---|---|---|
-| 🔐 | Güvenli Kimlik Doğrulama | E-posta/şifre girişi, Google ve GitHub OAuth desteği, form doğrulama |
-| 🔒 | Uçtan Uca Şifreleme | X25519 + AES-256-GCM ile mesaj ve sesler; sunucu içeriği okuyamaz |
-| 💬 | Gerçek Zamanlı Mesajlaşma | Supabase Realtime ile anlık mesaj iletimi ve canlı sohbet akışı |
-| ⌨️ | Yazıyor Göstergesi | Karşı taraf yazarken gerçek zamanlı bildirim |
-| ✅ | Okundu Bilgisi | Mesajların okunma durumunu gösteren tek/çift tik |
-| 🔔 | Okunmamış Sayaç | Sohbet listesinde okunmamış mesaj badge'i |
-| 🎙️ | Sesli Mesaj | Mikrofondan kayıt, şifreli yükleme ve akıcı oynatma |
-| 👥 | Grup Sohbetleri | Grup oluşturma, üye listesi, gönderen adları ve gruptan ayrılma |
-| 📲 | Anlık Bildirimler | Yeni mesajlarda yerel bildirim (Android/iOS) |
-| 🔍 | Kullanıcı Arama | Kullanıcı adına göre arama ve tek dokunuşla yeni sohbet başlatma |
-| 👤 | Profil Yönetimi | Kullanıcı adı, durum metni ve gizlilik ayarları |
-| 🌐 | Online Durum | Kullanıcıların çevrimiçi/çevrimdışı ve son görülme bilgisi |
-| 🎨 | Premium Dark Tema | Lüks ve modern arayüz; Inter font ailesi ile tipografik tutarlılık |
-
-## Mimari
-
-```
-lib/
-├── main.dart            # Uygulama giriş noktası, ProviderScope kurulumu
-├── core/                # Sabitler (Supabase yapılandırması), tema, yardımcılar
-├── models/              # Profile, Message, Conversation veri modelleri
-├── pages/               # Auth, sohbet listesi, sohbet odası, profil, ayarlar
-└── services/            # SupabaseService: auth, realtime, veritabanı işlemleri
-```
-
-Veri akışı tek yönlüdür: sayfalar (`pages`) yalnızca servis katmanı ve Riverpod provider'ları üzerinden modele erişir; doğrudan Supabase çağrısı yapılmaz. Bu ayrım, altyapı değişikliklerinin tek noktadan yönetilmesini sağlar.
-
-## Teknolojiler
-
-| Katman | Teknoloji |
-|---|---|
-| Frontend | Flutter (Dart) |
-| Backend | Supabase — PostgreSQL, Auth, Realtime, Storage |
-| State Yönetimi | Riverpod |
-| Kimlik Doğrulama | Supabase Auth (E-posta, Google, GitHub) |
-| Tipografi | Google Fonts — Inter |
-| Önbellek | cached_network_image |
-| Güvenli Depolama | flutter_secure_storage |
-
-## Yol Haritası
-
-- [x] Uçtan uca şifreleme (E2EE) — v1.1
-- [x] Sesli mesaj desteği — v1.1
-- [x] Grup sohbetleri — v1.1
-- [x] Anlık bildirim entegrasyonu — v1.1
-- [x] Grup yönetimi: üye davet/çıkarma, grup fotoğrafı — v1.2
-- [x] Uçtan uca şifreli fotoğraf mesajları — v1.2 (video: sonraki sürüm)
-- [x] FCM ile arka plan push bildirimleri
-
-## Geliştiriciler
-
-| Rol | Kullanıcı |
-|---|---|
-| Proje Geliştiricisi | [@darking053](https://git.disroot.org/darking053) |
-
-Gettic, [@darking053](https://git.disroot.org/darking053) tarafından geliştirilmektedir.
-
-## Katkıda Bulunma
-
-Katkılara açıktır. Geliştirme akışı, commit kuralları ve pull request beklentileri için [CONTRIBUTING.md](CONTRIBUTING.md) dosyasını okuyun.
-
-## Lisans
-
-Bu proje [GPLv3 Lisansı](LICENSE) ile lisanslanmıştır.
+1. [Gettic nedir](#gettic-nedir)
+2. [Hangi cihazlarda çalışır](#hangi-cihazlarda-çalışır)
+3. [Uygulamalar](#uygulamalar)
+4. [Neler yapabilirsiniz](#neler-yapabilirsiniz)
+5. [Gizlilik ve güvenlik](#gizlilik-ve-güvenlik)
+6. [Masaüstü kullanımı](#masaüstü-kullanımı)
+7. [Sınırlamalar](#sınırlamalar)
+8. [İletişim ve güvenlik bildirimi](#iletişim-ve-güvenlik-bildirimi)
 
 ---
 
-<p align="center">
-  <sub>Gettic, <a href="https://git.disroot.org/darking053">darking053</a> tarafından geliştirilmektedir.
-</p>
+## Gettic nedir
+
+Çoğu mesajlaşma uygulaması mesajlarınızı şifreli taşır, ama uygulamayı işleten şirket yine de mesajları görebilir ya da saklayabilir. Gettic'te mesajlar **gönderilmeden önce cihazınızda şifrelenir**. Sunucu yalnızca şifreli veriyi tutar. Mesajı çözebilecek anahtarlar sadece sizin ve karşı tarafın cihazlarındadır.
+
+Gettic'i farklı kılan birkaç şey:
+- **Uçtan uca şifreleme:** Mesaj içerikleri, medya ve notlar cihazda şifrelenir.
+- **Cihaz anahtarları:** Her cihazın kendi anahtarı vardır. Yeni bir cihaza geçtiğinizde eski mesajlara ulaşmak için anahtar yedeğinizi kullanırsınız.
+- **Türkçe arayüz ve Türkiye'de geliştirilmiş:** Kullanıcı adı, arkadaşlık, hikaye ve grup gibi özellikler günlük kullanıma göre tasarlanmıştır.
+- **Gereksiz veri toplamama:** Uygulama mesaj içeriklerini okumaz, reklam kimliği toplamaz ve sizi başka hizmetlere yönlendiren izleme kullanmaz.
+
+---
+
+## Hangi cihazlarda çalışır
+
+| Cihaz | Nasıl alınır |
+|---|---|
+| **Android** (7.0 ve üzeri) | APK dosyası, [download.html](https://gettic.com.tr/download.html) sayfasından |
+| **Windows** (10 ve 11) | `gettic-setup.exe` kurulum dosyası. Türkçe kurulum sihirbazı, ek bir program gerekmez. |
+| **Linux** (64 bit) | AppImage ya da .deb paketi |
+| iOS, web, macOS | Desteği kesildi. (Web geri gelebilir) |
+
+Windows'ta kurulum dosyası imzasız olduğu için Windows bir uyarı gösterebilir. "Ek bilgi" ve ardından "Yine de çalıştır" seçeneğiyle devam edebilirsiniz.
+
+---
+
+## Uygulamalar
+
+Gettic dört uygulamadan oluşur. Hepsi aynı hesapla çalışır.
+
+### Gettic (mesajlaşma)
+Ana uygulama. Sohbetlerinizin, arkadaşlarınızın, hikayelerinizin ve çıkartmalarınızın olduğu yer.
+
+### Gettic Meet (görüşme)
+Arkadaşlarınızı sesli veya görüntülü olarak arayın. Görüşmeler doğrudan iki cihaz arasında yapılır (P2P). Ekran paylaşabilirsiniz. Arama geçmişinizde gelen, giden, cevaplanan ve cevapsız aramalar görünür, tek dokunuşla tekrar arayabilirsiniz.
+
+### Gettic Pass (şifre kasası)
+Şifrelerinizi, hesap bilgilerinizi ve benzeri hassas bilgileri saklayabileceğiniz şifreli bir kasa. Kasa, yalnızca sizin belirlediğiniz şifreyle açılır. İsterseniz bulut kasasını da kullanabilirsiniz; bu kasa da cihazda şifrelenir.
+
+### Gettic Notebook (şifreli notlar)
+Kişisel notlarınızı şifreli olarak tutun. Notlar Pass gibi kilitlenir ve geri tuşuyla kilit ekranından çıkılır.
+
+---
+
+## Neler yapabilirsiniz
+
+### Sohbetler
+- **Birebir ve grup sohbeti:** Grup kurun, grup fotoğrafı ve adı belirleyin, üyeleri yönetin.
+- **Mesaj türleri:** Metin, fotoğraf, video, ses kaydı, dosya ve çıkartma gönderin.
+- **Albüm:** Aynı anda birden fazla fotoğraf seçtiğinizde hepsi tek bir ızgarada görünür.
+- **Yanıt ve iletme:** Bir mesajı yanıtlayın ya da başka bir sohbete iletin.
+- **Tepkiler ve sabitleme:** Mesajlara tepki verin, önemli mesajları sabitleyin.
+- **Bahsetme:** `@kullanıcı` yazarak birini etiketleyin, bildirim gider.
+- **Yazıyor ve okundu bilgisi:** Karşı tarafın yazdığını görün, mesajınızın okunduğunu öğrenin. Bunu sohbet bazında kapatabilirsiniz.
+- **Kendiliğinden kaybolan mesajlar:** Belirlediğiniz süre sonunda mesajlar silinir.
+- **Mesaj arama:** Sohbette kelime arayın. "Geçmişte ara" ile daha eski mesajlarda da arama yapabilirsiniz.
+- **Çevrimdışı gönderim:** İnternet yokken yazdığınız mesajlar kaybolmaz. Bağlantı gelince otomatik gönderilir, aynı mesaj iki kez gitmez.
+- **Sohbet yönetimi:** Sohbeti sabitleyin, sessize alın, arşivleyin ya da silin.
+
+### Çıkartmalar
+Gettic'te hazır çıkartmalar vardır. Kendi PNG veya WebP çıkartmalarınızı da yükleyebilirsiniz (en fazla 1 MB). Çıkartmalarınız hesabınıza bağlıdır; uygulamayı silip yeniden kursanız da geri gelir. Birinin size gönderdiği çıkartmayı uzun basarak kendi koleksiyonunuza ekleyebilirsiniz.
+
+### Fotoğraf ve video düzenleme
+- **Fotoğraf:** Hikayeye eklemeden önce döndürün, yatay çevirin, siyah-beyaz yapın, parlaklık ve kontrastını ayarlayın.
+- **Video:** Hikayeniz için başlangıç ve bitiş noktasını seçin. Video kırpılmış gibi oynar, dosyanın kendisi değişmez.
+
+### Hikayeler (Durum)
+Fotoğraf, video, kısa metin ya da müzikle 24 saat görünen hikayeler paylaşın. Kimin görebileceğini seçebilirsiniz: tüm arkadaşlarınız ya da yalnızca seçtikleriniz. Hikaye müzikleri yalnızca ticari kullanıma açık lisanslı parçalardan seçilir.
+
+### Arkadaşlık
+- **Kısa kimlik:** Her kullanıcının kısa bir numarası vardır. Arkadaş eklemek için bu numarayı paylaşmanız yeterli.
+- **İstekler:** Gelen istekleri kabul edin ya da reddedin.
+- **Öneriler:** Ortak grupta olduğunuz kişiler arkadaş önerisi olarak görünür.
+
+### Engelleme ve şikayet
+- Birini engellediğinizde iki taraf da birbirine mesaj gönderemez ve arayamaz.
+- Engellediklerinizi **Ayarlar → Gizlilik → Engellenenler** bölümünde görüp engeli kaldırabilirsiniz.
+- Uygunsuz bir hesap ya da mesajı şikayet edebilirsiniz. Şikayetler yönetim ekibi tarafından incelenir.
+
+### Oturum yönetimi
+**Ayarlar → Açık oturumlar** bölümünde hesabınıza bağlı cihazları görebilir, tanımadığınız bir oturumu kapatabilirsiniz.
+
+### QR ile giriş
+Bilgisayarda Gettic'e giriş yapmak için, PC'de QR kodu gösterin ve telefonunuzdaki Gettic ile tarayıp onaylayın. Onay olmadan PC'de oturum açılmaz. QR kodu yalnızca 2 dakika geçerlidir ve bir kez kullanılabilir.
+
+### Hesap
+- **Kayıt ve giriş:** E-posta adresinizle hesap açın.
+- **Şifre sıfırlama:** E-postanıza gelen 8 haneli kodla yeni şifre belirleyin.
+- **Hesap silme:** **Ayarlar** içindeki "Hesabımı sil" ile hesabınızı kalıcı olarak silebilirsiniz. Silme işlemi e-postanıza gelen tek kullanımlık kodla onaylanır. Hesabınız, profiliniz, hikayeleriniz ve çıkartmalarınız silinir. Bu işlem geri alınamaz.
+
+### Bildirimler
+Yeni mesajlar, aramalar ve bahsetmeler için bildirim alırsınız. Bildirim sesini ve titreşimini ayarlayabilir, bildirimde mesaj içeriğinin görünüp görünmeyeceğini seçebilirsiniz. Tek bir sohbetin bildirimlerini de kapatabilirsiniz.
+
+### Görünüm
+- **Tema:** Açık ya da koyu tema. Koyu temada 10 farklı renk paleti var: Gece Laciverti, Koyu Mürdüm, Koyu Çam Yeşili, Koyu Kömür-Kahve, Gece Okyanusu, Koyu Bordo, Koyu Zeytin, Gece Teali, Koyu Gül Kurusu, Gece Grafiti.
+- **Vurgu rengi ve yazı tipi:** Uygulamanın ana rengini ve yazı tipini seçin.
+- **Balon rengi:** Her sohbetin balon rengini ayrı ayrı belirleyin.
+- **Erişilebilirlik:** Yazı boyutu, kalın yazı, yüksek kontrast ve "hareketi azalt" seçenekleri.
+
+### Anahtar yedeği
+Gettic'in mesajları cihazınızda şifrelendiği için yeni bir telefona ya da bilgisayara geçtiğinizde eski mesajlarınızı görmek için **anahtar yedeğinizi** kullanmanız gerekir. Yedek, sizin belirlediğiniz bir parolayla şifrelenir. **Bu parolayı unutursanız eski mesajlarınızı kurtaramayız.** Parolayı güvenli bir yerde saklayın.
+
+---
+
+## Gizlilik ve güvenlik
+
+**Mesajlarınız nasıl korunur**
+- Mesajlar, fotoğraflar, videolar ve notlar gönderilmeden önce cihazınızda şifrelenir.
+- Sunucu şifreli veriyi saklar, içeriği okuyamaz.
+- Her cihazın kendi anahtarı vardır. Bir cihaz kaybolursa, o cihazda oturumu kapatabilirsiniz.
+
+**Hangi bilgiler toplanır**
+- Hesap bilgileri: e-posta adresi, kullanıcı adı, isteğe bağlı ad ve profil fotoğrafı.
+- Sohbetlerle ilgili üst bilgiler: kimin kime ne zaman mesaj gönderdiği, dosya boyutu. Mesajın içeriği değil.
+- Teknik bilgiler: bildirim belirteci, uygulama sürümü, hata kayıtları.
+
+Ayrıntılar için [Gizlilik Politikası](https://gettic.com.tr/privacy.html) sayfasına bakın.
+
+**Verilerinizi silmek**
+- Tek tek mesajları, sohbetleri ve çıkartmaları uygulamanın içinden silebilirsiniz.
+- Tüm hesabınızı silmek için **Ayarlar → Hesabımı sil** yolunu izleyin.
+
+**Karşı tarafın gördükleri**
+- Karşı taraf mesajlarınızı, fotoğraflarınızı ve adınızı görür. Gettic bunları sizin adınıza saklamaz.
+- Mesajı gönderdikten sonra karşı taraf onu kopyalayabilir. Hassas bilgileri yalnızca güvendiğiniz kişilerle paylaşın.
+
+---
+
+## Masaüstü kullanımı
+
+Windows ve Linux'ta Gettic daha geniş bir düzen kullanır:
+
+- **Sol kenar çubuğu:** Sohbetler, Durum, Meet, Arşiv, Ayarlar, Pass ve Notebook arasında geçiş.
+- **Sohbet listesi ve sohbet:** Solda liste, sağda seçili sohbet. Sohbet değiştirmek için listeden tıklamanız yeterli.
+- **Pano:** Hiçbir sohbet seçili değilken sağ tarafta widget'lar görünür. Saat ve tarih, hatırlatıcılar, hızlı not, yapılacaklar, son sohbetler, arkadaş istekleri ve Durum özeti. Hangilerinin görüneceğini sağ üstteki simgeden seçebilirsiniz.
+- **Klavye kısayolları:** Enter ile mesaj gönderin, Shift + Enter ile yeni satıra geçin, Esc ile emoji panelini ya da yanıtı kapatın.
+
+---
+
+## Sınırlamalar
+
+- **Eski cihazlar:** Yeni bir cihazda eski mesajları görmek için anahtar yedeği gerekir. Yedek parolası yoksa eski mesajlar kurtarılamaz.
+- **İleri gizlilik yok:** Bir anahtar ele geçirilirse, o anahtarla şifrelenmiş geçmiş mesajlar açılabilir.
+- **Üst bilgiler görünür:** Kimin kime ne zaman mesaj gönderdiği sunucuda tutulur. İçerik tutulmaz.
+- **Video düzenleme sınırlı:** Yalnızca başlangıç ve bitiş kırpma. Dosya boyutu değişmez.
+- **Masaüstünde müzik:** Windows ve Linux'ta hikaye müziği ve önizleme kapalıdır.
+- **Albüm:** Çok sayıda fotoğrafta gönderim biraz sürebilir.
+- **Platformlar:** iOS, web ve macOS desteklenmiyor.
+
+---
+
+## İletişim ve güvenlik bildirimi
+
+- **Destek ve sorular:** support@gettic.com.tr
+- **Güvenlik açığı:** Açığı herkese açık bir yerde paylaşmadan önce support@gettic.com.tr adresine bildirin.
+
+Tüm hakları saklıdır.
