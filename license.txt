@@ -1,0 +1,15 @@
+GETTIC KULLANIM ŞARTLARI ÖZETİ
+
+Bu kurulum Gettic uygulamasını bilgisayarınıza yükler. Kurarak, tam kullanım şartları ile
+gizlilik politikasını kabul etmiş olursunuz:
+
+  Kullanım Şartları:  https://gettic.com.tr/terms.html
+  Gizlilik Politikası: https://gettic.com.tr/privacy.html
+
+Özet:
+- Mesajlarınız cihazınızda şifrelenir; sunucu mesaj içeriğini okuyamaz.
+- Hesabınızı istediğiniz zaman Ayarlar > Hesabımı sil ile kalıcı olarak silebilirsiniz.
+- Uygulama, kullanım şartlarına aykırı kullanımı (taciz, spam, yasa dışı içerik) yasaklar.
+- Destek: support@gettic.com.tr
+
+Tüm hakları saklıdır.
