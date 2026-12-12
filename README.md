@@ -2,10 +2,9 @@
   <img src="assets/logo.png" alt="Gettic Logo" width="150" height="150">
 </p>
 
-<h1 align="center">Gettic — Sohbet Platformu</h1>
+<h1 align="center">Gettic — Gizlilik önce gelir.</h1>
 
 <p align="center">
-  <img src="assets/diagram.png" alt="Gettic Repository Diagram" width="200" height="200">
   <img alt="Version" src="https://img.shields.io/badge/version-1.0.7-blue">
 </p>
 
