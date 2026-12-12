@@ -38,11 +38,17 @@ DisableReadyPage=no
 OutputDir=..\..\build\installer
 OutputBaseFilename=gettic-setup
 SetupIconFile=app_icon.ico
+WizardImageFile=wizard_image.bmp
+WizardSmallImageFile=wizard_small.bmp
+LicenseFile=license.txt
 
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 WizardSizePercent=110
+WizardResizable=no
+ShowLanguageDialog=auto
+SetupLogging=yes
 
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible

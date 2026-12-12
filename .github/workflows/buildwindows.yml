@@ -14,6 +14,8 @@ jobs:
   build-windows:
     name: Build Windows EXE
     runs-on: windows-latest
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
 
     steps:
       - uses: actions/checkout@v4
@@ -88,9 +90,6 @@ jobs:
         shell: pwsh
         run: flutter pub get
 
-      - name: Clean Flutter Build
-        run: flutter clean
-
       - name: Build Windows release
         shell: pwsh
         run: flutter build windows --release
@@ -127,36 +126,40 @@ jobs:
             }
           }
 
-      - name: Sign Windows binaries (optional)
+      # ---- SignPath: uygulama dosyaları (exe, dll) ----
+      - name: Upload unsigned app files
+        if: env.SIGNPATH_API_TOKEN != ''
+        id: upload-app
+        uses: actions/upload-artifact@v4
+        with:
+          name: gettic-windows-unsigned-app
+          path: build/windows/x64/runner/Release
+
+      - name: Sign app files (SignPath)
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: gettic
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: app-files
+          github-artifact-id: ${{ steps.upload-app.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-app
+
+      - name: Replace app files with signed ones
+        if: env.SIGNPATH_API_TOKEN != ''
         shell: pwsh
-        env:
-          WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
-          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:WINDOWS_CERT_BASE64)) {
-            Write-Host "::warning::WINDOWS_CERT_BASE64 tanımlı değil, imzalama atlandı."
-            exit 0
+          $dest = "build\windows\x64\runner\Release"
+          $zip = Get-ChildItem -Path signed-app -Filter *.zip -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($zip) {
+            Expand-Archive -Path $zip.FullName -DestinationPath $dest -Force
+          } else {
+            Copy-Item -Path "signed-app\*" -Destination $dest -Recurse -Force
           }
-
-          $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
-          try {
-            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERT_BASE64))
-            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" |
-              Sort-Object FullName -Descending |
-              Select-Object -First 1
-            if (-not $signtool) { throw "signtool.exe bulunamadı" }
-
-            $releaseDir = "build\windows\x64\runner\Release"
-            if (-not (Test-Path $releaseDir)) { throw "Release klasörü bulunamadı: $releaseDir" }
-
-            $targets = Get-ChildItem -Path $releaseDir -Recurse -Include *.exe,*.dll
-            foreach ($t in $targets) {
-              & $signtool.FullName sign /f $pfx /p $env:WINDOWS_CERT_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 $t.FullName
-              if ($LASTEXITCODE -ne 0) { throw "İmzalama başarısız: $($t.Name)" }
-            }
-          } finally {
-            Remove-Item -Path $pfx -Force -ErrorAction SilentlyContinue
-          }
+          Write-Host "İmzalı uygulama dosyaları yerleştirildi"
 
       - name: Build installer (gettic-setup.exe)
         shell: pwsh
@@ -172,6 +175,40 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Kurulum dosyası oluşturulamadı" }
           if (-not (Test-Path "build\installer\gettic-setup.exe")) { throw "gettic-setup.exe bulunamadı" }
           Write-Host "Oluşturuldu: build\installer\gettic-setup.exe"
+
+      # ---- SignPath: kurulum dosyası (gettic-setup.exe) ----
+      - name: Upload unsigned installer
+        if: env.SIGNPATH_API_TOKEN != ''
+        id: upload-setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: gettic-windows-unsigned-setup
+          path: build/installer/gettic-setup.exe
+
+      - name: Sign installer (SignPath)
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: gettic
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.upload-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-setup
+
+      - name: Replace installer with signed one
+        if: env.SIGNPATH_API_TOKEN != ''
+        shell: pwsh
+        run: |
+          $signed = Get-ChildItem -Path signed-setup -Filter *.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($signed) {
+            Copy-Item -Path $signed.FullName -Destination "build\installer\gettic-setup.exe" -Force
+            Write-Host "İmzalı kurulum dosyası hazır"
+          } else {
+            Write-Host "::warning::İmzalı kurulum bulunamadı, imzasız dosya kullanılacak"
+          }
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4

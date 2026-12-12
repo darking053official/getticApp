@@ -185,5 +185,3 @@ Windows ve Linux'ta Gettic daha geniş bir düzen kullanır:
 
 - **Destek ve sorular:** support@gettic.com.tr
 - **Güvenlik açığı:** Açığı herkese açık bir yerde paylaşmadan önce support@gettic.com.tr adresine bildirin.
-
-Tüm hakları saklıdır.
