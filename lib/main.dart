@@ -82,10 +82,12 @@ void main() async {
       ),
       () async {
         // Windows'un kendi pencere düğmelerini gizle: yalnızca uygulamanın başlık çubuğu kalsın
-        await windowManager.setTitleBarStyle(
-          TitleBarStyle.hidden,
-          windowButtonVisibility: false,
-        );
+        if (Platform.isWindows) {
+          // Windows: sistem çerçevesi ve düğmeleri tamamen kalkar, yalnızca uygulamanın başlık çubuğu kalır
+          await windowManager.setAsFrameless();
+        } else {
+          await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
+        }
         await windowManager.show();
         await windowManager.focus();
       },
