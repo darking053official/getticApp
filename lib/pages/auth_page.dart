@@ -11,6 +11,9 @@ import '../core/constants.dart';
 import '../core/utils.dart';
 import '../core/security.dart';
 import '../services/supabase_service.dart';
+import '../core/design_tokens.dart';
+import '../widgets/desktop_title_bar.dart';
+import 'qr_login_pc_page.dart';
 
 const String _kRememberEmail = 'auth_remember_email';
 
@@ -145,7 +148,7 @@ class _VerifyEmailDialogState extends State<_VerifyEmailDialog> {
       title: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(AppSpace.s8),
             decoration: BoxDecoration(
               color: c.primary.withOpacity(0.12),
               borderRadius: BorderRadius.circular(12),
@@ -153,10 +156,10 @@ class _VerifyEmailDialogState extends State<_VerifyEmailDialog> {
             child: Icon(Icons.mark_email_read_outlined,
                 color: c.primary, size: 24),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.s12),
           Expanded(
             child: Text('E-postanı Doğrula',
-                style: TextStyle(color: c.textPrimary, fontSize: 18)),
+                style: TextStyle(color: c.textPrimary, fontSize: AppFont.f18)),
           ),
         ],
       ),
@@ -166,12 +169,12 @@ class _VerifyEmailDialogState extends State<_VerifyEmailDialog> {
         children: [
           Text(
             'Kayıt başarılı! Giriş yapabilmen için önce e-postana gelen doğrulama bağlantısına tıklaman gerekiyor.',
-            style: TextStyle(color: c.textSecondary, fontSize: 14),
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.s16),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppSpace.s12),
             decoration: BoxDecoration(
               color: c.primary.withOpacity(0.1),
               borderRadius: BorderRadius.circular(10),
@@ -180,23 +183,23 @@ class _VerifyEmailDialogState extends State<_VerifyEmailDialog> {
               widget.email,
               style: TextStyle(
                 color: c.primary,
-                fontSize: 14,
+                fontSize: AppFont.f14,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.s10),
           Text(
             'Spam klasörünü de kontrol etmeyi unutma 📬',
-            style: TextStyle(color: c.textSecondary, fontSize: 12),
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12),
           ),
           if (_status != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             Text(
               _status!,
               style: TextStyle(
                 color: _statusIsError ? c.danger : c.online,
-                fontSize: 12,
+                fontSize: AppFont.f12,
               ),
             ),
           ],
@@ -606,25 +609,151 @@ class _AuthPageState extends State<AuthPage> {
               child: SingleChildScrollView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: Column(
-                    children: [
-                      _buildBrand(c),
-                      const SizedBox(height: 28),
-                      _buildCard(c, isDark),
-                      const SizedBox(height: 24),
-                      _buildSocialSection(c),
-                      const SizedBox(height: 28),
-                      _buildTerms(c),
-                    ],
-                  ),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s24, vertical: AppSpace.s24),
+                child: (isDesktopShell && MediaQuery.of(context).size.width >= 860)
+                    ? _buildDesktopLayout(c, isDark)
+                    : ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: Column(
+                          children: [
+                            _buildBrand(c),
+                            const SizedBox(height: AppSpace.s28),
+                            _buildCard(c, isDark),
+                            const SizedBox(height: AppSpace.s24),
+                            if (isDesktopShell) ...[
+                              _buildQrLoginButton(c),
+                              const SizedBox(height: AppSpace.s20),
+                            ],
+                            _buildSocialSection(c),
+                            const SizedBox(height: AppSpace.s28),
+                            _buildTerms(c),
+                          ],
+                        ),
+                      ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // ---------- PC düzeni: solda tanıtım, sağda giriş kartı ----------
+  Widget _buildDesktopLayout(AppColors c, bool isDark) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 980),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(child: _buildShowcase(c)),
+          const SizedBox(width: AppSpace.s32),
+          SizedBox(
+            width: 440,
+            child: Column(
+              children: [
+                _buildCard(c, isDark),
+                const SizedBox(height: AppSpace.s20),
+                _buildQrLoginButton(c),
+                const SizedBox(height: AppSpace.s20),
+                _buildSocialSection(c),
+                const SizedBox(height: AppSpace.s24),
+                _buildTerms(c),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Solda tanıtım: logo, başlık ve öne çıkan özellikler (yalnızca PC)
+  Widget _buildShowcase(AppColors c) {
+    const items = [
+      (Icons.lock_outline, 'Uçtan uca şifreleme', 'Mesajlar cihazda şifrelenir, sunucu içeriği okuyamaz.'),
+      (Icons.devices_outlined, 'Tüm cihazlarınızda', 'Telefon ve bilgisayarda aynı sohbetler. QR ile hızlı giriş.'),
+      (Icons.groups_outlined, 'Gruplar ve görüşmeler', 'Grup sohbetleri, sesli ve görüntülü aramalar.'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Image.asset(
+          'assets/logo.png',
+          width: 64,
+          height: 64,
+          errorBuilder: (_, __, ___) => Icon(Icons.message_rounded, color: c.primary, size: 52),
+        ),
+        const SizedBox(height: AppSpace.s20),
+        Text(
+          'Gizliliğiniz, sizin\nelinizde.',
+          style: TextStyle(
+            fontSize: 36,
+            height: 1.15,
+            fontWeight: FontWeight.w800,
+            color: c.textPrimary,
+            letterSpacing: -0.5,
+          ),
+        ),
+        const SizedBox(height: AppSpace.s12),
+        Text(
+          'Gettic, Türkçe ve gizlilik odaklı bir mesajlaşma uygulamasıdır.',
+          style: TextStyle(fontSize: AppFont.f16, color: c.textSecondary, height: 1.5),
+        ),
+        const SizedBox(height: AppSpace.s32),
+        for (final item in items) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.s20),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: c.primary.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(item.$1, color: c.primary, size: 22),
+                ),
+                const SizedBox(width: AppSpace.s14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.$2,
+                          style: TextStyle(
+                              color: c.textPrimary,
+                              fontSize: AppFont.f15,
+                              fontWeight: FontWeight.w700)),
+                      const SizedBox(height: AppSpace.s4),
+                      Text(item.$3,
+                          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13, height: 1.4)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Telefondaki Gettic ile QR kodu taratıp bu bilgisayarda oturum aç (yalnızca PC)
+  Widget _buildQrLoginButton(AppColors c) {
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: OutlinedButton.icon(
+        icon: Icon(Icons.qr_code_2, color: c.primary),
+        label: Text(
+          'Telefondan QR ile giriş',
+          style: TextStyle(color: c.primary, fontWeight: FontWeight.w600),
+        ),
+        style: OutlinedButton.styleFrom(side: BorderSide(color: c.border)),
+        onPressed: () => Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => const QrLoginPcPage()),
+        ),
       ),
     );
   }
@@ -645,7 +774,7 @@ class _AuthPageState extends State<AuthPage> {
           errorBuilder: (_, __, ___) =>
               Icon(Icons.message_rounded, color: c.primary, size: 56),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.s14),
         Text(
           'Gettic',
           style: TextStyle(
@@ -654,10 +783,10 @@ class _AuthPageState extends State<AuthPage> {
             color: c.textPrimary,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpace.s4),
         Text(
           'Gizlilik odaklı mesajlaşma',
-          style: TextStyle(color: c.textSecondary, fontSize: 13),
+          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13),
         ),
       ],
     );
@@ -666,7 +795,7 @@ class _AuthPageState extends State<AuthPage> {
   // ---------- Form kartı ----------
   Widget _buildCard(AppColors c, bool isDark) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.s20),
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(24),
@@ -678,7 +807,7 @@ class _AuthPageState extends State<AuthPage> {
             _buildModeSwitch(c),
             const SizedBox(height: 22),
             _buildCardHeader(c),
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpace.s18),
             Form(
               key: _formKey,
               child: Column(
@@ -690,14 +819,14 @@ class _AuthPageState extends State<AuthPage> {
                     alignment: Alignment.topCenter,
                     child: !_isLogin
                         ? Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.only(bottom: AppSpace.s12),
                             child: _usernameField(c),
                           )
                         : const SizedBox(width: double.infinity),
                   ),
 
                   _emailField(c),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.s12),
                   _passwordField(c),
 
                   // Şifre gücü + gereksinimler (sadece kayıt)
@@ -707,7 +836,7 @@ class _AuthPageState extends State<AuthPage> {
                     alignment: Alignment.topCenter,
                     child: (!_isLogin && _passwordController.text.isNotEmpty)
                         ? Padding(
-                            padding: const EdgeInsets.only(top: 10),
+                            padding: const EdgeInsets.only(top: AppSpace.s10),
                             child: _strengthMeter(c),
                           )
                         : const SizedBox(width: double.infinity),
@@ -720,7 +849,7 @@ class _AuthPageState extends State<AuthPage> {
                     alignment: Alignment.topCenter,
                     child: !_isLogin
                         ? Padding(
-                            padding: const EdgeInsets.only(top: 12),
+                            padding: const EdgeInsets.only(top: AppSpace.s12),
                             child: _confirmField(c),
                           )
                         : const SizedBox(width: double.infinity),
@@ -728,7 +857,7 @@ class _AuthPageState extends State<AuthPage> {
 
                   // Beni hatırla + şifremi unuttum
                   if (_isLogin) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpace.s6),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -737,7 +866,7 @@ class _AuthPageState extends State<AuthPage> {
                           onTap: () =>
                               setState(() => _rememberMe = !_rememberMe),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            padding: const EdgeInsets.symmetric(vertical: AppSpace.s6),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -751,10 +880,10 @@ class _AuthPageState extends State<AuthPage> {
                                     activeColor: c.primary,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppSpace.s8),
                                 Text('E-postamı hatırla',
                                     style: TextStyle(
-                                        color: c.textSecondary, fontSize: 12)),
+                                        color: c.textSecondary, fontSize: AppFont.f12)),
                               ],
                             ),
                           ),
@@ -763,12 +892,12 @@ class _AuthPageState extends State<AuthPage> {
                           onPressed: _forgotPassword,
                           style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 4, vertical: 6),
+                                horizontal: AppSpace.s4, vertical: AppSpace.s6),
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           child: Text('Şifremi unuttum',
-                              style: TextStyle(color: c.primary, fontSize: 12)),
+                              style: TextStyle(color: c.primary, fontSize: AppFont.f12)),
                         ),
                       ],
                     ),
@@ -781,12 +910,12 @@ class _AuthPageState extends State<AuthPage> {
                         ? const SizedBox(width: double.infinity)
                         : Padding(
                             key: ValueKey(_error),
-                            padding: const EdgeInsets.only(top: 12),
+                            padding: const EdgeInsets.only(top: AppSpace.s12),
                             child: _errorBanner(c, _error!),
                           ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.s20),
                   _primaryButton(c),
                 ],
               ),
@@ -820,17 +949,17 @@ class _AuthPageState extends State<AuthPage> {
               _isLogin ? 'Tekrar hoş geldin' : 'Hesap oluştur',
               style: TextStyle(
                 color: c.textPrimary,
-                fontSize: 22,
+                fontSize: AppFont.f22,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.4,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.s4),
             Text(
               _isLogin
                   ? 'Giriş yap ve sohbete devam et'
                   : 'Birkaç saniyede başla',
-              style: TextStyle(color: c.textSecondary, fontSize: 13),
+              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13),
             ),
           ],
         ),
@@ -852,7 +981,7 @@ class _AuthPageState extends State<AuthPage> {
               style: TextStyle(
                 color: selected ? Colors.white : c.textSecondary,
                 fontWeight: FontWeight.w600,
-                fontSize: 14,
+                fontSize: AppFont.f14,
                 fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
               ),
               child: Text(text),
@@ -864,7 +993,7 @@ class _AuthPageState extends State<AuthPage> {
 
     return Container(
       height: 48,
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(AppSpace.s4),
       decoration: BoxDecoration(
         color: c.surfaceVariant,
         borderRadius: BorderRadius.circular(14),
@@ -902,7 +1031,7 @@ class _AuthPageState extends State<AuthPage> {
     Widget? suffix;
     if (_checkingUsername) {
       suffix = Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpace.s14),
         child: SizedBox(
           width: 16,
           height: 16,
@@ -1092,19 +1221,19 @@ class _AuthPageState extends State<AuthPage> {
             );
           }),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s8),
         Row(
           children: [
             Icon(Icons.shield_outlined, size: 14, color: color),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpace.s6),
             Text(
               'Şifre gücü: ${r.label}',
               style: TextStyle(
-                  color: color, fontSize: 12, fontWeight: FontWeight.w600),
+                  color: color, fontSize: AppFont.f12, fontWeight: FontWeight.w600),
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s8),
         Wrap(
           spacing: 12,
           runSpacing: 4,
@@ -1120,12 +1249,12 @@ class _AuthPageState extends State<AuthPage> {
                     size: 14,
                     color: req.value ? c.online : c.textHint,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppSpace.s4),
                   Text(
                     req.key,
                     style: TextStyle(
                       color: req.value ? c.textPrimary : c.textHint,
-                      fontSize: 11,
+                      fontSize: AppFont.f11,
                     ),
                   ),
                 ],
@@ -1133,16 +1262,16 @@ class _AuthPageState extends State<AuthPage> {
           ],
         ),
         if (warning != null) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.s6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(Icons.info_outline, size: 14, color: Colors.amber.shade700),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpace.s6),
               Expanded(
                 child: Text(
                   warning,
-                  style: TextStyle(color: Colors.amber.shade700, fontSize: 11),
+                  style: TextStyle(color: Colors.amber.shade700, fontSize: AppFont.f11),
                 ),
               ),
             ],
@@ -1155,7 +1284,7 @@ class _AuthPageState extends State<AuthPage> {
   Widget _errorBanner(AppColors c, String message) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpace.s12),
       decoration: BoxDecoration(
         color: c.danger.withOpacity(0.1),
         borderRadius: BorderRadius.circular(12),
@@ -1165,11 +1294,11 @@ class _AuthPageState extends State<AuthPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.error_outline, color: c.danger, size: 18),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.s8),
           Expanded(
             child: Text(
               message,
-              style: TextStyle(color: c.danger, fontSize: 12),
+              style: TextStyle(color: c.danger, fontSize: AppFont.f12),
             ),
           ),
         ],
@@ -1218,13 +1347,13 @@ class _AuthPageState extends State<AuthPage> {
                           if (locked) ...[
                             const Icon(Icons.lock_clock,
                                 color: Colors.white, size: 18),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: AppSpace.s8),
                           ],
                           Text(
                             text,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 16,
+                              fontSize: AppFont.f16,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -1246,14 +1375,14 @@ class _AuthPageState extends State<AuthPage> {
           children: [
             Expanded(child: Divider(color: c.border)),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12),
               child: Text('veya şununla devam et',
-                  style: TextStyle(color: c.textHint, fontSize: 12)),
+                  style: TextStyle(color: c.textHint, fontSize: AppFont.f12)),
             ),
             Expanded(child: Divider(color: c.border)),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.s16),
         Row(
           children: [
             Expanded(
@@ -1265,7 +1394,7 @@ class _AuthPageState extends State<AuthPage> {
                 loading: _googleLoading,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.s12),
             Expanded(
               child: _socialButton(
                 c: c,
@@ -1296,7 +1425,7 @@ class _AuthPageState extends State<AuthPage> {
         borderRadius: BorderRadius.circular(14),
         child: Container(
           height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: c.border),
@@ -1323,12 +1452,12 @@ class _AuthPageState extends State<AuthPage> {
                         size: 22,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpace.s8),
                     Text(
                       label,
                       style: TextStyle(
                         color: c.textPrimary,
-                        fontSize: 14,
+                        fontSize: AppFont.f14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1345,7 +1474,7 @@ class _AuthPageState extends State<AuthPage> {
     return Text.rich(
       TextSpan(
         text: 'Devam ederek ',
-        style: TextStyle(color: c.textSecondary, fontSize: 11),
+        style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11),
         children: [
           TextSpan(
             text: 'Kullanım Şartları',

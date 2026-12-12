@@ -1,17 +1,23 @@
+// ============================================================
+// lib/pages/profile_page.dart
+// (.txt olarak verildi. Projeye eklerken adını profile_page.dart yapın.)
+// Kendi profilimiz: avatar, kullanıcı adı, durum metni, hakkımda, gizlilik ve bildirim ayarları.
+// ============================================================
+
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_settings.dart';
 import '../core/theme.dart';
 import '../models/profile.dart';
-import '../services/storage_service.dart';
+import '../services/media_picker.dart';
 import '../services/supabase_service.dart';
+import '../widgets/app_toast.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -21,11 +27,9 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   final _service = SupabaseService();
-  final _storage = StorageService();
   final _usernameController = TextEditingController();
   final _statusController = TextEditingController();
   final _bioController = TextEditingController();
-  final _picker = ImagePicker();
 
   Profile? _profile;
   File? _localAvatar;
@@ -33,7 +37,7 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _isUploadingAvatar = false;
   bool _isSaving = false;
 
-  // Gizlilik
+  // Gizlilik ve bildirim
   bool _showOnline = true;
   bool _showLastSeen = true;
   bool _muteAll = false;
@@ -41,6 +45,8 @@ class _ProfilePageState extends State<ProfilePage> {
   // İstatistikler
   int _totalMessages = 0;
   int _totalConversations = 0;
+
+  String? get _uid => _service.currentUser?.id ?? Supabase.instance.client.auth.currentUser?.id;
 
   @override
   void initState() {
@@ -56,6 +62,8 @@ class _ProfilePageState extends State<ProfilePage> {
     super.dispose();
   }
 
+  // ---------- Veri yükleme ----------
+
   Future<void> _load() async {
     try {
       final p = await _service.getMyProfile();
@@ -64,7 +72,8 @@ class _ProfilePageState extends State<ProfilePage> {
       setState(() {
         _profile = p;
         _usernameController.text = p?.username ?? '';
-        _statusController.text = p?.status ?? '';
+        // Durum metni: status_text alanı (status alanı çevrimiçi durumunu tutar)
+        _statusController.text = p?.statusText ?? '';
         _bioController.text = p?.fullName ?? '';
         _showOnline = p?.showOnlineStatus ?? true;
         _showLastSeen = p?.showLastSeen ?? true;
@@ -72,14 +81,17 @@ class _ProfilePageState extends State<ProfilePage> {
         _isLoading = false;
       });
       _loadStats();
-    } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        _snack('Profil yüklenemedi: $e', isError: true);
+      }
     }
   }
 
   Future<bool> _loadMuteAll() async {
     try {
-      final uid = _service.currentUser?.id;
+      final uid = _uid;
       if (uid == null) return false;
       final row = await Supabase.instance.client
           .from('profiles')
@@ -92,24 +104,29 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  /// İstatistikler: sohbet sayısı ve gönderilen mesaj sayısı (sunucudan, tüm mesajları çekmeden)
   Future<void> _loadStats() async {
     try {
-      final userId = _service.currentUser?.id;
-      if (userId == null) return;
-      final convs = await _service.getMyConversationsWithUnread();
-      int count = 0;
-      for (final m in convs) {
-        final msgs = await _service.getMessages(m['conversation_id']);
-        count += msgs.where((msg) => msg.senderId == userId).length;
-      }
+      final uid = _uid;
+      if (uid == null) return;
+      final client = Supabase.instance.client;
+      final convs = await client
+          .from('conversation_members')
+          .select('conversation_id')
+          .eq('user_id', uid);
+      final msgs = await client
+          .from('messages')
+          .select('id')
+          .eq('sender_id', uid)
+          .eq('is_deleted', false);
       if (mounted) {
         setState(() {
-          _totalConversations = convs.length;
-          _totalMessages = count;
+          _totalConversations = (convs as List).length;
+          _totalMessages = (msgs as List).length;
         });
       }
-    } catch (e) {
-      debugPrint('İstatistik hatası: $e');
+    } catch (_) {
+      // İstatistik olmadan da sayfa çalışır
     }
   }
 
@@ -126,21 +143,16 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             const SizedBox(height: 8),
             Text('Profil fotoğrafı',
-                style: TextStyle(
-                    color: c.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700)),
+                style: TextStyle(color: c.textPrimary, fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 12),
             ListTile(
               leading: Icon(Icons.photo_library_outlined, color: c.primary),
-              title: Text('Galeriden seç',
-                  style: TextStyle(color: c.textPrimary)),
+              title: Text('Galeriden seç', style: TextStyle(color: c.textPrimary)),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
             ListTile(
               leading: Icon(Icons.camera_alt_outlined, color: c.primary),
-              title:
-                  Text('Kamera ile çek', style: TextStyle(color: c.textPrimary)),
+              title: Text('Kamera ile çek', style: TextStyle(color: c.textPrimary)),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             if (_profile?.avatarUrl != null)
@@ -157,37 +169,50 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
     );
-    if (source == null) return;
+    if (source == null || !mounted) return;
 
     try {
-      final picked = await _picker.pickImage(
+      final picked = await MediaPicker.pickImage(
         source: source,
         maxWidth: 512,
         maxHeight: 512,
         imageQuality: 85,
       );
       if (picked == null) return;
+      final uid = _uid;
+      if (uid == null) return;
 
       setState(() {
-        _localAvatar = File(picked.path);
+        _localAvatar = picked;
         _isUploadingAvatar = true;
       });
 
-      final userId = _service.currentUser?.id;
-      if (userId == null) return;
-      final url = await _storage.uploadAvatar(File(picked.path), userId);
-      if (url != null) {
-        await _service.updateProfile(userId, {'avatar_url': url});
-        await _load();
-        _snack('Profil fotoğrafı güncellendi');
-      } else {
-        _snack('Yükleme başarısız', isError: true);
-      }
+      final url = await _uploadAvatar(picked, uid);
+      await _service.updateProfile(uid, {'avatar_url': url});
+      await _load();
+      _snack('Profil fotoğrafı güncellendi');
     } catch (e) {
-      _snack('Hata: $e', isError: true);
+      _snack('Fotoğraf yüklenemedi: ${e.toString().replaceFirst('Exception: ', '')}', isError: true);
     } finally {
       if (mounted) setState(() => _isUploadingAvatar = false);
     }
+  }
+
+  /// Fotoğrafı 'avatars' deposuna yükler, herkese açık adresini döndürür.
+  /// Adres değiştiği için tarayıcı önbelleğini aşmak adına zaman damgası eklenir.
+  Future<String> _uploadAvatar(File file, String uid) async {
+    final lower = file.path.toLowerCase();
+    final ext = lower.endsWith('.png') ? 'png' : 'jpg';
+    final contentType = ext == 'png' ? 'image/png' : 'image/jpeg';
+    final path = '$uid/avatar_${DateTime.now().millisecondsSinceEpoch}.$ext';
+    final storage = Supabase.instance.client.storage.from('avatars');
+    await storage.upload(
+      path,
+      file,
+      fileOptions: FileOptions(contentType: contentType, upsert: true),
+    );
+    final base = storage.getPublicUrl(path);
+    return '$base?v=${DateTime.now().millisecondsSinceEpoch}';
   }
 
   Future<void> _removeAvatar() async {
@@ -199,10 +224,10 @@ class _ProfilePageState extends State<ProfilePage> {
     );
     if (ok != true) return;
     try {
-      final userId = _service.currentUser?.id;
-      if (userId == null) return;
-      await _service.updateProfile(userId, {'avatar_url': null});
-      setState(() => _localAvatar = null);
+      final uid = _uid;
+      if (uid == null) return;
+      await _service.updateProfile(uid, {'avatar_url': null});
+      if (mounted) setState(() => _localAvatar = null);
       await _load();
       _snack('Fotoğraf kaldırıldı');
     } catch (e) {
@@ -226,8 +251,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   imageUrl: url,
                   fit: BoxFit.contain,
                   placeholder: (_, __) => Center(
-                    child: CircularProgressIndicator(
-                        color: context.appColors.primary),
+                    child: CircularProgressIndicator(color: context.appColors.primary),
                   ),
                 ),
               ),
@@ -236,6 +260,7 @@ class _ProfilePageState extends State<ProfilePage> {
               top: 40,
               right: 20,
               child: IconButton(
+                tooltip: 'Kapat',
                 icon: const Icon(Icons.close, color: Colors.white, size: 30),
                 onPressed: () => Navigator.pop(ctx),
               ),
@@ -254,61 +279,67 @@ class _ProfilePageState extends State<ProfilePage> {
       _snack('Kullanıcı adı en az 3 karakter olmalı', isError: true);
       return;
     }
+    if (!RegExp(r'^[a-zA-Z0-9_.]+$').hasMatch(username)) {
+      _snack('Kullanıcı adında yalnızca harf, rakam, _ ve . kullanılabilir', isError: true);
+      return;
+    }
+    final uid = _uid;
+    if (uid == null) {
+      _snack('Oturum bulunamadı, lütfen tekrar giriş yapın', isError: true);
+      return;
+    }
     setState(() => _isSaving = true);
     try {
-      final userId = _service.currentUser?.id;
-      if (userId == null) return;
-      await _service.updateProfile(userId, {
+      await _service.updateProfile(uid, {
         'username': username,
-        'status': _statusController.text.trim(),
+        'status_text': _statusController.text.trim(),
         'full_name': _bioController.text.trim(),
         'show_online_status': _showOnline,
         'show_last_seen': _showLastSeen,
-        'updated_at': DateTime.now().toIso8601String(),
       });
       await _load();
       _snack('Profil güncellendi');
+    } on PostgrestException catch (e) {
+      // Kullanıcı adı başkası tarafından alınmışsa
+      final taken = e.code == '23505';
+      _snack(taken ? 'Bu kullanıcı adı zaten alınmış' : 'Kaydedilemedi: ${e.message}', isError: true);
     } catch (e) {
-      _snack('Hata: $e', isError: true);
+      _snack('Kaydedilemedi: $e', isError: true);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
   }
 
   Future<void> _setMuteAll(bool v) async {
+    final previous = _muteAll;
     setState(() => _muteAll = v);
     try {
-      final uid = _service.currentUser?.id;
+      final uid = _uid;
       if (uid == null) return;
       await Supabase.instance.client
           .from('profiles')
           .update({'notifications_muted': v}).eq('id', uid);
     } catch (e) {
-      if (mounted) setState(() => _muteAll = !v);
+      if (mounted) setState(() => _muteAll = previous);
       _snack('Kaydedilemedi: $e', isError: true);
     }
   }
 
   Future<void> _shareProfile() async {
     final username = _profile?.username ?? '';
+    final shortId = _profile?.shortId;
+    final idLine = shortId != null ? '\nKısa kimlik: <@$shortId>' : '';
     await Clipboard.setData(ClipboardData(
-      text: 'Gettic\'te beni bul: @$username\nhttps://gettic.dpdns.org',
+      text: 'Gettic\'te beni bul: @$username$idLine\nhttps://gettic.com.tr',
     ));
-    _snack('Profil linki kopyalandı');
+    _snack('Profil bilgisi kopyalandı');
   }
 
   // ---------- Yardımcılar ----------
 
   void _snack(String msg, {bool isError = false}) {
     if (!mounted) return;
-    final c = context.appColors;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        backgroundColor: isError ? c.danger : c.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    AppToast.show(context, msg, isError: isError);
   }
 
   Future<bool?> _confirm({
@@ -331,8 +362,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(confirm,
-                style: TextStyle(color: isDanger ? c.danger : c.primary)),
+            child: Text(confirm, style: TextStyle(color: isDanger ? c.danger : c.primary)),
           ),
         ],
       ),
@@ -340,23 +370,23 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   String _memberSince() {
-    try {
-      final createdAt = _service.currentUser?.createdAt;
-      if (createdAt == null) return 'Bilinmiyor';
-      return DateFormat('d MMMM yyyy', 'tr_TR')
-          .format(DateTime.parse(createdAt));
-    } catch (_) {
-      return 'Bilinmiyor';
-    }
+    final createdAt = _profile?.createdAt ?? _authCreatedAt();
+    if (createdAt == null) return 'Bilinmiyor';
+    return DateFormat('d MMMM yyyy', 'tr_TR').format(createdAt.toLocal());
   }
 
   int _memberDays() {
+    final createdAt = _profile?.createdAt ?? _authCreatedAt();
+    if (createdAt == null) return 0;
+    return DateTime.now().difference(createdAt).inDays;
+  }
+
+  DateTime? _authCreatedAt() {
     try {
-      final createdAt = _service.currentUser?.createdAt;
-      if (createdAt == null) return 0;
-      return DateTime.now().difference(DateTime.parse(createdAt)).inDays;
+      final raw = _service.currentUser?.createdAt;
+      return raw == null ? null : DateTime.tryParse(raw);
     } catch (_) {
-      return 0;
+      return null;
     }
   }
 
@@ -383,8 +413,7 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (_profile?.fullName != null &&
-                      _profile!.fullName!.isNotEmpty) ...[
+                  if (_profile?.fullName != null && _profile!.fullName!.isNotEmpty) ...[
                     _bioCard(c),
                     const SizedBox(height: 16),
                   ],
@@ -435,9 +464,11 @@ class _ProfilePageState extends State<ProfilePage> {
                         title: 'Okundu bilgisi',
                         subtitle: 'Kapalıyken mesajlar okundu işaretlenmez',
                         value: AppSettings.instance.showReadReceipts,
-                        onChanged: (v) => AppSettings.instance
-                            .update(() => AppSettings.instance.showReadReceipts = v)
-                            .then((_) => setState(() {}))),
+                        onChanged: (v) async {
+                          await AppSettings.instance
+                              .update(() => AppSettings.instance.showReadReceipts = v);
+                          if (mounted) setState(() {});
+                        }),
                     _divider(c),
                     _switchTile(c,
                         icon: Icons.notifications_off_outlined,
@@ -454,16 +485,14 @@ class _ProfilePageState extends State<ProfilePage> {
                       padding: const EdgeInsets.all(16),
                       child: Row(
                         children: [
-                          Icon(Icons.calendar_today_outlined,
-                              color: c.textSecondary, size: 20),
+                          Icon(Icons.calendar_today_outlined, color: c.textSecondary, size: 20),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text('Hesap oluşturma',
-                                    style: TextStyle(
-                                        color: c.textSecondary, fontSize: 12)),
+                                    style: TextStyle(color: c.textSecondary, fontSize: 12)),
                                 const SizedBox(height: 2),
                                 Text(_memberSince(),
                                     style: TextStyle(
@@ -488,12 +517,10 @@ class _ProfilePageState extends State<ProfilePage> {
                           ? const SizedBox(
                               width: 22,
                               height: 22,
-                              child: CircularProgressIndicator(
-                                  color: Colors.white, strokeWidth: 2),
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                             )
                           : const Text('Değişiklikleri kaydet',
-                              style: TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w700)),
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ],
@@ -507,6 +534,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _buildHeader(AppColors c) {
     final name = _profile?.username ?? '';
+    final statusText = _profile?.statusText;
     return SliverAppBar(
       expandedHeight: 300,
       pinned: true,
@@ -515,11 +543,13 @@ class _ProfilePageState extends State<ProfilePage> {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       leading: IconButton(
+        tooltip: 'Geri',
         icon: Icon(Icons.arrow_back, color: c.textPrimary),
-        onPressed: () => Navigator.pop(context),
+        onPressed: () => Navigator.maybePop(context),
       ),
       actions: [
         IconButton(
+          tooltip: 'Profili paylaş',
           icon: Icon(Icons.share_outlined, color: c.textPrimary),
           onPressed: _shareProfile,
         ),
@@ -563,11 +593,9 @@ class _ProfilePageState extends State<ProfilePage> {
                           backgroundImage: _localAvatar != null
                               ? FileImage(_localAvatar!) as ImageProvider
                               : (_profile?.avatarUrl != null
-                                  ? CachedNetworkImageProvider(
-                                      _profile!.avatarUrl!)
+                                  ? CachedNetworkImageProvider(_profile!.avatarUrl!)
                                   : null),
-                          child: (_localAvatar == null &&
-                                  _profile?.avatarUrl == null)
+                          child: (_localAvatar == null && _profile?.avatarUrl == null)
                               ? Text(
                                   name.isNotEmpty ? name[0].toUpperCase() : '?',
                                   style: const TextStyle(
@@ -595,11 +623,9 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ? const SizedBox(
                                     width: 16,
                                     height: 16,
-                                    child: CircularProgressIndicator(
-                                        color: Colors.white, strokeWidth: 2),
+                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                                   )
-                                : const Icon(Icons.camera_alt,
-                                    size: 20, color: Colors.white),
+                                : const Icon(Icons.camera_alt, size: 20, color: Colors.white),
                           ),
                         ),
                       ),
@@ -617,25 +643,22 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  '@$name',
-                  style: TextStyle(color: c.textSecondary, fontSize: 14),
-                ),
-                if (_profile?.status != null &&
-                    _profile!.status!.isNotEmpty) ...[
+                Text('@$name', style: TextStyle(color: c.textSecondary, fontSize: 14)),
+                if (_profile?.shortId != null) ...[
+                  const SizedBox(height: 2),
+                  Text('<@${_profile!.shortId}>',
+                      style: TextStyle(color: c.textHint, fontSize: 12)),
+                ],
+                if (statusText != null && statusText.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: c.surface.withOpacity(0.8),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: c.border),
                     ),
-                    child: Text(
-                      _profile!.status!,
-                      style: TextStyle(color: c.textPrimary, fontSize: 13),
-                    ),
+                    child: Text(statusText, style: TextStyle(color: c.textPrimary, fontSize: 13)),
                   ),
                 ],
               ],
@@ -660,13 +683,9 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           Text('HAKKIMDA',
               style: TextStyle(
-                  color: c.primary,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.4)),
+                  color: c.primary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
           const SizedBox(height: 8),
-          Text(_profile!.fullName!,
-              style: TextStyle(color: c.textPrimary, fontSize: 15, height: 1.5)),
+          Text(_profile!.fullName!, style: TextStyle(color: c.textPrimary, fontSize: 15, height: 1.5)),
         ],
       ),
     );
@@ -699,10 +718,7 @@ class _ProfilePageState extends State<ProfilePage> {
           Icon(icon, color: c.primary, size: 20),
           const SizedBox(height: 8),
           Text(value,
-              style: TextStyle(
-                  color: c.textPrimary,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800)),
+              style: TextStyle(color: c.textPrimary, fontSize: 22, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(label, style: TextStyle(color: c.textSecondary, fontSize: 12)),
         ],
@@ -710,8 +726,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _statDivider(AppColors c) =>
-      Container(width: 1, height: 40, color: c.border);
+  Widget _statDivider(AppColors c) => Container(width: 1, height: 40, color: c.border);
 
   Widget _sectionHeader(String text, AppColors c) {
     return Padding(
@@ -789,10 +804,8 @@ class _ProfilePageState extends State<ProfilePage> {
         child: Icon(icon, color: c.primary, size: 20),
       ),
       title: Text(title,
-          style: TextStyle(
-              color: c.textPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
-      subtitle: Text(subtitle,
-          style: TextStyle(color: c.textSecondary, fontSize: 12)),
+          style: TextStyle(color: c.textPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
+      subtitle: Text(subtitle, style: TextStyle(color: c.textSecondary, fontSize: 12)),
       value: value,
       activeColor: c.primary,
       onChanged: onChanged,

@@ -33,6 +33,7 @@ import 'core/security.dart';
 import 'core/theme.dart';
 import 'pages/chat_list_page.dart';
 import 'pages/auth_page.dart';
+import 'services/presence_service.dart';
 import 'services/cloud_vaults.dart';
 import 'services/meet_service.dart';
 import 'services/chat_lock_service.dart';
@@ -234,12 +235,14 @@ class _AppLifecycleObserver extends WidgetsBindingObserver {
     super.didChangeAppLifecycleState(state);
 
     if (state == AppLifecycleState.resumed) {
+      PresenceService.instance.start();
       AppState().setAppInForeground(true);
       _applyAutoLock();
       MeetService.instance.onAppResumed();
       final navCtx = appNavigatorKey.currentContext;
       if (navCtx != null) AppLock.instance.onResume(navCtx);
     } else if (state == AppLifecycleState.paused) {
+      PresenceService.instance.stop();
       AppState().setAppInForeground(false);
       _pausedAt = DateTime.now();
       ChatLock.instance.lockSession();

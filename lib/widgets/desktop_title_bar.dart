@@ -51,6 +51,16 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
   @override
   void onWindowUnmaximize() => setState(() => _maximized = false);
 
+  /// Pencereyi kapatır. Normal kapanmazsa zorla kapatır.
+  Future<void> _closeWindow() async {
+    try {
+      await windowManager.close();
+    } catch (_) {}
+    try {
+      await windowManager.destroy();
+    } catch (_) {}
+  }
+
   Future<void> _toggleMaximize() async {
     if (await windowManager.isMaximized()) {
       await windowManager.unmaximize();
@@ -108,7 +118,7 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
             icon: Icons.close,
             tooltip: 'Kapat',
             danger: true,
-            onTap: () => windowManager.close(),
+            onTap: _closeWindow,
             c: c,
           ),
         ],
@@ -134,8 +144,10 @@ class _WinButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
+    // Tooltip kaldırıldı: karanlık temada beyaz ipucu kutusu çıkarıyordu
+    return Semantics(
+      label: tooltip,
+      button: true,
       child: InkWell(
         onTap: onTap,
         hoverColor: danger ? AppBrand.cE81123 : c.surfaceVariant,

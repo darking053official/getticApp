@@ -91,7 +91,8 @@ class _ChatListPageState extends State<ChatListPage>
   bool _loadInFlight = false;
   bool _loadQueued = false;
 
-  String? get _uid => _service.currentUser?.id;
+  String? get _uid =>
+      _service.currentUser?.id ?? Supabase.instance.client.auth.currentUser?.id;
   String get _pinKey => 'chatlist_pinned_${_uid ?? 'anon'}';
   String get _archiveKey => 'chatlist_archived_${_uid ?? 'anon'}';
 

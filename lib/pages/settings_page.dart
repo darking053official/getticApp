@@ -1174,8 +1174,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 _section('Yardım ve destek', c),
                 _card(c, [
                   _tile(c, Icons.email_outlined, 'Bize ulaşın',
-                      subtitle: 'writetome@gettic.dpdns.org',
-                      onTap: () => _copy('writetome@gettic.dpdns.org', 'Adres kopyalandı')),
+                      subtitle: 'support@gettic.com.tr',
+                      onTap: () => _copy('support@gettic.com.tr', 'Adres kopyalandı')),
                   _divider(c),
                   _tile(c, Icons.bug_report_outlined, 'Hata bildir',
                       subtitle: 'Hata şablonunu kopyala ve e-posta ile gönder',
@@ -1191,7 +1191,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   _tile(c, Icons.share_outlined, 'Arkadaşlarını davet et',
                       subtitle: 'Uygulama bağlantısını kopyala',
                       onTap: () => _copy(
-                          'Gettic - Gizlilik odaklı mesajlaşma. İndir: https://gettic.dpdns.org',
+                          'Gettic - Gizlilik odaklı mesajlaşma. İndir: https://gettic.com.tr',
                           'Davet bağlantısı kopyalandı')),
                 ]),
 

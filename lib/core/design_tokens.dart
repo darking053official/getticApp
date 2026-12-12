@@ -74,6 +74,7 @@ class AppFont {
   static const double f12 = 12;
   static const double f13 = 13;
   static const double f14 = 14;
+  static const double f15 = 15;
   static const double f16 = 16;
   static const double f17 = 17;
   static const double f18 = 18;

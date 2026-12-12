@@ -10,8 +10,12 @@ import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 import '../models/profile.dart';
+import '../core/design_tokens.dart';
 import '../services/safety_service.dart';
+import '../services/supabase_service.dart';
+import '../widgets/app_toast.dart';
 import '../widgets/friend_card.dart';
+import 'chat_room_page.dart';
 
 class ProfilePreviewPage extends StatefulWidget {
   final Profile profile;
@@ -42,11 +46,31 @@ class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
 
   void _snack(String msg, {bool error = false}) {
     if (!mounted) return;
-    final c = context.appColors;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: error ? c.danger : c.primary,
-    ));
+    AppToast.show(context, msg, isError: error);
+  }
+
+  /// Sohbeti açar (yoksa oluşturur). Dışarıdan geri çağrı verilmişse onu kullanır.
+  Future<void> _openChat() async {
+    final cb = widget.onMessageTap;
+    if (cb != null) {
+      cb();
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final convId = await SupabaseService().createConversation(widget.profile.id);
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => ChatRoomPage(
+          conversationId: convId,
+          otherUser: widget.profile,
+        ),
+      ));
+    } catch (e) {
+      _snack('Sohbet açılamadı: $e', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Color _modeColor() {
@@ -119,8 +143,8 @@ class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Şikayet nedeni', style: TextStyle(color: c.textPrimary, fontSize: 18, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 12),
+                Text('Şikayet nedeni', style: TextStyle(color: c.textPrimary, fontSize: AppFont.f18, fontWeight: FontWeight.w700)),
+                const SizedBox(height: AppSpace.s12),
                 ...kReportReasons.map((r) => RadioListTile<String>(
                       contentPadding: EdgeInsets.zero,
                       value: r.code,
@@ -129,7 +153,7 @@ class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
                       title: Text(r.label, style: TextStyle(color: c.textPrimary)),
                       onChanged: (v) => setS(() => selected = v),
                     )),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.s8),
                 TextField(
                   controller: details,
                   maxLength: 500,
@@ -139,7 +163,7 @@ class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
                     labelText: 'Ek açıklama (isteğe bağlı)',
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.s12),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
@@ -186,7 +210,7 @@ class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
             ),
             Positioned(
               top: 40,
-              right: 20,
+              right: AppSpace.s20,
               child: IconButton(
                 icon: const Icon(Icons.close, color: Colors.white, size: 30),
                 onPressed: () => Navigator.pop(ctx),
@@ -241,24 +265,24 @@ class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
               child: Column(
                 children: [
                   Text(p.username,
                       style: TextStyle(color: c.textPrimary, fontSize: 26, fontWeight: FontWeight.bold),
                       textAlign: TextAlign.center),
                   if (p.shortId != null) ...[
-                    const SizedBox(height: 4),
-                    Text('<@${p.shortId}>', style: TextStyle(color: c.textSecondary, fontSize: 13)),
+                    const SizedBox(height: AppSpace.s4),
+                    Text('<@${p.shortId}>', style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
                   ],
                   if (p.fullName != null && p.fullName!.isNotEmpty) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpace.s6),
                     Text(p.fullName!,
-                        style: TextStyle(color: c.textSecondary, fontSize: 16), textAlign: TextAlign.center),
+                        style: TextStyle(color: c.textSecondary, fontSize: AppFont.f16), textAlign: TextAlign.center),
                   ],
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.s14),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s8),
                     decoration: BoxDecoration(
                       color: c.surface,
                       borderRadius: BorderRadius.circular(20),
@@ -272,22 +296,22 @@ class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
                           height: 8,
                           decoration: BoxDecoration(color: _modeColor(), shape: BoxShape.circle),
                         ),
-                        const SizedBox(width: 8),
-                        Text(p.modeLabel, style: TextStyle(color: c.textPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
+                        const SizedBox(width: AppSpace.s8),
+                        Text(p.modeLabel, style: TextStyle(color: c.textPrimary, fontSize: AppFont.f14, fontWeight: FontWeight.w500)),
                       ],
                     ),
                   ),
                   if (_blocked) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.s14),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(AppSpace.s12),
                       decoration: BoxDecoration(
                         color: c.danger.withOpacity(0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text('Bu kişiyi engellediniz. Mesaj gönderemez ve arama yapamazsınız.',
-                          style: TextStyle(color: c.danger, fontSize: 13)),
+                          style: TextStyle(color: c.danger, fontSize: AppFont.f13)),
                     ),
                   ],
                   const SizedBox(height: 22),
@@ -295,14 +319,14 @@ class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton.icon(
-                      onPressed: _blocked ? null : (widget.onMessageTap ?? () => Navigator.pop(context)),
+                      onPressed: (_blocked || _busy) ? null : _openChat,
                       icon: const Icon(Icons.chat_bubble_outline),
                       label: const Text('Mesaj gönder'),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.s16),
                   FriendCard(userId: p.id, shortId: p.shortId, isMe: false),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.s16),
                   Container(
                     decoration: BoxDecoration(
                       color: c.surface,
@@ -318,7 +342,7 @@ class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
                               style: TextStyle(color: c.textPrimary)),
                           subtitle: Text(
                             _blocked ? 'Mesajlaşma ve arama yeniden açılır' : 'Mesaj gönderemez, sizi arayamaz',
-                            style: TextStyle(color: c.textSecondary, fontSize: 12),
+                            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12),
                           ),
                           onTap: _toggleBlock,
                         ),
@@ -327,7 +351,7 @@ class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
                           leading: Icon(Icons.report_gmailerrorred, color: c.danger),
                           title: Text('Kullanıcıyı şikayet et', style: TextStyle(color: c.textPrimary)),
                           subtitle: Text('Neden seçin, inceleyeceğiz',
-                              style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
                           onTap: _report,
                         ),
                       ],
