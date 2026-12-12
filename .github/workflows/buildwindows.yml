@@ -14,6 +14,8 @@ jobs:
   build-windows:
     name: Build Windows EXE
     runs-on: windows-latest
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
 
     steps:
       - uses: actions/checkout@v4
@@ -126,7 +128,7 @@ jobs:
 
       # ---- SignPath: uygulama dosyaları (exe, dll) ----
       - name: Upload unsigned app files
-        if: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+        if: env.SIGNPATH_API_TOKEN != ''
         id: upload-app
         uses: actions/upload-artifact@v4
         with:
@@ -134,7 +136,7 @@ jobs:
           path: build/windows/x64/runner/Release
 
       - name: Sign app files (SignPath)
-        if: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+        if: env.SIGNPATH_API_TOKEN != ''
         uses: signpath/github-action-submit-signing-request@v1
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -147,7 +149,7 @@ jobs:
           output-artifact-directory: signed-app
 
       - name: Replace app files with signed ones
-        if: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+        if: env.SIGNPATH_API_TOKEN != ''
         shell: pwsh
         run: |
           $dest = "build\windows\x64\runner\Release"
@@ -176,7 +178,7 @@ jobs:
 
       # ---- SignPath: kurulum dosyası (gettic-setup.exe) ----
       - name: Upload unsigned installer
-        if: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+        if: env.SIGNPATH_API_TOKEN != ''
         id: upload-setup
         uses: actions/upload-artifact@v4
         with:
@@ -184,7 +186,7 @@ jobs:
           path: build/installer/gettic-setup.exe
 
       - name: Sign installer (SignPath)
-        if: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+        if: env.SIGNPATH_API_TOKEN != ''
         uses: signpath/github-action-submit-signing-request@v1
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -197,7 +199,7 @@ jobs:
           output-artifact-directory: signed-setup
 
       - name: Replace installer with signed one
-        if: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+        if: env.SIGNPATH_API_TOKEN != ''
         shell: pwsh
         run: |
           $signed = Get-ChildItem -Path signed-setup -Filter *.exe -ErrorAction SilentlyContinue | Select-Object -First 1
