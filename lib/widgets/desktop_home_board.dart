@@ -1,5 +1,13 @@
 // ============================================================
 // lib/widgets/desktop_home_board.dart
+// (.txt olarak verildi. Projeye eklerken adını desktop_home_board.dart yapın.)
+//
+// PC (geniş ekran) düzeni için:
+//  - DesktopSelection: sol listede seçilen sohbeti sağ panelde açar
+//  - DesktopHomeBoard: hiçbir sohbet seçili değilken sağ panelde widget panosu
+//    Widget'lar: Saat, Hatırlatıcılar, Hızlı not. Hangileri görüneceği seçilebilir.
+// Hatırlatıcılar uygulama açıkken kontrol edilir (masaüstünde zamanlanmış bildirim
+// tüm platformlarda desteklenmediği için).
 // ============================================================
 
 import 'dart:async';
@@ -9,15 +17,16 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme.dart';
 import '../models/profile.dart';
 import '../services/friend_service.dart';
+import '../services/reminder_service.dart';
+import 'app_toast.dart';
 import 'group_avatar.dart';
 import '../core/design_tokens.dart';
-
-typedef _BoardItem = Map<String, dynamic>;
 
 /// Geniş ekran (PC) mı?
 bool isWideLayout(BuildContext context) => MediaQuery.of(context).size.width > 900;
@@ -131,27 +140,6 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
     );
   }
 
-  Widget _buildWidgetForId(String id) {
-    switch (id) {
-      case _WidgetIds.clock:
-        return const _BoardCard(child: _ClockWidget());
-      case _WidgetIds.reminders:
-        return const _BoardCard(child: _RemindersWidget());
-      case _WidgetIds.notes:
-        return const _BoardCard(child: _NotesWidget());
-      case _WidgetIds.todo:
-        return const _BoardCard(child: _TodoWidget());
-      case _WidgetIds.recent:
-        return const _BoardCard(child: _RecentChatsWidget());
-      case _WidgetIds.requests:
-        return const _BoardCard(child: _RequestsWidget());
-      case _WidgetIds.stories:
-        return const _BoardCard(child: _StoriesWidget());
-      default:
-        return const SizedBox.shrink();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.appColors;
@@ -166,14 +154,8 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
           children: [
             Row(
               children: [
-                Text(
-                  'Pano',
-                  style: TextStyle(
-                    color: c.textPrimary,
-                    fontSize: AppFont.f22,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                Text('Pano',
+                    style: TextStyle(color: c.textPrimary, fontSize: AppFont.f22, fontWeight: FontWeight.w800)),
                 const Spacer(),
                 IconButton(
                   tooltip: 'Widget ekle / kaldır',
@@ -183,39 +165,48 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
               ],
             ),
             const SizedBox(height: AppSpace.s4),
-            Text(
-              'Bir sohbet seçin ya da panoyu kullanın.',
-              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13),
-            ),
+            Text('Bir sohbet seçin ya da panoyu kullanın.',
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
             const SizedBox(height: AppSpace.s18),
             if (ordered.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 40),
                 child: Center(
-                  child: Text(
-                    'Panoda widget yok. Sağ üstteki simgeyle ekleyebilirsiniz.',
-                    style: TextStyle(color: c.textSecondary),
-                  ),
+                  child: Text('Panoda widget yok. Sağ üstteki simgeyle ekleyebilirsiniz.',
+                      style: TextStyle(color: c.textSecondary)),
                 ),
-              )
-            else
-              LayoutBuilder(
-                builder: (ctx, cons) {
-                  final cols = cons.maxWidth > 720 ? 2 : 1;
-                  return GridView.builder(
-                    itemCount: ordered.length,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: cols,
-                      crossAxisSpacing: 16,
-                      mainAxisSpacing: 16,
-                      mainAxisExtent: 232,
-                    ),
-                    itemBuilder: (_, index) => _buildWidgetForId(ordered[index]),
-                  );
-                },
               ),
+            LayoutBuilder(builder: (ctx, cons) {
+            final cols = cons.maxWidth > 720 ? 2 : 1;
+            return GridView.count(
+              crossAxisCount: cols,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+              mainAxisExtent: 232,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              children: ordered.map((id) {
+                switch (id) {
+                  case _WidgetIds.clock:
+                    return const _BoardCard(child: _ClockWidget());
+                  case _WidgetIds.reminders:
+                    return const _BoardCard(child: _RemindersWidget());
+                  case _WidgetIds.notes:
+                    return const _BoardCard(child: _NotesWidget());
+                  case _WidgetIds.todo:
+                    return const _BoardCard(child: _TodoWidget());
+                  case _WidgetIds.recent:
+                    return const _BoardCard(child: _RecentChatsWidget());
+                  case _WidgetIds.requests:
+                    return const _BoardCard(child: _RequestsWidget());
+                  case _WidgetIds.stories:
+                    return const _BoardCard(child: _StoriesWidget());
+                  default:
+                    return const SizedBox.shrink();
+                }
+              }).toList(),
+            );
+            }),
           ],
         ),
       ),
@@ -232,18 +223,14 @@ class _BoardCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     return Container(
+      width: width,
       padding: const EdgeInsets.all(AppSpace.s16),
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: c.border),
       ),
-      child: ClipRect(
-        child: SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          child: child,
-        ),
-      ),
+      child: child,
     );
   }
 }
@@ -288,21 +275,15 @@ class _ClockWidgetState extends State<_ClockWidget> {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Text(
-              DateFormat('HH:mm').format(_now),
-              style: TextStyle(color: c.textPrimary, fontSize: AppFont.f44, fontWeight: FontWeight.w800),
-            ),
+            Text(DateFormat('HH:mm').format(_now),
+                style: TextStyle(color: c.textPrimary, fontSize: AppFont.f44, fontWeight: FontWeight.w800)),
             const SizedBox(width: AppSpace.s4),
-            Text(
-              DateFormat('ss').format(_now),
-              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f18, fontWeight: FontWeight.w600),
-            ),
+            Text(DateFormat('ss').format(_now),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f18, fontWeight: FontWeight.w600)),
           ],
         ),
-        Text(
-          DateFormat('d MMMM yyyy, EEEE', 'tr_TR').format(_now),
-          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14),
-        ),
+        Text(DateFormat('d MMMM yyyy, EEEE', 'tr_TR').format(_now),
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14)),
       ],
     );
   }
@@ -317,73 +298,57 @@ class _RemindersWidget extends StatefulWidget {
 }
 
 class _RemindersWidgetState extends State<_RemindersWidget> {
-  static const _key = 'board_reminders';
-  List<_BoardItem> _items = [];
-  Timer? _check;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-    _check = Timer.periodic(const Duration(seconds: 20), (_) => _fireDue());
-  }
-
-  @override
-  void dispose() {
-    _check?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    final p = await SharedPreferences.getInstance();
-    final raw = p.getString(_key);
-    final list = raw == null
-        ? <_BoardItem>[]
-        : (jsonDecode(raw) as List).map((e) => _BoardItem.from(e as Map)).toList();
-    if (!mounted) return;
-    setState(() => _items = list);
-    _fireDue();
-  }
-
-  Future<void> _save() async {
-    final p = await SharedPreferences.getInstance();
-    await p.setString(_key, jsonEncode(_items));
-  }
-
-  void _fireDue() {
-    if (!mounted) return;
-    final now = DateTime.now();
-    final due = _items.where((e) => DateTime.parse(e['at'] as String).isBefore(now)).toList();
-    if (due.isEmpty) return;
-    setState(() => _items.removeWhere((e) => due.contains(e)));
-    _save();
-    for (final d in due) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Hatırlatıcı: ${d['title']}'), duration: const Duration(seconds: 8)),
-      );
-    }
-  }
-
-  Future<void> _add() async {
-    final c = context.appColors;
-    final ctl = TextEditingController();
-    final now = DateTime.now();
-    final date = await showDatePicker(
-      context: context,
-      initialDate: now,
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 730)),
+  /// Tarih/saat seçicilerine uygulama renklerini ve Türkçe etiketleri verir
+  Widget _pickerTheme(BuildContext ctx, Widget? child) {
+    final c = ctx.appColors;
+    final base = Theme.of(ctx);
+    return Theme(
+      data: base.copyWith(
+        colorScheme: base.colorScheme.copyWith(
+          primary: c.primary,
+          onPrimary: Colors.white,
+          surface: c.surface,
+          onSurface: c.textPrimary,
+        ),
+        dialogBackgroundColor: c.surface,
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(foregroundColor: c.primary),
+        ),
+      ),
+      child: child ?? const SizedBox.shrink(),
     );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(
+  }
+
+  Future<DateTime?> _pickDate(DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    return showDatePicker(
+      context: context,
+      initialDate: today,
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 730)),
+      locale: const Locale('tr'),
+      helpText: 'TARİH SEÇİN',
+      cancelText: 'Vazgeç',
+      confirmText: 'Tamam',
+      builder: _pickerTheme,
+    );
+  }
+
+  Future<TimeOfDay?> _pickTime(DateTime now) {
+    return showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: now.hour, minute: (now.minute + 5) % 60),
+      helpText: 'SAAT SEÇİN',
+      cancelText: 'Vazgeç',
+      confirmText: 'Tamam',
+      builder: _pickerTheme,
     );
-    if (time == null || !mounted) return;
-    final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-    if (!at.isAfter(DateTime.now())) return;
+  }
 
-    final title = await showDialog<String>(
+  Future<String?> _askTitle() async {
+    final c = context.appColors;
+    final ctl = TextEditingController();
+    final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: c.surface,
@@ -391,96 +356,113 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
         content: TextField(
           controller: ctl,
           autofocus: true,
+          style: TextStyle(color: c.textPrimary),
           decoration: const InputDecoration(hintText: 'Ne hatırlatılsın?'),
+          onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
-            child: const Text('Ekle'),
+            child: Text('Ekle', style: TextStyle(color: c.primary)),
           ),
         ],
       ),
     );
-    if (title == null || title.isEmpty || !mounted) return;
-    setState(() {
-      _items.add({'title': title, 'at': at.toIso8601String()});
-      _items.sort((a, b) => a['at'].toString().compareTo(b['at'].toString()));
-    });
-    _save();
+    ctl.dispose();
+    return result;
   }
 
-  void _remove(_BoardItem item) {
-    setState(() => _items.remove(item));
-    _save();
+  Future<void> _add() async {
+    final now = DateTime.now();
+    final date = await _pickDate(now);
+    if (date == null || !mounted) return;
+    final time = await _pickTime(now);
+    if (time == null || !mounted) return;
+
+    final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (!at.isAfter(DateTime.now())) {
+      AppToast.show(context, 'Geçmiş bir zaman seçemezsiniz', isError: true);
+      return;
+    }
+    final title = await _askTitle();
+    if (title == null || title.isEmpty || !mounted) return;
+
+    await ReminderService.instance.add(title, at);
+    if (!mounted) return;
+    AppToast.show(
+      context,
+      'Hatırlatıcı kuruldu: ${DateFormat('d MMMM, HH:mm', 'tr_TR').format(at)}',
+      icon: Icons.alarm_on,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.appColors;
-    final fmt = DateFormat('d MMM HH:mm', 'tr_TR');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+    final fmt = DateFormat('d MMMM, HH:mm', 'tr_TR');
+    return ValueListenableBuilder<List<Map<String, dynamic>>>(
+      valueListenable: ReminderService.instance.items,
+      builder: (context, items, _) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'HATIRLATICILAR',
-              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
-            ),
-            const Spacer(),
-            IconButton(
-              tooltip: 'Hatırlatıcı ekle',
-              visualDensity: VisualDensity.compact,
-              onPressed: _add,
-              icon: Icon(Icons.add_circle_outline, color: c.primary),
-            ),
-          ],
-        ),
-        if (_items.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
-            child: _emptyHint(c, Icons.inbox_outlined, 'Yaklaşan hatırlatıcı yok.'),
-          ),
-        ..._items.map(
-          (e) => Container(
-            margin: const EdgeInsets.only(bottom: AppSpace.s8),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s10),
-            decoration: BoxDecoration(
-              color: c.surfaceVariant,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
+            Row(
               children: [
-                Icon(Icons.alarm, color: c.primary, size: 18),
-                const SizedBox(width: AppSpace.s10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        e['title'].toString(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600),
-                      ),
-                      Text(
-                        fmt.format(DateTime.parse(e['at'] as String).toLocal()),
-                        style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12),
-                      ),
-                    ],
-                  ),
-                ),
+                Text('HATIRLATICILAR',
+                    style: TextStyle(
+                        color: c.textSecondary,
+                        fontSize: AppFont.f11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2)),
+                const Spacer(),
                 IconButton(
+                  tooltip: 'Hatırlatıcı ekle',
                   visualDensity: VisualDensity.compact,
-                  onPressed: () => _remove(e),
-                  icon: Icon(Icons.close, color: c.textSecondary, size: 18),
+                  onPressed: _add,
+                  icon: Icon(Icons.add_circle_outline, color: c.primary),
                 ),
               ],
             ),
-          ),
-        ),
-      ],
+            if (items.isEmpty)
+              _emptyHint(c, Icons.alarm_off_outlined, 'Yaklaşan hatırlatıcı yok'),
+            for (final e in items)
+              Container(
+                margin: const EdgeInsets.only(bottom: AppSpace.s8),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s10),
+                decoration: BoxDecoration(
+                  color: c.surfaceVariant,
+                  borderRadius: AppR.r12,
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.alarm, color: c.primary, size: 18),
+                    const SizedBox(width: AppSpace.s10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(e['title'].toString(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
+                          Text(fmt.format(DateTime.parse(e['at'] as String).toLocal()),
+                              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Sil',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => ReminderService.instance.remove(e),
+                      icon: Icon(Icons.close, color: c.textSecondary, size: 18),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -525,15 +507,13 @@ class _NotesWidgetState extends State<_NotesWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'HIZLI NOT',
-          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
-        ),
+        Text('HIZLI NOT',
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
         const SizedBox(height: AppSpace.s8),
         TextField(
           controller: _ctl,
-          maxLines: 6,
-          minLines: 4,
+          maxLines: 8,
+          minLines: 5,
           onChanged: _save,
           style: TextStyle(color: c.textPrimary, height: 1.4),
           decoration: InputDecoration(
@@ -558,7 +538,7 @@ class _TodoWidget extends StatefulWidget {
 
 class _TodoWidgetState extends State<_TodoWidget> {
   static const _key = 'board_todos';
-  List<_BoardItem> _items = [];
+  List<Map<String, dynamic>> _items = [];
   final _ctl = TextEditingController();
 
   @override
@@ -577,8 +557,8 @@ class _TodoWidgetState extends State<_TodoWidget> {
     final p = await SharedPreferences.getInstance();
     final raw = p.getString(_key);
     final list = raw == null
-        ? <_BoardItem>[]
-        : (jsonDecode(raw) as List).map((e) => _BoardItem.from(e as Map)).toList();
+        ? <Map<String, dynamic>>[]
+        : (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     if (mounted) setState(() => _items = list);
   }
 
@@ -601,10 +581,8 @@ class _TodoWidgetState extends State<_TodoWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'YAPILACAKLAR',
-          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
-        ),
+        Text('YAPILACAKLAR',
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
         const SizedBox(height: AppSpace.s8),
         TextField(
           controller: _ctl,
@@ -613,38 +591,36 @@ class _TodoWidgetState extends State<_TodoWidget> {
           decoration: const InputDecoration(hintText: 'Yeni görev, Enter ile ekle', isDense: true),
         ),
         const SizedBox(height: AppSpace.s8),
-        ..._items.map(
-          (e) => Row(
-            children: [
-              Checkbox(
-                value: e['d'] == true,
-                activeColor: c.primary,
-                visualDensity: VisualDensity.compact,
-                onChanged: (v) {
-                  setState(() => e['d'] = v == true);
-                  _save();
-                },
-              ),
-              Expanded(
-                child: Text(
-                  e['t'].toString(),
-                  style: TextStyle(
-                    color: e['d'] == true ? c.textSecondary : c.textPrimary,
-                    decoration: e['d'] == true ? TextDecoration.lineThrough : null,
+        ..._items.map((e) => Row(
+              children: [
+                Checkbox(
+                  value: e['d'] == true,
+                  activeColor: c.primary,
+                  visualDensity: VisualDensity.compact,
+                  onChanged: (v) {
+                    setState(() => e['d'] = v == true);
+                    _save();
+                  },
+                ),
+                Expanded(
+                  child: Text(
+                    e['t'].toString(),
+                    style: TextStyle(
+                      color: e['d'] == true ? c.textSecondary : c.textPrimary,
+                      decoration: e['d'] == true ? TextDecoration.lineThrough : null,
+                    ),
                   ),
                 ),
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.close, size: 18, color: c.textSecondary),
-                onPressed: () {
-                  setState(() => _items.remove(e));
-                  _save();
-                },
-              ),
-            ],
-          ),
-        ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.close, size: 18, color: c.textSecondary),
+                  onPressed: () {
+                    setState(() => _items.remove(e));
+                    _save();
+                  },
+                ),
+              ],
+            )),
         if (_items.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: AppSpace.s6),
@@ -664,7 +640,7 @@ class _RecentChatsWidget extends StatefulWidget {
 }
 
 class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
-  List<_BoardItem> _items = [];
+  List<Map<String, dynamic>> _items = [];
   bool _loading = true;
 
   @override
@@ -677,34 +653,27 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
     try {
       final res = await Supabase.instance.client.rpc('chat_list_summary');
       final list = (res as List? ?? [])
-          .map((e) => _BoardItem.from(e as Map))
+          .map((e) => Map<String, dynamic>.from(e as Map))
           .take(6)
           .toList();
-      if (mounted) {
-        setState(() {
-          _items = list;
-          _loading = false;
-        });
-      }
+      if (mounted) setState(() { _items = list; _loading = false; });
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  void _open(_BoardItem it) {
+  void _open(Map<String, dynamic> it) {
     final isGroup = it['is_group'] == true;
     final other = it['other_user'];
     final name = (it['group_name'] ?? (other is Map ? other['username'] : null) ?? 'Sohbet').toString();
-    DesktopSelection.open(
-      DesktopChat(
-        conversationId: it['conversation_id'].toString(),
-        otherUser: other is Map
-            ? Profile.fromJson(_BoardItem.from(other))
-            : Profile(id: '', username: name),
-        isGroup: isGroup,
-        groupName: isGroup ? name : null,
-      ),
-    );
+    DesktopSelection.open(DesktopChat(
+      conversationId: it['conversation_id'].toString(),
+      otherUser: other is Map
+          ? Profile.fromJson(Map<String, dynamic>.from(other))
+          : Profile(id: '', username: name),
+      isGroup: isGroup,
+      groupName: isGroup ? name : null,
+    ));
   }
 
   @override
@@ -713,10 +682,8 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'SON SOHBETLER',
-          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
-        ),
+        Text('SON SOHBETLER',
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
         const SizedBox(height: AppSpace.s8),
         if (_loading)
           const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
@@ -739,12 +706,10 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
                         : _miniAvatar(c, (other is Map ? other['avatar_url'] : null)?.toString()),
                     const SizedBox(width: AppSpace.s10),
                     Expanded(
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600),
-                      ),
+                      child: Text(name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
                     ),
                   ],
                 ),
@@ -765,7 +730,7 @@ class _RequestsWidget extends StatefulWidget {
 }
 
 class _RequestsWidgetState extends State<_RequestsWidget> {
-  List<_BoardItem> _items = [];
+  List<Map<String, dynamic>> _items = [];
   bool _loading = true;
 
   @override
@@ -777,12 +742,7 @@ class _RequestsWidgetState extends State<_RequestsWidget> {
   Future<void> _load() async {
     try {
       final rows = await FriendService.instance.incoming();
-      if (mounted) {
-        setState(() {
-          _items = rows;
-          _loading = false;
-        });
-      }
+      if (mounted) setState(() { _items = rows; _loading = false; });
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -801,45 +761,39 @@ class _RequestsWidgetState extends State<_RequestsWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'ARKADAŞ İSTEKLERİ',
-          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
-        ),
+        Text('ARKADAŞ İSTEKLERİ',
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
         const SizedBox(height: AppSpace.s8),
         if (_loading)
           const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
         else if (_items.isEmpty)
           _emptyHint(c, Icons.inbox_outlined, 'Bekleyen istek yok.')
         else
-          ..._items.take(5).map(
-            (r) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      (r['username'] ?? '').toString(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600),
+          ..._items.take(5).map((r) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text((r['username'] ?? '').toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
                     ),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: 'Reddet',
-                    onPressed: () => _respond(r['request_id'].toString(), false),
-                    icon: Icon(Icons.close, color: c.danger, size: 18),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: 'Kabul et',
-                    onPressed: () => _respond(r['request_id'].toString(), true),
-                    icon: Icon(Icons.check, color: c.online, size: 18),
-                  ),
-                ],
-              ),
-            ),
-          ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Reddet',
+                      onPressed: () => _respond(r['request_id'].toString(), false),
+                      icon: Icon(Icons.close, color: c.danger, size: 18),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Kabul et',
+                      onPressed: () => _respond(r['request_id'].toString(), true),
+                      icon: Icon(Icons.check, color: c.online, size: 18),
+                    ),
+                  ],
+                ),
+              )),
       ],
     );
   }
@@ -854,7 +808,7 @@ class _StoriesWidget extends StatefulWidget {
 }
 
 class _StoriesWidgetState extends State<_StoriesWidget> {
-  List<_BoardItem> _items = [];
+  List<Map<String, dynamic>> _items = [];
   bool _loading = true;
 
   @override
@@ -866,13 +820,8 @@ class _StoriesWidgetState extends State<_StoriesWidget> {
   Future<void> _load() async {
     try {
       final res = await Supabase.instance.client.rpc('feed_stories');
-      final list = (res as List? ?? []).map((e) => _BoardItem.from(e as Map)).toList();
-      if (mounted) {
-        setState(() {
-          _items = list;
-          _loading = false;
-        });
-      }
+      final list = (res as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      if (mounted) setState(() { _items = list; _loading = false; });
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -886,18 +835,14 @@ class _StoriesWidgetState extends State<_StoriesWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'DURUM',
-          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
-        ),
+        Text('DURUM',
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
         const SizedBox(height: AppSpace.s8),
         if (_loading)
           const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
         else ...[
-          Text(
-            '${unseen.length} yeni hikaye',
-            style: TextStyle(color: c.textPrimary, fontSize: AppFont.f22, fontWeight: FontWeight.w800),
-          ),
+          Text('${unseen.length} yeni hikaye',
+              style: TextStyle(color: c.textPrimary, fontSize: AppFont.f22, fontWeight: FontWeight.w800)),
           const SizedBox(height: AppSpace.s4),
           Text(
             names.isEmpty ? 'Arkadaşlarından yeni hikaye yok.' : names.take(4).join(', '),

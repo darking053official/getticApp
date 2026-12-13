@@ -104,7 +104,11 @@ class Profile {
     );
   }
 
-  bool get isOnline => status == 'online';
+  /// Çevrimiçi: durum 'online' ve son 90 saniye içinde kalp atışı var
+  bool get isOnline {
+    if (status != 'online' || lastSeenAt == null) return false;
+    return DateTime.now().toUtc().difference(lastSeenAt!.toUtc()) < const Duration(seconds: 90);
+  }
 
   String get initial =>
       username.isNotEmpty ? username[0].toUpperCase() : '?';

@@ -375,7 +375,15 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   String? _typingName;
   String? _mentionQuery;
   /// Giden balon rengi: uygulama temasının ana rengi (seçenek yok)
-  Color get _bubbleAccent => context.appColors.primary;
+  /// Giden balon rengi: tema ana renginin yüzeyle yumuşatılmış hali (parlaklığı düşürür)
+  Color get _bubbleAccent {
+    final c = context.appColors;
+    return Color.lerp(c.primary, c.surface, 0.25) ?? c.primary;
+  }
+
+  /// Giden balonun üzerindeki yazı: balon açıksa koyu, koyuysa beyaz
+  Color get _ownTextColor =>
+      _bubbleAccent.computeLuminance() > 0.45 ? const Color(0xFF111111) : Colors.white;
   final Map<String, String> _memberAvatars = {};
   static const Map<String, List<Color>> kWallpaperPresets = {
   'tema': [Color(0xFF0B0B10), Color(0xFF15151D)], // gerçek renkler temadan okunur
@@ -2833,7 +2841,9 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         ? '${_memberNames.length} üye'
         : (_isOtherTyping
             ? 'yazıyor...'
-            : (widget.otherUser.showOnlineStatus ? 'Çevrimiçi' : 'Çevrimdışı'));
+            : (widget.otherUser.showOnlineStatus && widget.otherUser.isOnline
+                ? 'Çevrimiçi'
+                : 'Çevrimdışı'));
     return AppBar(
       backgroundColor: context.appColors.surface,
       elevation: 0,
@@ -3095,8 +3105,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     // Baloncuk en fazla ekranın %72'si (geniş ekranda 420 px)
     final maxW = screenW > 700 ? 420.0 : screenW * 0.72;
     final bubbleColor = isMine ? _bubbleAccent : context.appColors.surface;
-    final textColor = isMine ? Colors.white : context.appColors.textPrimary;
-    final metaColor = isMine ? Colors.white70 : context.appColors.textSecondary;
+    final textColor = isMine ? _ownTextColor : context.appColors.textPrimary;
+    final metaColor = isMine ? _ownTextColor.withOpacity(0.7) : context.appColors.textSecondary;
     final read = isMine && _isReadByOther(msg);
 
     if (_isBigEmoji(msg)) {
@@ -3161,7 +3171,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     children: [
                       Icon(Icons.forward,
                           size: 12,
-                          color: isMine ? Colors.white70 : context.appColors.textSecondary),
+                          color: isMine ? _ownTextColor.withOpacity(0.7) : context.appColors.textSecondary),
                       const SizedBox(width: AppSpace.s4),
                       Text('İletildi',
                           style: TextStyle(
@@ -3251,7 +3261,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         borderRadius: AppR.r10,
         border: Border(
           left: BorderSide(
-            color: isMine ? Colors.white70 : context.appColors.primary,
+            color: isMine ? _ownTextColor.withOpacity(0.7) : context.appColors.primary,
             width: 3,
           ),
         ),

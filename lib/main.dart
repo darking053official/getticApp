@@ -44,6 +44,8 @@ import 'services/meet_push_handler.dart';
 import 'services/ban_watcher.dart';
 import 'services/notification_service.dart';
 import 'core/design_tokens.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'services/reminder_service.dart';
 
 /// Oturum durumu: mevcut oturum hemen yayınlanır, sonra olaylar dinlenir.
 /// Böylece olay gecikse ya da gelmese bile splash ekranı takılı kalmaz.
@@ -135,6 +137,8 @@ void main() async {
 
 /// Bildirim, masaüstü bildirimi ve OneSignal: uygulama açıldıktan sonra çalışır.
 Future<void> _initBackground() async {
+    // Hatırlatıcılar: uygulama açıkken vakti gelince gösterilir
+    unawaited(ReminderService.instance.start());
   await _safe(
     'Bildirim',
     () => NotificationService().initialize(
@@ -217,6 +221,14 @@ class GetticApp extends StatelessWidget {
               ],
             );
           },
+          // Türkçe arayüz: tarih/saat seçicileri ve sistem metinleri
+          locale: const Locale('tr'),
+          supportedLocales: const [Locale('tr'), Locale('en')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: const AuthWrapper(),
         );
       },

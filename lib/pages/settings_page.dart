@@ -22,6 +22,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_settings.dart';
 import '../core/constants.dart';
@@ -31,6 +32,7 @@ import '../core/design_tokens.dart';
 import '../services/update_service.dart';
 import '../widgets/desktop_title_bar.dart';
 import 'qr_scan_page.dart';
+import 'sessions_page.dart';
 import '../widgets/app_toast.dart';
 import 'update_page.dart';
 import '../models/profile.dart';
@@ -266,52 +268,6 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  Future<void> _showActiveSessions() async {
-    final c = context.appColors;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: c.surface,
-        title: Text('Aktif oturumlar', style: TextStyle(color: c.textPrimary)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.phone_android, color: c.online),
-              title: Text('Bu cihaz', style: TextStyle(color: c.textPrimary)),
-              subtitle: Text('Şu an aktif',
-                  style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
-            ),
-            Divider(color: c.border),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.logout, color: c.danger),
-              title: Text('Tüm oturumları kapat',
-                  style: TextStyle(color: c.danger)),
-              subtitle: Text('Tüm cihazlardan çıkış yap',
-                  style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
-              onTap: () async {
-                Navigator.pop(ctx);
-                try {
-                  await Supabase.instance.client.auth
-                      .signOut(scope: SignOutScope.global);
-                } catch (e) {
-                  _snack('Hata: $e', isError: true);
-                }
-              },
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Tamam'),
-          ),
-        ],
-      ),
-    );
-  }
 
   Future<void> _signOut() async {
     final ok = await _confirm(
@@ -561,6 +517,27 @@ class _SettingsPageState extends State<SettingsPage> {
   // ==========================================
   // DESTEK / HAKKINDA
   // ==========================================
+  /// Varsayılan e-posta uygulamasında destek adresine yeni mail açar.
+  /// Açılamazsa adresi panoya kopyalar.
+  Future<void> _openMail({required String subject, required String body}) async {
+    const address = 'support@gettic.com.tr';
+    final uri = Uri(
+      scheme: 'mailto',
+      path: address,
+      queryParameters: {'subject': subject, if (body.isNotEmpty) 'body': body},
+    );
+    bool ok = false;
+    try {
+      ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      ok = false;
+    }
+    if (!ok) {
+      await Clipboard.setData(const ClipboardData(text: address));
+      _snack('Mail uygulaması açılamadı. Adres kopyalandı: $address');
+    }
+  }
+
   Future<void> _copy(String text, String message) async {
     await Clipboard.setData(ClipboardData(text: text));
     _snack(message);
@@ -917,8 +894,6 @@ class _SettingsPageState extends State<SettingsPage> {
                             MaterialPageRoute(builder: (_) => const ProfilePage()),
                           ).then((_) => _loadProfile())),
                   _divider(c),
-                  _tile(c, Icons.devices_outlined, 'Aktif oturumlar',
-                      subtitle: 'Cihazları yönet', onTap: _showActiveSessions),
                 ]),
 
                 _section('Görünüm', c),
@@ -1212,24 +1187,28 @@ class _SettingsPageState extends State<SettingsPage> {
                 _section('Yardım ve destek', c),
                 _card(c, [
                   _tile(c, Icons.email_outlined, 'Bize ulaşın',
-                      subtitle: 'writetome@gettic.dpdns.org',
-                      onTap: () => _copy('writetome@gettic.dpdns.org', 'Adres kopyalandı')),
+                      subtitle: 'support@gettic.com.tr',
+                      onTap: () => _openMail(
+                          subject: 'Gettic destek',
+                          body: '')),
                   _divider(c),
                   _tile(c, Icons.bug_report_outlined, 'Hata bildir',
-                      subtitle: 'Hata şablonunu kopyala ve e-posta ile gönder',
-                      onTap: () => _copy(
-                          'Konu: Hata bildirimi\n\nUygulama: ${AppConstants.appName} v${AppConstants.appVersion}\nKullanıcı: ${_profile?.username ?? '-'}\n\nHata açıklaması:\n',
-                          'Hata şablonu kopyalandı')),
+                      subtitle: 'E-posta ile hata bildirin',
+                      onTap: () => _openMail(
+                          subject: 'Hata bildirimi',
+                          body:
+                              'Uygulama: ${AppConstants.appName} v${AppConstants.appVersion}\nKullanıcı: ${_profile?.username ?? '-'}\n\nHata açıklaması:\n')),
                   _divider(c),
                   _tile(c, Icons.lightbulb_outline, 'Özellik iste',
-                      onTap: () => _copy(
-                          'Konu: Özellik isteği\n\nİstediğim özellik: ',
-                          'Şablon kopyalandı')),
+                      subtitle: 'E-posta ile öneri gönderin',
+                      onTap: () => _openMail(
+                          subject: 'Özellik isteği',
+                          body: 'İstediğim özellik: ')),
                   _divider(c),
                   _tile(c, Icons.share_outlined, 'Arkadaşlarını davet et',
                       subtitle: 'Uygulama bağlantısını kopyala',
                       onTap: () => _copy(
-                          'Gettic - Gizlilik odaklı mesajlaşma. İndir: https://gettic.dpdns.org',
+                          'Gettic - Gizlilik odaklı mesajlaşma. İndir: https://gettic.com.tr/download.html',
                           'Davet bağlantısı kopyalandı')),
                 ]),
 
@@ -1244,6 +1223,11 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 _section('Gizlilik', c),
                 _card(c, [
+                  _tile(c, Icons.devices_outlined, 'Açık oturumlar',
+                      subtitle: 'Hesabınıza bağlı cihazları görün ve kapatın',
+                      onTap: () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const SessionsPage()))),
+                  _divider(c),
                   _tile(c, Icons.block, 'Engellenenler',
                       subtitle: 'Engellediğiniz kişiler ve engeli kaldırma',
                       onTap: () => Navigator.push(context,

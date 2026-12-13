@@ -1601,7 +1601,10 @@ class _ChatListPageState extends State<ChatListPage>
     final username = (otherUser['username'] ?? 'Bilinmeyen').toString();
     final avatarUrl = otherUser['avatar_url']?.toString();
     final hasAvatar = avatarUrl != null && avatarUrl.isNotEmpty;
+    final lastSeen = DateTime.tryParse(otherUser['last_seen_at']?.toString() ?? '');
     final isOnline = otherUser['status'] == 'online' &&
+        lastSeen != null &&
+        DateTime.now().toUtc().difference(lastSeen.toUtc()) < const Duration(seconds: 90) &&
         (otherUser['show_online_status'] ?? true) == true;
     final timeStr = _timeText(lastMsg);
     final deleted = lastMsg != null && lastMsg['is_deleted'] == true;
