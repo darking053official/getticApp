@@ -10,7 +10,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -41,8 +43,12 @@ class UpdateService {
   HttpClient? _client;
   bool _cancelled = false;
 
-  String get _platformKey {
-    if (Platform.isAndroid) return 'android';
+  /// Manifest anahtarı. Android'de cihazın işlemcisine göre arm64 ya da armv7 seçilir.
+  Future<String> get _platformKey async {
+    if (Platform.isAndroid) {
+      final abis = (await DeviceInfoPlugin().androidInfo).supportedAbis;
+      return abis.contains('arm64-v8a') ? 'android_arm64' : 'android_armv7';
+    }
     if (Platform.isWindows) return 'windows';
     return 'linux';
   }
@@ -54,13 +60,19 @@ class UpdateService {
 
     final json = await _getJson(kUpdateManifestUrl);
     final build = (json['build'] as num?)?.toInt() ?? 0;
+    final remoteVersion = json['version']?.toString() ?? '';
+    final localVersion = pkg.version;
+    // 1. kontrol: sürüm numarası yeni olmalı
     if (build <= current) return null;
+    if (!_isNewerVersion(remoteVersion, localVersion)) return null;
 
-    final entry = json[_platformKey];
+    final entry = json[await _platformKey];
     if (entry is! Map) return null;
     final url = entry['url']?.toString() ?? '';
     final hash = entry['sha256']?.toString() ?? '';
-    if (url.isEmpty || hash.isEmpty || hash.startsWith('BURAYA')) return null;
+    if (url.isEmpty) return null;
+    // 2. kontrol: SHA-256 geçerli 64 karakterlik onaltılık değer olmalı
+    if (!RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(hash)) return null;
 
     return UpdateInfo(
       version: json['version']?.toString() ?? '',
@@ -70,6 +82,24 @@ class UpdateService {
       sha256: hash.toLowerCase(),
       mandatory: json['mandatory'] == true,
     );
+  }
+
+  /// x.y.z biçimli iki sürümü karşılaştırır: remote yeniyse true
+  bool _isNewerVersion(String remote, String local) {
+    List<int> parts(String v) => v
+        .split('+')
+        .first
+        .split('.')
+        .map((p) => int.tryParse(p.trim()) ?? 0)
+        .toList();
+    final r = parts(remote);
+    final l = parts(local);
+    for (var i = 0; i < 3; i++) {
+      final rv = i < r.length ? r[i] : 0;
+      final lv = i < l.length ? l[i] : 0;
+      if (rv != lv) return rv > lv;
+    }
+    return false;
   }
 
   /// Mevcut sürüm metni (ör. 1.0.5+6)
@@ -124,11 +154,18 @@ class UpdateService {
       }
 
       final digest = await sha256.bind(file.openRead()).first;
+      // SHA-256 uymuyorsa dosya silinir ve kurulum yapılmaz
       if (digest.toString() != info.sha256) {
         await _safeDelete(file);
         throw Exception('Dosya doğrulanamadı. İndirme bozuk olabilir.');
       }
       onProgress(1);
+      // Bağlantı zip ise içindeki kurulum dosyasını (APK / EXE / AppImage) çıkar
+      if (info.url.toLowerCase().endsWith('.zip')) {
+        final installer = await _extractInstaller(file);
+        await _safeDelete(file);
+        return installer;
+      }
       return file;
     } catch (e) {
       await sink?.close();
@@ -139,6 +176,21 @@ class UpdateService {
       client.close(force: true);
       if (identical(_client, client)) _client = null;
     }
+  }
+
+  /// Zip içinde ilk kurulum dosyasını bulup aynı klasöre yazar
+  Future<File> _extractInstaller(File zip) async {
+    final archive = ZipDecoder().decodeBytes(await zip.readAsBytes());
+    for (final entry in archive.files) {
+      if (!entry.isFile) continue;
+      final n = entry.name.toLowerCase();
+      if (n.endsWith('.apk') || n.endsWith('.exe') || n.endsWith('.appimage')) {
+        final out = File('${zip.parent.path}/${entry.name.split('/').last}');
+        await out.writeAsBytes(entry.content as List<int>, flush: true);
+        return out;
+      }
+    }
+    throw Exception('Zip içinde kurulum dosyası bulunamadı');
   }
 
   /// Devam eden indirmeyi iptal eder
