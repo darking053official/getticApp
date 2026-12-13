@@ -2,7 +2,7 @@
   <img src="assets/logo.png" alt="Gettic Logo" width="150" height="150">
 </p>
 
-<h1 align="center">Gettic — Gizlilik önce gelir.</h1>
+<h1 align="center">Gettic - <q>Gizlilik önce gelir.</q></h1>
 
 <p align="center">
   <img alt="Version" src="https://img.shields.io/badge/version-1.0.7-blue">
@@ -10,11 +10,7 @@
 
 **Gettic**, mesajlarınızın gizli kaldığı, Türkçe bir mesajlaşma uygulamasıdır. Arkadaşlarınızla yazışırken, grup sohbetleri kurarken, fotoğraf ve video paylaşırken, sesli ve görüntülü görüşme yaparken mesajlarınızın içeriğini yalnızca siz ve karşı taraf görebilir. Gettic'in sunucuları mesajlarınızın içeriğini okuyamaz.
 
-- **Web sitesi:** https://gettic.com.tr
-- **İndir:** https://gettic.com.tr/download.html
-- **Gizlilik Politikası:** https://gettic.com.tr/privacy.html
-- **Kullanım Şartları:** https://gettic.com.tr/conditions.html
-- **Destek:** support@gettic.com.tr
+### [Web sitesi](https://gettic.com.tr), [İndir](https://gettic.com.tr/download.html), [Gizlilik Politikası](https://gettic.com.tr/privacy.html), [Kullanım Şartları](https://gettic.com.tr/conditions.html)
 
 ---
 
