@@ -18,7 +18,7 @@ import 'qr_login_pc_page.dart';
 const String _kRememberEmail = 'auth_remember_email';
 
 // ============================================================
-// GİRİŞ DENEME SINIRI (arayüz seviyesi)
+// GİRİŞ DENEME SINIRI (arayüz seviye
 // Hatalı girişlerde bekleme süresi uygular. E-posta, SHA-256 ile
 // özetlenerek saklanır; düz metin e-posta tutulmaz.
 // Not: Sunucu tarafında zaten hız sınırı vardır; bu yalnızca ek bir katmandır.
