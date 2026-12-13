@@ -365,6 +365,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   Color _bubbleAccent = const Color(0xFF7F76A8);
   final Map<String, String> _memberAvatars = {};
   static const Map<String, List<Color>> kWallpaperPresets = {
+  'tema': [Color(0xFF0B0B10), Color(0xFF15151D)], // gerçek renkler temadan okunur
     'ocean': [AppBrand.c0F2027, AppBrand.c2C5364],
     'forest': [AppBrand.c134E5E, AppBrand.c0F3D2E],
     'night': [AppBrand.c0B0B10, AppBrand.c1A1033],
@@ -872,7 +873,18 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     final p = _wallpaper;
     if (p == null) return null;
     if (p.startsWith('preset:')) {
-      final colors = kWallpaperPresets[p.substring(7)];
+      final key = p.substring(7);
+      if (key == 'tema') {
+        final c = context.appColors;
+        return BoxDecoration(
+          gradient: LinearGradient(
+            colors: [c.background, c.surface],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        );
+      }
+      final colors = kWallpaperPresets[key];
       if (colors == null) return null;
       return BoxDecoration(
         gradient: LinearGradient(
