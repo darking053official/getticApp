@@ -2021,14 +2021,6 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         builder: (_) => ProfilePreviewPage(
           profile: widget.otherUser,
           onMessageTap: () => Navigator.pop(context),
-          onBlockTap: () async {
-            Navigator.pop(context);
-            _showSnack('${widget.otherUser.username} engellendi');
-          },
-          onReportTap: () async {
-            Navigator.pop(context);
-            _showSnack('${widget.otherUser.username} bildirildi');
-          },
         ),
       ),
     );

@@ -225,7 +225,7 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
             shrinkWrap: true,
             padding: const EdgeInsets.only(bottom: AppSpace.s12),
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(AppSpace.s16),
                 child: Text(
                   'Yöneticiliği kime devretmek istersiniz?',
