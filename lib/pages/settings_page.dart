@@ -28,6 +28,9 @@ import '../core/constants.dart';
 import '../core/security.dart';
 import '../core/theme.dart';
 import '../core/design_tokens.dart';
+import '../services/update_service.dart';
+import '../widgets/app_toast.dart';
+import 'update_page.dart';
 import '../models/profile.dart';
 import '../services/cloud_notebook.dart';
 import '../services/cloud_pass.dart';
@@ -647,6 +650,28 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  /// Ayarlardan elle güncelleme kontrolü
+  Future<void> _checkUpdates() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final info = await UpdateService.instance.checkForUpdate();
+      if (!mounted) return;
+      if (info == null) {
+        AppToast.show(context, 'En son sürümü kullanıyorsunuz');
+      } else {
+        await Navigator.of(context).push(MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => UpdatePage(info: info),
+        ));
+      }
+    } catch (e) {
+      if (mounted) AppToast.show(context, 'Güncelleme kontrolü başarısız: $e', isError: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   void _showFontDialog() {
     final c = context.appColors;
     var value = _s.fontScale;
@@ -1118,6 +1143,10 @@ class _SettingsPageState extends State<SettingsPage> {
                       subtitle: '${(_s.fontScale * 100).round()}%',
                       onTap: _showFontDialog),
                   _divider(c),
+                  _tile(c, Icons.system_update_alt, 'Güncellemeleri kontrol et',
+                      subtitle: 'Yeni sürüm varsa indirip kurabilirsiniz',
+                      onTap: _checkUpdates),
+                  _divider(c),
                   _tile(c, Icons.palette_outlined, 'Koyu tema paleti',
                       subtitle: AppColors.darkPaletteNames[_s.darkPalette] ?? 'Klasik Mor',
                       onTap: () => Navigator.push(context,
@@ -1174,8 +1203,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 _section('Yardım ve destek', c),
                 _card(c, [
                   _tile(c, Icons.email_outlined, 'Bize ulaşın',
-                      subtitle: 'support@gettic.com.tr',
-                      onTap: () => _copy('support@gettic.com.tr', 'Adres kopyalandı')),
+                      subtitle: 'writetome@gettic.dpdns.org',
+                      onTap: () => _copy('writetome@gettic.dpdns.org', 'Adres kopyalandı')),
                   _divider(c),
                   _tile(c, Icons.bug_report_outlined, 'Hata bildir',
                       subtitle: 'Hata şablonunu kopyala ve e-posta ile gönder',
@@ -1191,7 +1220,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   _tile(c, Icons.share_outlined, 'Arkadaşlarını davet et',
                       subtitle: 'Uygulama bağlantısını kopyala',
                       onTap: () => _copy(
-                          'Gettic - Gizlilik odaklı mesajlaşma. İndir: https://gettic.com.tr',
+                          'Gettic - Gizlilik odaklı mesajlaşma. İndir: https://gettic.dpdns.org',
                           'Davet bağlantısı kopyalandı')),
                 ]),
 

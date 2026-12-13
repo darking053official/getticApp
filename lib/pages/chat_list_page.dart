@@ -36,6 +36,8 @@ import 'friends_page.dart';
 import '../widgets/suggested_friends_card.dart';
 import '../widgets/group_avatar.dart';
 import '../widgets/app_toast.dart';
+import '../services/update_service.dart';
+import 'update_page.dart';
 import '../services/desktop_notifier.dart';
 import '../services/notification_privacy.dart';
 import 'settings_page.dart';
@@ -82,6 +84,7 @@ class _ChatListPageState extends State<ChatListPage>
   String _query = '';
   bool _loading = true;
   bool _syncing = false;
+  bool _updateChecked = false;
   String? _error;
   int _currentIndex = 0; // 0 Sohbetler, 1 Durum, 2 Meet, 3 Arşiv, 4 Ayarlar
 
@@ -96,6 +99,24 @@ class _ChatListPageState extends State<ChatListPage>
   String get _pinKey => 'chatlist_pinned_${_uid ?? 'anon'}';
   String get _archiveKey => 'chatlist_archived_${_uid ?? 'anon'}';
 
+  /// Uygulama açılışında (oturum kapalı değilken) bir kez yeni sürüm kontrolü.
+  /// Yeni sürüm varsa güncelleme ekranı tam ekran açılır.
+  Future<void> _checkUpdateOnStart() async {
+    if (_updateChecked || !mounted) return;
+    _updateChecked = true;
+    try {
+      final info = await UpdateService.instance.checkForUpdate();
+      if (info != null && mounted) {
+        await Navigator.of(context).push(MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => UpdatePage(info: info),
+        ));
+      }
+    } catch (_) {
+      // Açılışta güncelleme kontrolü sessizce geçilir
+    }
+  }
+
   // ==========================================
   // YAŞAM DÖNGÜSÜ
   // ==========================================
@@ -103,6 +124,7 @@ class _ChatListPageState extends State<ChatListPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdateOnStart());
 
     _pulse = AnimationController(
       vsync: this,
