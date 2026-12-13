@@ -15,6 +15,8 @@ import '../services/media_picker.dart';
 import '../widgets/group_avatar.dart';
 import '../widgets/desktop_title_bar.dart';
 import '../widgets/app_toast.dart';
+import 'package:flutter/gestures.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
 import '../services/sticker_service.dart';
 import 'package:file_picker/file_picker.dart';
@@ -274,6 +276,16 @@ class _CancelIntent extends Intent {
   const _CancelIntent();
 }
 
+/// Bağlantıyı cihazın varsayılan tarayıcısında açar
+Future<void> openExternalLink(BuildContext context, String url) async {
+  final uri = Uri.tryParse(url.startsWith('http') ? url : 'https://$url');
+  if (uri == null) return;
+  final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) {
+    AppToast.show(context, 'Bağlantı açılamadı', isError: true);
+  }
+}
+
 class ChatRoomPage extends StatefulWidget {
   final String conversationId;
   /// Birebir sohbette karşı kullanıcı. Grupta grup adını taşıyan yer tutucu.
@@ -362,7 +374,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   static const double _mediaSize = 220;
   String? _typingName;
   String? _mentionQuery;
-  Color _bubbleAccent = const Color(0xFF7F76A8);
+  /// Giden balon rengi: uygulama temasının ana rengi (seçenek yok)
+  Color get _bubbleAccent => context.appColors.primary;
   final Map<String, String> _memberAvatars = {};
   static const Map<String, List<Color>> kWallpaperPresets = {
   'tema': [Color(0xFF0B0B10), Color(0xFF15151D)], // gerçek renkler temadan okunur
@@ -372,17 +385,6 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     'rose': [AppBrand.c4A1942, AppBrand.c1A0B1F],
     'sunset': [AppBrand.c41295A, AppBrand.c2F0743],
   };
-  String get _bubbleKey => 'bubble_color_${widget.conversationId}';
-  // Balon renkleri: mat ve dengeli tonlar
-  static const List<Color> kBubbleColors = [
-    Color(0xFF7F76A8), // lavanta
-    Color(0xFF4B5A7A), // gece mavisi
-    Color(0xFF5E7D6B), // adaçayı
-    Color(0xFF9C7F5C), // kum
-    Color(0xFF9E6B7A), // toz pembe
-    Color(0xFF4A6F7A), // petrol
-    Color(0xFF4A4F5C), // grafit
-  ];
   // Parti 1: tepkiler (mesaj id -> emoji -> kullanıcı id listesi), sabitleme
   Map<String, Map<String, List<String>>> _reactionUsers = {};
   String? _pinnedId;
@@ -403,7 +405,6 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     AppState().setActiveConversation(widget.conversationId);
     _loadRecentEmojis();
     _loadCachedMessages();
-    _loadBubbleColor();
     _loadServerPrefs();
     _loadMyLastRead();
     _loadGroupAvatar();
@@ -435,21 +436,6 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     }
   }
 
-  Future<void> _loadBubbleColor() async {
-    final p = await SharedPreferences.getInstance();
-    final v = p.getInt(_bubbleKey);
-    if (v != null && mounted) setState(() => _bubbleAccent = Color(v));
-  }
-
-  Future<void> _setBubbleColor(Color c) async {
-    final p = await SharedPreferences.getInstance();
-    await p.setInt(_bubbleKey, c.value);
-    if (mounted) setState(() => _bubbleAccent = c);
-    try {
-      await ChatPrefsService.instance
-          .save(widget.conversationId, bubbleColor: c.value);
-    } catch (_) {}
-  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -831,14 +817,11 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     try {
       final row = await ChatPrefsService.instance.load(widget.conversationId);
       if (row == null || !mounted) return;
-      final bc = row['bubble_color'] as int?;
       final wp = row['wallpaper'] as String?;
       setState(() {
-        if (bc != null) _bubbleAccent = Color(bc);
         _wallpaper = wp;
       });
       final prefs = await SharedPreferences.getInstance();
-      if (bc != null) await prefs.setInt(_bubbleKey, bc);
       if (wp == null) {
         await prefs.remove(_wallpaperKey);
       } else {
@@ -1005,36 +988,6 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: Text('Baloncuk rengi',
-                    style: TextStyle(
-                        color: context.appColors.textPrimary, fontWeight: FontWeight.w600)),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-                child: Wrap(
-                  spacing: 12,
-                  children: [
-                    for (final c in kBubbleColors)
-                      GestureDetector(
-                        onTap: () {
-                          _setBubbleColor(c);
-                          setS(() {});
-                        },
-                        child: CircleAvatar(
-                          radius: 16,
-                          backgroundColor: c,
-                          child: _bubbleAccent.value == c.value
-                              ? const Icon(Icons.check, color: Colors.white, size: 18)
-                              : null,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpace.s12),
-              const SizedBox(height: AppSpace.s12),
               Container(
                 width: 40,
                 height: 4,
@@ -3139,7 +3092,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       {bool grouped = false}) {
     // Geniş ekranda (PC) baloncuk en fazla 420 px, telefonda ekranın %78'i
     final screenW = MediaQuery.of(context).size.width;
-    final maxW = screenW > 700 ? 420.0 : screenW * 0.78;
+    // Baloncuk en fazla ekranın %72'si (geniş ekranda 420 px)
+    final maxW = screenW > 700 ? 420.0 : screenW * 0.72;
     final bubbleColor = isMine ? _bubbleAccent : context.appColors.surface;
     final textColor = isMine ? Colors.white : context.appColors.textPrimary;
     final metaColor = isMine ? Colors.white70 : context.appColors.textSecondary;
@@ -3172,9 +3126,10 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           constraints: BoxConstraints(maxWidth: maxW),
           padding: _isMediaOnly(msg)
               ? const EdgeInsets.all(AppSpace.s2)
-              : const EdgeInsets.symmetric(horizontal: AppSpace.s10, vertical: AppSpace.s6),
+              : const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
           decoration: BoxDecoration(
             color: _isMediaOnly(msg) ? Colors.transparent : bubbleColor,
+            // Genel köşe 16 px; gönderen tarafındaki alt köşe 4 px (kuyruk)
             borderRadius: BorderRadius.only(
               topLeft: const Radius.circular(16),
               topRight: const Radius.circular(16),
@@ -3329,6 +3284,37 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     );
   }
 
+  /// Metin: bağlantılar tıklanınca varsayılan tarayıcıda açılır, @etiket ve <@id> çalışır
+  Widget _richText(String text, Color color) {
+    final base = TextStyle(color: color, fontSize: 15);
+    final urlRe = RegExp(r'https?://[^\s]+');
+    final spans = <InlineSpan>[];
+    void addMentions(String part) {
+      spans.addAll(buildMentionSpans(
+        part,
+        base,
+        onTapProfile: (id) => _openShortIdProfile(id),
+        onResolved: () {
+          if (mounted) setState(() {});
+        },
+      ));
+    }
+
+    var last = 0;
+    for (final m in urlRe.allMatches(text)) {
+      if (m.start > last) addMentions(text.substring(last, m.start));
+      final url = m.group(0)!;
+      spans.add(TextSpan(
+        text: url,
+        style: base.copyWith(decoration: TextDecoration.underline),
+        recognizer: TapGestureRecognizer()..onTap = () => openExternalLink(context, url),
+      ));
+      last = m.end;
+    }
+    if (last < text.length) addMentions(text.substring(last));
+    return Text.rich(TextSpan(style: base, children: spans));
+  }
+
   Widget _mentionText(String text, Color color) {
     final base = TextStyle(color: color, fontSize: 15);
     return Text.rich(TextSpan(
@@ -3412,7 +3398,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       default:
         final text = msg.content ?? '';
         final link = RegExp(r'https?://[^\s]+').firstMatch(text)?.group(0);
-        final body = _mentionText(text, textColor);
+        final body = _richText(text, textColor);
         if (link == null) return body;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -4918,13 +4904,7 @@ class _LinkPreviewCardState extends State<_LinkPreviewCard> {
           padding: const EdgeInsets.only(top: AppSpace.s6),
           child: InkWell(
             borderRadius: AppR.r10,
-            onTap: () {
-              Clipboard.setData(ClipboardData(text: widget.url));
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                content: Text('Bağlantı kopyalandı'),
-                behavior: SnackBarBehavior.floating,
-              ));
-            },
+            onTap: () => openExternalLink(context, widget.url),
             child: Container(
               width: 220,
               decoration: BoxDecoration(
