@@ -11,7 +11,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../main.dart' show appNavigatorKey;
+import 'meet_service.dart' show appNavigatorKey;
 import '../widgets/app_toast.dart';
 
 class ReminderService {

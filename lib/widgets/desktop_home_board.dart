@@ -178,11 +178,13 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
               ),
             LayoutBuilder(builder: (ctx, cons) {
             final cols = cons.maxWidth > 720 ? 2 : 1;
-            return GridView.count(
-              crossAxisCount: cols,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-              mainAxisExtent: 232,
+            return GridView(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: cols,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                mainAxisExtent: 232,
+              ),
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               children: ordered.map((id) {
@@ -223,7 +225,7 @@ class _BoardCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     return Container(
-      width: width,
+      width: double.infinity,
       padding: const EdgeInsets.all(AppSpace.s16),
       decoration: BoxDecoration(
         color: c.surface,
