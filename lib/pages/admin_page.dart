@@ -4,7 +4,7 @@
 // Yönetici paneli: iki sekme.
 //  - Kullanıcılar: ara, banla, ban kaldır (admin-users fonksiyonu)
 //  - Şikayetler: kullanıcıya göre gruplanmış açık şikayetler, ayrıntı, incelendi / reddet, banla
-// Yetki sunucuda kontrol edilir (profiles.role = 'admin'). Bu sayfa yalnızca görünüm ve çağrılar.
+// Yetki sunucuda kontrol ilir (profiles.role = 'admin'). Bu sayfa yalnızca görünüm ve çağrılar.
 // ============================================================
 
 import 'dart:async';
