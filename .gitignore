@@ -42,3 +42,6 @@ migrate_working_dir/
 
 # Coverage
 coverage/
+
+# Null
+.null
