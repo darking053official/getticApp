@@ -42,6 +42,7 @@ import '../services/app_lock.dart';
 import '../widgets/desktop_title_bar.dart';
 import 'package:flutter/services.dart';
 import '../services/update_service.dart';
+import '../widgets/story_ring.dart';
 import 'update_page.dart';
 import '../services/desktop_notifier.dart';
 import '../services/notification_privacy.dart';
@@ -413,7 +414,10 @@ class _ChatListPageState extends State<ChatListPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdateOnStart());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkUpdateOnStart();
+      StoryRings.refresh();
+    });
 
     _pulse = AnimationController(
       vsync: this,
@@ -2016,20 +2020,23 @@ class _ChatListPageState extends State<ChatListPage>
             leading: Stack(
               clipBehavior: Clip.none,
               children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: c.primary,
-                  backgroundImage:
-                      hasAvatar ? CachedNetworkImageProvider(avatarUrl) : null,
-                  child: !hasAvatar
-                      ? Text(
-                          username.isNotEmpty ? username[0].toUpperCase() : '?',
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: AppFont.f22,
-                              fontWeight: FontWeight.bold),
-                        )
-                      : null,
+                StoryRingAvatar(
+                  userId: (otherUser['id'] ?? '').toString(),
+                  child: CircleAvatar(
+                    radius: 28,
+                    backgroundColor: c.primary,
+                    backgroundImage:
+                        hasAvatar ? CachedNetworkImageProvider(avatarUrl) : null,
+                    child: !hasAvatar
+                        ? Text(
+                            username.isNotEmpty ? username[0].toUpperCase() : '?',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: AppFont.f22,
+                                fontWeight: FontWeight.bold),
+                          )
+                        : null,
+                  ),
                 ),
                 if (isOnline)
                   Positioned(
