@@ -362,7 +362,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   static const double _mediaSize = 220;
   String? _typingName;
   String? _mentionQuery;
-  Color _bubbleAccent = AppBrand.c8B5CF6;
+  Color _bubbleAccent = const Color(0xFF7F76A8);
   final Map<String, String> _memberAvatars = {};
   static const Map<String, List<Color>> kWallpaperPresets = {
     'ocean': [AppBrand.c0F2027, AppBrand.c2C5364],
@@ -372,9 +372,15 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     'sunset': [AppBrand.c41295A, AppBrand.c2F0743],
   };
   String get _bubbleKey => 'bubble_color_${widget.conversationId}';
+  // Balon renkleri: mat ve dengeli tonlar
   static const List<Color> kBubbleColors = [
-    AppBrand.c8B5CF6, AppBrand.c2563EB, AppBrand.c0D9488, AppBrand.cDB2777,
-    AppBrand.cEA580C, AppBrand.c16A34A, AppBrand.c475569,
+    Color(0xFF7F76A8), // lavanta
+    Color(0xFF4B5A7A), // gece mavisi
+    Color(0xFF5E7D6B), // adaçayı
+    Color(0xFF9C7F5C), // kum
+    Color(0xFF9E6B7A), // toz pembe
+    Color(0xFF4A6F7A), // petrol
+    Color(0xFF4A4F5C), // grafit
   ];
   // Parti 1: tepkiler (mesaj id -> emoji -> kullanıcı id listesi), sabitleme
   Map<String, Map<String, List<String>>> _reactionUsers = {};
