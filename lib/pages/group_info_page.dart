@@ -1,6 +1,6 @@
 // ============================================================
 // lib/pages/group_info_page.dart
-// (.txt olarak verildi. Projeye eklerken adını group_info_page.dart yapın.)
+// (.txt olarak verildi. Projeye eklerken adını group_info_page.dart ya
 // Grup bilgileri: fotoğraf, ad, üyeler, üye ekle/çıkar, yönetici devri,
 // gruptan ayrılma. Geri dönüş: yeni grup adı (String) ya da '__left__'.
 // ============================================================
