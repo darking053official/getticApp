@@ -36,6 +36,11 @@ import 'friends_page.dart';
 import '../widgets/suggested_friends_card.dart';
 import '../widgets/group_avatar.dart';
 import '../widgets/app_toast.dart';
+import '../services/safety_service.dart';
+import '../core/app_settings.dart';
+import '../services/app_lock.dart';
+import '../widgets/desktop_title_bar.dart';
+import 'package:flutter/services.dart';
 import '../services/update_service.dart';
 import 'update_page.dart';
 import '../services/desktop_notifier.dart';
@@ -62,6 +67,122 @@ class ChatListPage extends StatefulWidget {
   @override
   State<ChatListPage> createState() => _ChatListPageState();
 }
+
+/// Masaüstü klavye kısayolları
+class _SearchIntent extends Intent {
+  const _SearchIntent();
+}
+
+class _NewChatIntent extends Intent {
+  const _NewChatIntent();
+}
+
+class _SettingsIntent extends Intent {
+  const _SettingsIntent();
+}
+
+class _CloseChatIntent extends Intent {
+  const _CloseChatIntent();
+}
+
+class _HelpIntent extends Intent {
+  const _HelpIntent();
+}
+
+class _NextChatIntent extends Intent {
+  final int step; // +1 aşağı, -1 yukarı
+  const _NextChatIntent(this.step);
+}
+
+class _OpenNthIntent extends Intent {
+  final int n; // 1-based
+  const _OpenNthIntent(this.n);
+}
+
+class _NewGroupIntent extends Intent {
+  const _NewGroupIntent();
+}
+
+class _LockIntent extends Intent {
+  const _LockIntent();
+}
+
+class _MarkUnreadIntent extends Intent {
+  const _MarkUnreadIntent();
+}
+
+class _ArchiveSelIntent extends Intent {
+  const _ArchiveSelIntent();
+}
+
+class _PinSelIntent extends Intent {
+  const _PinSelIntent();
+}
+
+class _MuteSelIntent extends Intent {
+  const _MuteSelIntent();
+}
+
+class _BlockSelIntent extends Intent {
+  const _BlockSelIntent();
+}
+
+class _ZoomIntent extends Intent {
+  final double delta; // 0 = sıfırla
+  const _ZoomIntent(this.delta);
+}
+
+class _TabIntent extends Intent {
+  final int index;
+  const _TabIntent(this.index);
+}
+
+const Map<ShortcutActivator, Intent> kDesktopShortcuts = {
+  // Arama ve yeni sohbet
+  SingleActivator(LogicalKeyboardKey.keyK, control: true): _SearchIntent(),
+  SingleActivator(LogicalKeyboardKey.slash, control: true, alt: true): _SearchIntent(),
+  SingleActivator(LogicalKeyboardKey.keyK, alt: true): _SearchIntent(),
+  SingleActivator(LogicalKeyboardKey.keyN, control: true): _NewChatIntent(),
+  SingleActivator(LogicalKeyboardKey.keyN, control: true, alt: true): _NewChatIntent(),
+  SingleActivator(LogicalKeyboardKey.keyN, control: true, shift: true): _NewGroupIntent(),
+  // Ayarlar, yardım, kapat
+  SingleActivator(LogicalKeyboardKey.comma, control: true): _SettingsIntent(),
+  SingleActivator(LogicalKeyboardKey.keyS, alt: true): _SettingsIntent(),
+  SingleActivator(LogicalKeyboardKey.keyL, alt: true): _LockIntent(),
+  SingleActivator(LogicalKeyboardKey.keyU, control: true, shift: true): _MarkUnreadIntent(),
+  SingleActivator(LogicalKeyboardKey.keyW, control: true): _CloseChatIntent(),
+  SingleActivator(LogicalKeyboardKey.escape): _CloseChatIntent(),
+  SingleActivator(LogicalKeyboardKey.slash, control: true): _HelpIntent(),
+  // Sohbetler arasında gezinme
+  SingleActivator(LogicalKeyboardKey.bracketRight, control: true): _NextChatIntent(1),
+  SingleActivator(LogicalKeyboardKey.bracketLeft, control: true): _NextChatIntent(-1),
+  SingleActivator(LogicalKeyboardKey.arrowDown, control: true): _NextChatIntent(1),
+  SingleActivator(LogicalKeyboardKey.arrowUp, control: true): _NextChatIntent(-1),
+  SingleActivator(LogicalKeyboardKey.digit1, control: true): _OpenNthIntent(1),
+  SingleActivator(LogicalKeyboardKey.digit2, control: true): _OpenNthIntent(2),
+  SingleActivator(LogicalKeyboardKey.digit3, control: true): _OpenNthIntent(3),
+  SingleActivator(LogicalKeyboardKey.digit4, control: true): _OpenNthIntent(4),
+  SingleActivator(LogicalKeyboardKey.digit5, control: true): _OpenNthIntent(5),
+  SingleActivator(LogicalKeyboardKey.digit6, control: true): _OpenNthIntent(6),
+  SingleActivator(LogicalKeyboardKey.digit7, control: true): _OpenNthIntent(7),
+  SingleActivator(LogicalKeyboardKey.digit8, control: true): _OpenNthIntent(8),
+  SingleActivator(LogicalKeyboardKey.digit9, control: true): _OpenNthIntent(9),
+  // Seçili sohbet işlemleri
+  SingleActivator(LogicalKeyboardKey.keyA, control: true, shift: true): _ArchiveSelIntent(),
+  SingleActivator(LogicalKeyboardKey.keyP, control: true, alt: true, shift: true): _PinSelIntent(),
+  SingleActivator(LogicalKeyboardKey.keyM, control: true, shift: true): _MuteSelIntent(),
+  SingleActivator(LogicalKeyboardKey.keyB, control: true, shift: true): _BlockSelIntent(),
+  // Sekmeler: Alt + 1..5
+  SingleActivator(LogicalKeyboardKey.digit1, alt: true): _TabIntent(0),
+  SingleActivator(LogicalKeyboardKey.digit2, alt: true): _TabIntent(1),
+  SingleActivator(LogicalKeyboardKey.digit3, alt: true): _TabIntent(2),
+  SingleActivator(LogicalKeyboardKey.digit4, alt: true): _TabIntent(3),
+  SingleActivator(LogicalKeyboardKey.digit5, alt: true): _TabIntent(4),
+  // Yakınlaştırma (yazı boyutu)
+  SingleActivator(LogicalKeyboardKey.equal, control: true): _ZoomIntent(0.1),
+  SingleActivator(LogicalKeyboardKey.minus, control: true): _ZoomIntent(-0.1),
+  SingleActivator(LogicalKeyboardKey.digit0, control: true): _ZoomIntent(0),
+};
 
 class _ChatListPageState extends State<ChatListPage>
     with TickerProviderStateMixin, WidgetsBindingObserver {
@@ -98,6 +219,174 @@ class _ChatListPageState extends State<ChatListPage>
       _service.currentUser?.id ?? Supabase.instance.client.auth.currentUser?.id;
   String get _pinKey => 'chatlist_pinned_${_uid ?? 'anon'}';
   String get _archiveKey => 'chatlist_archived_${_uid ?? 'anon'}';
+
+  /// Seçili sohbetin kimliği ve kaydı
+  Map<String, dynamic>? _selectedItem() {
+    final id = DesktopSelection.current.value?.conversationId;
+    if (id == null) return null;
+    for (final it in _all) {
+      if (it['conversation_id']?.toString() == id) return it;
+    }
+    return null;
+  }
+
+  void _withSelected(void Function(String id) action) {
+    final it = _selectedItem();
+    if (it == null) {
+      _snack('Önce bir sohbet seçin');
+      return;
+    }
+    action(it['conversation_id'].toString());
+  }
+
+  /// n. sohbeti (listedeki sıraya göre, 1 tabanlı) açar
+  void _openNth(int n) {
+    if (n < 1 || n > _view.length) return;
+    final item = _view[n - 1];
+    if (item['is_group'] == true) {
+      _openGroup(item);
+    } else {
+      _openChat(item, item['other_user']);
+    }
+  }
+
+  /// Sohbeti okunmadı olarak işaretler (rozet görünür), listeyi yeniler
+  Future<void> _markUnread(String id) async {
+    try {
+      await Supabase.instance.client.rpc('mark_conversation_unread', params: {'p_conv': id});
+      await _load();
+      _snack('Sohbet okunmadı olarak işaretlendi');
+    } catch (e) {
+      _snack('Hata: $e', isError: true);
+    }
+  }
+
+  /// Seçili sohbeti sessize alır (bildirimler kapanır)
+  Future<void> _muteSelected(String id) async {
+    try {
+      await _service.setMuted(id, true);
+      _snack('Sohbet sessize alındı');
+    } catch (e) {
+      _snack('Hata: $e', isError: true);
+    }
+  }
+
+  /// Seçili birebir sohbetteki kişiyi engeller
+  Future<void> _blockSelected() async {
+    final it = _selectedItem();
+    if (it == null) {
+      _snack('Önce bir sohbet seçin');
+      return;
+    }
+    if (it['is_group'] == true) {
+      _snack('Gruplar engellenemez');
+      return;
+    }
+    final other = it['other_user'];
+    final otherId = other is Map ? other['id']?.toString() : null;
+    if (otherId == null) return;
+    try {
+      await SafetyService.instance.block(otherId);
+      _snack('Kişi engellendi');
+    } catch (e) {
+      _snack('Hata: $e', isError: true);
+    }
+  }
+
+  /// Yazı boyutunu (yakınlaştırma) ayarlar; 0 ise varsayılana döner
+  Future<void> _zoom(double delta) async {
+    final cur = AppSettings.instance.fontScale;
+    final next = delta == 0 ? 1.0 : (cur + delta).clamp(0.8, 1.5).toDouble();
+    await AppSettings.instance.update(() => AppSettings.instance.fontScale = next);
+    _snack('Yazı boyutu: %${(next * 100).round()}');
+  }
+
+  /// Listedeki sonraki/önceki sohbeti açar (masaüstü seçimi)
+  void _stepChat(int step) {
+    if (_view.isEmpty || _currentIndex != 0) return;
+    final sel = DesktopSelection.current.value?.conversationId;
+    var idx = _view.indexWhere((it) => (it['conversation_id']?.toString()) == sel);
+    idx = (idx + step) % _view.length;
+    if (idx < 0) idx += _view.length;
+    final item = _view[idx];
+    final isGroup = item['is_group'] == true;
+    if (isGroup) {
+      _openGroup(item);
+    } else {
+      _openChat(item, item['other_user']);
+    }
+  }
+
+  /// Ctrl+/ ile kısayol listesi
+  void _showShortcutHelp() {
+    final c = context.appColors;
+    const rows = [
+      ('Ctrl + K  /  Ctrl + Alt + /', 'Sohbet ara'),
+      ('Ctrl + N  /  Ctrl + Alt + N', 'Yeni sohbet'),
+      ('Ctrl + Shift + N', 'Yeni grup'),
+      ('Ctrl + ,  /  Alt + S', 'Ayarlar'),
+      ('Ctrl + W  /  Esc', 'Açık sohbeti kapat'),
+      ('Ctrl + [  /  Ctrl + ]', 'Önceki / sonraki sohbet'),
+      ('Ctrl + 1 … 9', 'Listedeki n. sohbeti aç'),
+      ('Alt + 1 … 5', 'Sekmeler: Sohbetler, Durum, Meet, Arşiv, Ayarlar'),
+      ('Ctrl + Shift + A', 'Seçili sohbeti arşivle'),
+      ('Ctrl + Alt + Shift + P', 'Seçili sohbeti sabitle'),
+      ('Ctrl + Shift + M', 'Seçili sohbeti sessize al'),
+      ('Ctrl + Shift + B', 'Seçili kişiyi engelle'),
+      ('Ctrl + =  /  Ctrl + -  /  Ctrl + 0', 'Yakınlaştır / uzaklaştır / sıfırla'),
+      ('Ctrl + /', 'Bu listeyi göster'),
+      ('Sohbette: Ctrl + F  /  Ctrl + Shift + F', 'Mesajlarda ara'),
+      ('Sohbette: Ctrl + E  /  Ctrl + Alt + E', 'Emoji paneli'),
+      ('Sohbette: Ctrl + Alt + S', 'Çıkartma paneli'),
+      ('Sohbette: Ctrl + Alt + G', 'GIF paneli'),
+      ('Sohbette: Alt + A  /  Ctrl + Alt + A', 'Ek menüsü'),
+      ('Sohbette: Alt + R', 'Son gelen mesajı yanıtla'),
+      ('Sohbette: Ctrl + Alt + D', 'Son mesajı ilet'),
+      ('Sohbette: Ctrl + ↑', 'Son mesajımı düzenle'),
+      ('Sohbette: Alt + I', 'Sohbet bilgisi'),
+      ('Sohbette: Enter / Shift + Enter', 'Gönder / yeni satır'),
+    ];
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: c.surface,
+        title: Text('Klavye kısayolları', style: TextStyle(color: c.textPrimary)),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final r in rows)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: c.surfaceVariant,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: c.border),
+                        ),
+                        child: Text(r.$1,
+                            style: TextStyle(color: c.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(r.$2, style: TextStyle(color: c.textSecondary, fontSize: 13)),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Kapat')),
+        ],
+      ),
+    );
+  }
 
   /// Uygulama açılışında (oturum kapalı değilken) bir kez yeni sürüm kontrolü.
   /// Yeni sürüm varsa güncelleme ekranı tam ekran açılır.
@@ -895,7 +1184,78 @@ class _ChatListPageState extends State<ChatListPage>
     final c = context.appColors;
     final archive = _currentIndex == 3;
 
-    return PopScope(
+    return Shortcuts(
+      shortcuts: isDesktopShell ? kDesktopShortcuts : const {},
+      child: Actions(
+        actions: {
+          _SearchIntent: CallbackAction<_SearchIntent>(onInvoke: (_) {
+            if (_currentIndex != 0) setState(() { _currentIndex = 0; _rebuildView(); });
+            _searchFocus.requestFocus();
+            return null;
+          }),
+          _NewChatIntent: CallbackAction<_NewChatIntent>(onInvoke: (_) {
+            _newChat();
+            return null;
+          }),
+          _SettingsIntent: CallbackAction<_SettingsIntent>(onInvoke: (_) {
+            setState(() { _currentIndex = 4; _rebuildView(); });
+            return null;
+          }),
+          _CloseChatIntent: CallbackAction<_CloseChatIntent>(onInvoke: (_) {
+            DesktopSelection.clear();
+            return null;
+          }),
+          _HelpIntent: CallbackAction<_HelpIntent>(onInvoke: (_) {
+            _showShortcutHelp();
+            return null;
+          }),
+          _OpenNthIntent: CallbackAction<_OpenNthIntent>(onInvoke: (intent) {
+            _openNth((intent as _OpenNthIntent).n);
+            return null;
+          }),
+          _LockIntent: CallbackAction<_LockIntent>(onInvoke: (_) {
+            AppLock.instance.lockNow(context);
+            return null;
+          }),
+          _MarkUnreadIntent: CallbackAction<_MarkUnreadIntent>(onInvoke: (_) {
+            _withSelected((id) => _markUnread(id));
+            return null;
+          }),
+          _NewGroupIntent: CallbackAction<_NewGroupIntent>(onInvoke: (_) {
+            _newGroup();
+            return null;
+          }),
+          _ArchiveSelIntent: CallbackAction<_ArchiveSelIntent>(onInvoke: (_) {
+            _withSelected((id) => _toggleArchive(id));
+            return null;
+          }),
+          _PinSelIntent: CallbackAction<_PinSelIntent>(onInvoke: (_) {
+            _withSelected((id) => _togglePin(id));
+            return null;
+          }),
+          _MuteSelIntent: CallbackAction<_MuteSelIntent>(onInvoke: (_) {
+            _withSelected((id) => _muteSelected(id));
+            return null;
+          }),
+          _BlockSelIntent: CallbackAction<_BlockSelIntent>(onInvoke: (_) {
+            _blockSelected();
+            return null;
+          }),
+          _ZoomIntent: CallbackAction<_ZoomIntent>(onInvoke: (intent) {
+            _zoom((intent as _ZoomIntent).delta);
+            return null;
+          }),
+          _NextChatIntent: CallbackAction<_NextChatIntent>(onInvoke: (intent) {
+            _stepChat((intent as _NextChatIntent).step);
+            return null;
+          }),
+          _TabIntent: CallbackAction<_TabIntent>(onInvoke: (intent) {
+            final i = (intent as _TabIntent).index;
+            if (_currentIndex != i) setState(() { _currentIndex = i; _rebuildView(); });
+            return null;
+          }),
+        },
+        child: PopScope(
       canPop: _currentIndex == 0,
       onPopInvoked: (didPop) {
         if (!didPop && _currentIndex != 0) {
@@ -922,6 +1282,8 @@ class _ChatListPageState extends State<ChatListPage>
               body: _mainBody(c, archive),
               bottomNavigationBar: _buildBottomNav(c),
             ),
+        ),
+      ),
     );
   }
 

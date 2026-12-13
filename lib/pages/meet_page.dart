@@ -14,6 +14,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -24,6 +25,23 @@ import '../services/call_tone.dart';
 import '../services/meet_log.dart';
 import '../services/meet_service.dart';
 import '../services/screen_share_native.dart';
+import '../core/design_tokens.dart';
+
+class _CallMuteIntent extends Intent {
+  const _CallMuteIntent();
+}
+
+class _CallCameraIntent extends Intent {
+  const _CallCameraIntent();
+}
+
+class _CallShareIntent extends Intent {
+  const _CallShareIntent();
+}
+
+class _CallHangUpIntent extends Intent {
+  const _CallHangUpIntent();
+}
 
 class MeetCallPage extends StatefulWidget {
   final String callId;
@@ -570,7 +588,7 @@ class _MeetCallPageState extends State<MeetCallPage> {
 
   Widget _logOverlay() {
     return Container(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(AppSpace.s6),
       decoration: BoxDecoration(
         color: Colors.black.withOpacity(0.72),
         borderRadius: BorderRadius.circular(8),
@@ -584,7 +602,7 @@ class _MeetCallPageState extends State<MeetCallPage> {
               const Text('LOG',
                   style: TextStyle(
                       color: Colors.white70,
-                      fontSize: 11,
+                      fontSize: AppFont.f11,
                       fontWeight: FontWeight.bold)),
               const Spacer(),
               IconButton(
@@ -598,7 +616,7 @@ class _MeetCallPageState extends State<MeetCallPage> {
                   _snack('Log kopyalandı');
                 },
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.s12),
               GestureDetector(
                 onTap: () => setState(() => _logOpen = !_logOpen),
                 child: Icon(_logOpen ? Icons.expand_less : Icons.expand_more,
@@ -614,7 +632,7 @@ class _MeetCallPageState extends State<MeetCallPage> {
                 child: SelectableText(
                   MeetLog.text,
                   style: const TextStyle(
-                      color: Colors.white, fontSize: 10, fontFamily: 'monospace'),
+                      color: Colors.white, fontSize: AppFont.f10, fontFamily: 'monospace'),
                 ),
               ),
             ),
@@ -772,7 +790,40 @@ class _MeetCallPageState extends State<MeetCallPage> {
   }
 
   @override
+  /// Arama kısayolları: Ctrl+Alt+M mikrofon, Ctrl+Alt+V kamera, Ctrl+Alt+S ekran, Ctrl+Alt+W bitir
   Widget build(BuildContext context) {
+    return Shortcuts(
+      shortcuts: const {
+        SingleActivator(LogicalKeyboardKey.keyM, control: true, alt: true): _CallMuteIntent(),
+        SingleActivator(LogicalKeyboardKey.keyV, control: true, alt: true): _CallCameraIntent(),
+        SingleActivator(LogicalKeyboardKey.keyS, control: true, alt: true): _CallShareIntent(),
+        SingleActivator(LogicalKeyboardKey.keyW, control: true, alt: true): _CallHangUpIntent(),
+      },
+      child: Actions(
+        actions: {
+          _CallMuteIntent: CallbackAction<_CallMuteIntent>(onInvoke: (_) {
+            _toggleMute();
+            return null;
+          }),
+          _CallCameraIntent: CallbackAction<_CallCameraIntent>(onInvoke: (_) {
+            _toggleCamera();
+            return null;
+          }),
+          _CallShareIntent: CallbackAction<_CallShareIntent>(onInvoke: (_) {
+            if (_screenShareSupported) _toggleScreenShare();
+            return null;
+          }),
+          _CallHangUpIntent: CallbackAction<_CallHangUpIntent>(onInvoke: (_) {
+            _hangUp();
+            return null;
+          }),
+        },
+        child: _buildCall(context),
+      ),
+    );
+  }
+
+  Widget _buildCall(BuildContext context) {
     final c = context.appColors;
     final hasRemote = _remoteView.srcObject != null || _screenView.srcObject != null;
 
@@ -803,11 +854,11 @@ class _MeetCallPageState extends State<MeetCallPage> {
                                   fontSize: 32, color: Colors.white),
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpace.s16),
                           Text(widget.remoteName,
                               style: const TextStyle(
-                                  color: Colors.white, fontSize: 18)),
-                          const SizedBox(height: 6),
+                                  color: Colors.white, fontSize: AppFont.f18)),
+                          const SizedBox(height: AppSpace.s6),
                           Text(_statusText,
                               style: const TextStyle(color: Colors.white70)),
                         ],
@@ -816,8 +867,8 @@ class _MeetCallPageState extends State<MeetCallPage> {
             ),
             if (widget.video)
               Positioned(
-                top: 12,
-                right: 12,
+                top: AppSpace.s12,
+                right: AppSpace.s12,
                 width: 110,
                 height: 150,
                 child: ClipRRect(
@@ -829,15 +880,15 @@ class _MeetCallPageState extends State<MeetCallPage> {
               ),
             if (AppSettings.instance.detailedLog)
               Positioned(
-                top: 8,
-                left: 8,
+                top: AppSpace.s8,
+                left: AppSpace.s8,
                 width: 300,
                 child: _logOverlay(),
               ),
             Positioned(
               left: 0,
               right: 0,
-              bottom: 24,
+              bottom: AppSpace.s24,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -846,21 +897,21 @@ class _MeetCallPageState extends State<MeetCallPage> {
                     onTap: _toggleMute,
                     color: _muted ? Colors.white24 : Colors.white12,
                   ),
-                  const SizedBox(width: 18),
+                  const SizedBox(width: AppSpace.s18),
                   if (widget.video)
                     _circle(
                       icon: _cameraOff ? Icons.videocam_off : Icons.videocam,
                       onTap: _toggleCamera,
                       color: _cameraOff ? Colors.white24 : Colors.white12,
                     ),
-                  const SizedBox(width: 18),
+                  const SizedBox(width: AppSpace.s18),
                   if (Platform.isAndroid) ...[
                     _circle(
                       icon: _speakerOn ? Icons.volume_up : Icons.hearing,
                       onTap: _toggleSpeaker,
                       color: Colors.white12,
                     ),
-                    const SizedBox(width: 18),
+                    const SizedBox(width: AppSpace.s18),
                   ],
                   if (widget.video && Platform.isAndroid) ...[
                     _circle(
@@ -868,7 +919,7 @@ class _MeetCallPageState extends State<MeetCallPage> {
                       onTap: _switchCamera,
                       color: Colors.white12,
                     ),
-                    const SizedBox(width: 18),
+                    const SizedBox(width: AppSpace.s18),
                   ],
                   if (_screenShareSupported) ...[
                     _circle(
@@ -876,7 +927,7 @@ class _MeetCallPageState extends State<MeetCallPage> {
                       onTap: _toggleScreenShare,
                       color: _sharing ? c.primary : Colors.white12,
                     ),
-                    const SizedBox(width: 18),
+                    const SizedBox(width: AppSpace.s18),
                   ],
                   _circle(
                     icon: Icons.call_end,

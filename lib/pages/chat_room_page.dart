@@ -276,6 +276,50 @@ class _CancelIntent extends Intent {
   const _CancelIntent();
 }
 
+class _FindIntent extends Intent {
+  const _FindIntent();
+}
+
+class _EmojiIntent extends Intent {
+  const _EmojiIntent();
+}
+
+class _GifIntent extends Intent {
+  const _GifIntent();
+}
+
+class _AttachIntent extends Intent {
+  const _AttachIntent();
+}
+
+class _ReplyLastIntent extends Intent {
+  const _ReplyLastIntent();
+}
+
+class _ForwardLastIntent extends Intent {
+  const _ForwardLastIntent();
+}
+
+class _EditLastIntent extends Intent {
+  const _EditLastIntent();
+}
+
+class _InfoIntent extends Intent {
+  const _InfoIntent();
+}
+
+class _StarIntent extends Intent {
+  const _StarIntent();
+}
+
+class _SpeedUpIntent extends Intent {
+  const _SpeedUpIntent();
+}
+
+class _SpeedDownIntent extends Intent {
+  const _SpeedDownIntent();
+}
+
 /// Bağlantıyı cihazın varsayılan tarayıcısında açar
 Future<void> openExternalLink(BuildContext context, String url) async {
   final uri = Uri.tryParse(url.startsWith('http') ? url : 'https://$url');
@@ -535,6 +579,43 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       out.add(p.toMessage(me ?? '', widget.conversationId));
     }
     return out;
+  }
+
+  /// Mesajı yıldızlar ya da yıldızı kaldırır (starred_messages tablosu, kendi kaydım)
+  Future<void> _toggleStar(Message m) async {
+    final me = _service.currentUser?.id;
+    if (me == null) return;
+    final id = m.id.toString();
+    try {
+      final client = Supabase.instance.client;
+      final existing = await client
+          .from('starred_messages')
+          .select('message_id')
+          .eq('user_id', me)
+          .eq('message_id', id)
+          .maybeSingle();
+      if (existing != null) {
+        await client.from('starred_messages').delete().eq('user_id', me).eq('message_id', id);
+        _showSnack('Yıldız kaldırıldı');
+      } else {
+        await client.from('starred_messages').insert({'user_id': me, 'message_id': id});
+        _showSnack('Mesaj yıldızlandı');
+      }
+    } catch (e) {
+      _showSnack('Yıldızlanamadı: $e', isError: true);
+    }
+  }
+
+  /// Son mesaj: mine true ise benim, false ise karşı tarafın, null ise herhangi biri
+  Message? _lastMessage({required bool? mine}) {
+    final me = _service.currentUser?.id;
+    for (final m in _messages.reversed) {
+      if (m.isDeleted) continue;
+      if (mine == null) return m;
+      final isMine = m.senderId == me;
+      if (isMine == mine) return m;
+    }
+    return null;
   }
 
   void _toggleEmoji() {
@@ -3805,6 +3886,22 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 child: Shortcuts(
                   shortcuts: isDesktopShell
                       ? const {
+                          SingleActivator(LogicalKeyboardKey.keyF, control: true): _FindIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyF, control: true, shift: true): _FindIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyE, control: true): _EmojiIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyE, control: true, alt: true): _EmojiIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyS, control: true, alt: true): _EmojiIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyG, control: true, alt: true): _GifIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyA, control: true, alt: true): _AttachIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyA, alt: true): _AttachIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyR, alt: true): _ReplyLastIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyD, control: true, alt: true): _ForwardLastIntent(),
+                          SingleActivator(LogicalKeyboardKey.arrowUp, control: true): _EditLastIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyI, alt: true): _InfoIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyP, control: true, alt: true): _InfoIntent(),
+                          SingleActivator(LogicalKeyboardKey.digit8, alt: true): _StarIntent(),
+                          SingleActivator(LogicalKeyboardKey.period, shift: true): _SpeedUpIntent(),
+                          SingleActivator(LogicalKeyboardKey.comma, shift: true): _SpeedDownIntent(),
                           SingleActivator(LogicalKeyboardKey.enter): _SendIntent(),
                           SingleActivator(LogicalKeyboardKey.escape): _CancelIntent(),
                         }
@@ -3813,6 +3910,58 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     actions: {
                       _SendIntent: CallbackAction<_SendIntent>(onInvoke: (_) {
                         _send();
+                        return null;
+                      }),
+                      _FindIntent: CallbackAction<_FindIntent>(onInvoke: (_) {
+                        _showSearchSheet();
+                        return null;
+                      }),
+                      _EmojiIntent: CallbackAction<_EmojiIntent>(onInvoke: (_) {
+                        _toggleEmoji();
+                        return null;
+                      }),
+                      _GifIntent: CallbackAction<_GifIntent>(onInvoke: (_) {
+                        _showGifSearch();
+                        return null;
+                      }),
+                      _AttachIntent: CallbackAction<_AttachIntent>(onInvoke: (_) {
+                        _showAttachmentMenu();
+                        return null;
+                      }),
+                      _ReplyLastIntent: CallbackAction<_ReplyLastIntent>(onInvoke: (_) {
+                        final m = _lastMessage(mine: false);
+                        if (m != null) _startReply(m);
+                        return null;
+                      }),
+                      _ForwardLastIntent: CallbackAction<_ForwardLastIntent>(onInvoke: (_) {
+                        final m = _lastMessage(mine: null);
+                        if (m != null) _showForwardSheet(m);
+                        return null;
+                      }),
+                      _EditLastIntent: CallbackAction<_EditLastIntent>(onInvoke: (_) {
+                        final m = _lastMessage(mine: true);
+                        if (m != null) _editMessageDialog(m);
+                        return null;
+                      }),
+                      _StarIntent: CallbackAction<_StarIntent>(onInvoke: (_) {
+                        final m = _lastMessage(mine: null);
+                        if (m != null) _toggleStar(m);
+                        return null;
+                      }),
+                      _SpeedUpIntent: CallbackAction<_SpeedUpIntent>(onInvoke: (_) {
+                        _AudioPlayerTileState.active?.stepSpeed(1);
+                        return null;
+                      }),
+                      _SpeedDownIntent: CallbackAction<_SpeedDownIntent>(onInvoke: (_) {
+                        _AudioPlayerTileState.active?.stepSpeed(-1);
+                        return null;
+                      }),
+                      _InfoIntent: CallbackAction<_InfoIntent>(onInvoke: (_) {
+                        if (widget.isGroup) {
+                          _openGroupInfo();
+                        } else {
+                          _openProfilePreview();
+                        }
                         return null;
                       }),
                       _CancelIntent: CallbackAction<_CancelIntent>(onInvoke: (_) {
@@ -4094,6 +4243,19 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
     return '$m:$s';
   }
 
+  /// Klavye kısayolu için: son oynatılan sesli mesaj
+  static _AudioPlayerTileState? active;
+
+  /// Hızı bir adım ileri (+1) ya da geri (-1) alır
+  Future<void> stepSpeed(int dir) async {
+    _speedIndex = (_speedIndex + dir) % _speeds.length;
+    if (_speedIndex < 0) _speedIndex += _speeds.length;
+    try {
+      await _player.setSpeed(_speeds[_speedIndex]);
+    } catch (_) {}
+    if (mounted) setState(() {});
+  }
+
   Future<void> _cycleSpeed() async {
     _speedIndex = (_speedIndex + 1) % _speeds.length;
     try {
@@ -4104,6 +4266,7 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
 
   Future<void> _toggle() async {
     if (_loading) return;
+    _AudioPlayerTileState.active = this;
     try {
       if (!_loaded) {
         setState(() {

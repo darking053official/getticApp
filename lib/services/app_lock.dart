@@ -1,6 +1,9 @@
+// ============================================================
 // lib/services/app_lock.dart
+// (.txt olarak verildi. Projeye eklerken adını app_lock.dart yapın.)
 // Uygulama kilidi: uygulama 30 saniyeden uzun arka planda kaldıysa PIN sorulur.
 // PIN, PBKDF2 (tuzlu) ile saklanır. Parmak izi bu sürümde yok.
+// ============================================================
 
 import 'dart:convert';
 import 'dart:math';
@@ -12,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme.dart';
 import 'web_crypto.dart';
+import '../core/design_tokens.dart';
 
 class AppLock {
   AppLock._();
@@ -68,6 +72,13 @@ class AppLock {
   }
 
   /// Uygulama ön plana geldiğinde çağrılır. Süre dolduysa kilit ekranını açar.
+  /// Uygulamayı hemen kilitler (kilit ekranını açar). Kilit kapalıysa hiçbir şey yapmaz.
+  Future<void> lockNow(BuildContext context) async {
+    if (!enabled) return;
+    _pausedAt = DateTime.now().subtract(const Duration(days: 1));
+    await onResume(context);
+  }
+
   Future<void> onResume(BuildContext context) async {
     if (!enabled || _showing) return;
     final p = _pausedAt;
@@ -137,18 +148,18 @@ class _AppLockScreenState extends State<AppLockScreen> {
         body: SafeArea(
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s32),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.lock_outline, size: 56, color: c.primary),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.s16),
                   Text('Uygulama kilitli',
                       style: TextStyle(
                           color: c.textPrimary,
-                          fontSize: 20,
+                          fontSize: AppFont.f20,
                           fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpace.s24),
                   TextField(
                     controller: _pin,
                     autofocus: true,
@@ -157,17 +168,17 @@ class _AppLockScreenState extends State<AppLockScreen> {
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     maxLength: 8,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: c.textPrimary, fontSize: 22),
+                    style: TextStyle(color: c.textPrimary, fontSize: AppFont.f22),
                     decoration: const InputDecoration(labelText: 'PIN'),
                     onSubmitted: (_) => _submit(),
                   ),
                   if (_error != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.only(top: AppSpace.s8),
                       child: Text(_error!,
-                          style: TextStyle(color: c.danger, fontSize: 13)),
+                          style: TextStyle(color: c.danger, fontSize: AppFont.f13)),
                     ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.s20),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
