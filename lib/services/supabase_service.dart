@@ -1,5 +1,5 @@
 // lib/services/supabase_service.dart
-// (.txt olarak verildi. Projeye eklerken adını supabase_service.dart yapın.)
+// (.txt olarak verildi. Projeye eklerken adını supabase_service.dart yapın
 
 import 'dart:async';
 import 'dart:math';
