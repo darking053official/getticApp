@@ -47,6 +47,7 @@ import 'core/design_tokens.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'services/reminder_service.dart';
 import 'services/board_store.dart';
+import 'pages/setup_page.dart';
 
 /// Oturum durumu: mevcut oturum hemen yayınlanır, sonra olaylar dinlenir.
 /// Böylece olay gecikse ya da gelmese bile splash ekranı takılı kalmaz.
@@ -232,7 +233,8 @@ class GetticApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          home: const AuthWrapper(),
+          // İlk açılışta kurulum ekranı, sonra giriş akışı
+          home: setupDone ? const AuthWrapper() : const SetupPage(),
         );
       },
     );
