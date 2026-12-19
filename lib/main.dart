@@ -234,7 +234,7 @@ class GetticApp extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           // İlk açılışta kurulum ekranı, sonra giriş akışı
-          home: setupDone ? const AuthWrapper() : const SetupPage(),
+          home: setupDone ? const AuthWrapper() : const SetupPage(next: AuthWrapper()),
         );
       },
     );

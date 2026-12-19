@@ -14,14 +14,15 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/design_tokens.dart';
 import '../core/theme.dart';
 import '../services/board_store.dart';
-import 'auth_page.dart';
 
 const String kSetupDoneKey = 'setup_done_v1';
 
 bool get setupDone => BoardStore.instance.get(kSetupDoneKey) == true;
 
 class SetupPage extends StatefulWidget {
-  const SetupPage({super.key});
+  /// Kurulum bitince açılacak ekran (giriş akışı)
+  final Widget next;
+  const SetupPage({super.key, required this.next});
 
   @override
   State<SetupPage> createState() => _SetupPageState();
@@ -62,7 +63,7 @@ class _SetupPageState extends State<SetupPage> {
     BoardStore.instance.set(kSetupDoneKey, true);
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const AuthWrapper()),
+      MaterialPageRoute(builder: (_) => widget.next),
     );
   }
 
