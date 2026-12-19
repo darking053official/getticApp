@@ -10,7 +10,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
-import '../main.dart' show appNavigatorKey;
+import 'meet_service.dart' show appNavigatorKey;
 import '../widgets/app_toast.dart';
 import 'board_store.dart';
 

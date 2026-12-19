@@ -25,6 +25,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/theme.dart';
 import 'e2ee_chat.dart';
 import 'e2ee_device.dart';
+import '../core/design_tokens.dart';
 
 class E2eeBackup {
   E2eeBackup._();
@@ -37,7 +38,7 @@ class E2eeBackup {
   static final List<int> _aadBytes = utf8.encode('gettic-backup-v1');
 
   final FlutterSecureStorage _store = const FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    aOptions: AndroidOptions(encryptedSharedPreferences: true, resetOnError: true),
   );
   final Xchacha20 _aead = Xchacha20.poly1305Aead();
 
@@ -255,9 +256,9 @@ class _BackupSetupDialogState extends State<_BackupSetupDialog> {
             Text(
               'Yedek parolası hesap parolanızdan farklı olmalı. '
               'Bu parolayı unutursanız yedek kurtarılamaz.',
-              style: TextStyle(color: c.textSecondary, fontSize: 13),
+              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             TextField(
               controller: _pass,
               obscureText: true,
@@ -271,9 +272,9 @@ class _BackupSetupDialogState extends State<_BackupSetupDialog> {
             ),
             if (_error != null)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.only(top: AppSpace.s8),
                 child: Text(_error!,
-                    style: TextStyle(color: c.danger, fontSize: 13)),
+                    style: TextStyle(color: c.danger, fontSize: AppFont.f13)),
               ),
           ],
         ),
@@ -353,9 +354,9 @@ class _BackupRestoreDialogState extends State<_BackupRestoreDialog> {
           ),
           if (_error != null)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: AppSpace.s8),
               child: Text(_error!,
-                  style: TextStyle(color: c.danger, fontSize: 13)),
+                  style: TextStyle(color: c.danger, fontSize: AppFont.f13)),
             ),
         ],
       ),

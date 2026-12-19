@@ -54,7 +54,7 @@ class E2eeDevice {
   static const _kEd25519Seed = 'e2ee_ed25519_seed_v1';
 
   final FlutterSecureStorage _store = const FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    aOptions: AndroidOptions(encryptedSharedPreferences: true, resetOnError: true),
   );
 
   DeviceIdentity? _cached;
@@ -212,7 +212,7 @@ class E2eeDevice {
       return await _store.read(key: key);
     } catch (e) {
       throw E2eeDeviceException(
-          'Güvenli depoya erişilemedi. Linux\'ta libsecret kurulu olmalı. ($e)');
+          'Güvenli depoya erişilemedi. Uygulamayı kapatıp tekrar açın. ($e)');
     }
   }
 
