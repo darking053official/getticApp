@@ -46,6 +46,7 @@ import 'services/notification_service.dart';
 import 'core/design_tokens.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'services/reminder_service.dart';
+import 'services/board_store.dart';
 
 /// Oturum durumu: mevcut oturum hemen yayınlanır, sonra olaylar dinlenir.
 /// Böylece olay gecikse ya da gelmese bile splash ekranı takılı kalmaz.
@@ -72,6 +73,8 @@ Future<T?> _safe<T>(String label, Future<T> Function() action,
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Pano verileri (hatırlatıcı, not, yapılacaklar) önce yüklenir
+  await BoardStore.init();
 
   // Windows ve Linux: sistem başlığı gizlenir, uygulamanın kendi başlık çubuğu kullanılır
   if (isDesktopShell) {

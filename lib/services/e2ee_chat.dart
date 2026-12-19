@@ -40,6 +40,11 @@ class _DevicePub {
   _DevicePub(this.x, this.ed);
 }
 
+/// Anahtar yenileme politikası:
+///  - Her konuşma anahtarı en fazla bu süre kullanılır, sonra yeni sürüm üretilir.
+///  - Ayrıca her yeni sürüm ile eski anahtarlar yalnızca eski mesajların çözümü için kalır.
+const Duration kKeyRotationInterval = Duration(days: 30);
+
 class E2eeChat {
   E2eeChat._();
   static final E2eeChat instance = E2eeChat._();
@@ -171,6 +176,25 @@ class E2eeChat {
     return v == null ? null : (v as num).toInt();
   }
 
+  /// Verilen anahtar sürümünün oluşturulma zamanından bu yana geçen süre
+  Future<Duration?> _latestKeyAge(String convId, int kv) async {
+    try {
+      final row = await _sb
+          .from('e2ee_conversation_keys')
+          .select('created_at')
+          .eq('conversation_id', convId)
+          .eq('key_version', kv)
+          .order('created_at', ascending: true)
+          .limit(1)
+          .maybeSingle();
+      final raw = row?['created_at']?.toString();
+      final t = raw == null ? null : DateTime.tryParse(raw);
+      return t == null ? null : DateTime.now().toUtc().difference(t.toUtc());
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<Set<String>> _keyRecipients(String convId, int kv) async {
     final rows = await _sb.rpc('e2ee_key_recipients',
         params: {'p_conv': convId, 'p_kv': kv});
@@ -237,6 +261,12 @@ class E2eeChat {
 
     if (latest == null) {
       return _createKey(convId, me, 1, devices);
+    }
+
+    // Periyodik yenileme: anahtar süresi dolduysa yeni sürüm üret
+    final age = await _latestKeyAge(convId, latest);
+    if (age != null && age > kKeyRotationInterval) {
+      return _createKey(convId, me, latest + 1, devices);
     }
 
     final recipients = await _keyRecipients(convId, latest);

@@ -361,6 +361,9 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   final _storage = StorageService();
   final _controller = TextEditingController();
   final _scroll = ScrollController();
+  /// Kullanıcı en altta iken yeni içerik (yükleme, mesaj) geldikçe en alta sabitle
+  bool _stickBottom = true;
+  bool _stickQueued = false;
   final AudioRecorder _audioRecorder = AudioRecorder();
 
   List<Message> _messages = [];
@@ -1249,6 +1252,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           r['user_id'].toString());
     }
     setState(() => _reactionUsers = map);
+    LocalCache.saveReactions(widget.conversationId, map);
   }
 
   Future<void> _toggleReaction(dynamic messageId, String emoji) async {
@@ -1612,6 +1616,11 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   // ==========================================
   /// Açılışta önbellekteki son mesajları hemen göster (sunucu beklenmez).
   Future<void> _loadCachedMessages() async {
+    // Tepkiler de önbellekten hemen gösterilir
+    final cachedReactions = await LocalCache.loadReactions(widget.conversationId);
+    if (mounted && cachedReactions.isNotEmpty && _reactionUsers.isEmpty) {
+      setState(() => _reactionUsers = cachedReactions);
+    }
     final cached = await LocalCache.loadMessages(widget.conversationId);
     if (!mounted || cached.isEmpty || _messages.isNotEmpty) return;
     setState(() {
@@ -1944,6 +1953,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   void _jumpToUnread() {
     final idx = _unreadIndex;
     if (idx == null || !_scroll.hasClients) return;
+    _stickBottom = false;
     final n = _messages.length;
     final max = _scroll.position.maxScrollExtent;
     final est = n <= 1 ? 0.0 : max * (idx / (n - 1));
@@ -1982,6 +1992,18 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     );
   }
 
+  /// Sabitleme açıksa, düzen bittikten sonra listeyi en alta indirir
+  void _keepAtBottom() {
+    if (!_stickBottom || _stickQueued) return;
+    _stickQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _stickQueued = false;
+      if (!mounted || !_stickBottom || !_scroll.hasClients) return;
+      final max = _scroll.position.maxScrollExtent;
+      if ((max - _scroll.position.pixels).abs() > 0.5) _scroll.jumpTo(max);
+    });
+  }
+
   /// İlk açılışta sayfa geçişi (ör. bildirimden açılış) bitene kadar sona kaydır
   void _scrollToBottomSettled() {
     for (final ms in [0, 120, 300, 600]) {
@@ -1993,6 +2015,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   void _scrollToBottom({bool animated = true}) {
+    _stickBottom = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       final max = _scroll.position.maxScrollExtent;
@@ -3025,14 +3048,24 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       );
     }
 
+    _keepAtBottom();
     return Stack(
       children: [
-        ListView.builder(
-          controller: _scroll,
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
-          itemCount: _messages.length,
-          itemBuilder: (context, i) => _buildMessageItem(i),
+        NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            // Yalnızca kullanıcının sürüklemesi sabitlemeyi değiştirir
+            if (n is ScrollUpdateNotification && n.dragDetails != null && _scroll.hasClients) {
+              _stickBottom = _scroll.position.pixels >= _scroll.position.maxScrollExtent - 60;
+            }
+            return false;
+          },
+          child: ListView.builder(
+            controller: _scroll,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
+            itemCount: _messages.length,
+            itemBuilder: (context, i) => _buildMessageItem(i),
+          ),
         ),
         if (_unreadIndex != null && !_unreadJumpHidden)
           Positioned(
@@ -3378,7 +3411,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   /// Metin: bağlantılar tıklanınca varsayılan tarayıcıda açılır, @etiket ve <@id> çalışır
   Widget _richText(String text, Color color) {
     final base = TextStyle(color: color, fontSize: 15);
-    final urlRe = RegExp(r'https?://[^\s]+');
+    final urlRe = RegExp(r'https?://[^\s]+|(?<=^|\s)@all\b', caseSensitive: false);
     final spans = <InlineSpan>[];
     void addMentions(String part) {
       spans.addAll(buildMentionSpans(
@@ -3395,6 +3428,18 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     for (final m in urlRe.allMatches(text)) {
       if (m.start > last) addMentions(text.substring(last, m.start));
       final url = m.group(0)!;
+      if (url.toLowerCase() == '@all') {
+        // @all etiketi: kalın, ana renk
+        spans.add(TextSpan(
+          text: url,
+          style: base.copyWith(
+            color: context.appColors.primary,
+            fontWeight: FontWeight.w800,
+          ),
+        ));
+        last = m.end;
+        continue;
+      }
       spans.add(TextSpan(
         text: url,
         style: base.copyWith(decoration: TextDecoration.underline),

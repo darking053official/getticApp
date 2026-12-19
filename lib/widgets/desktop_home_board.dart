@@ -25,6 +25,7 @@ import '../models/profile.dart';
 import '../services/friend_service.dart';
 import '../services/reminder_service.dart';
 import 'app_toast.dart';
+import '../services/board_store.dart';
 import 'group_avatar.dart';
 import '../core/design_tokens.dart';
 
@@ -92,14 +93,12 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
   }
 
   Future<void> _loadEnabled() async {
-    final p = await SharedPreferences.getInstance();
-    final saved = p.getStringList(_prefsKey);
+    final saved = (BoardStore.instance.get(_prefsKey) as List?)?.map((e) => e.toString()).toList();
     if (mounted && saved != null) setState(() => _enabled = saved);
   }
 
-  Future<void> _saveEnabled(List<String> list) async {
-    final p = await SharedPreferences.getInstance();
-    await p.setStringList(_prefsKey, list);
+  void _saveEnabled(List<String> list) {
+    BoardStore.instance.set(_prefsKey, list);
   }
 
   void _openPicker() {
@@ -178,13 +177,11 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
               ),
             LayoutBuilder(builder: (ctx, cons) {
             final cols = cons.maxWidth > 720 ? 2 : 1;
-            return GridView(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: cols,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
-                mainAxisExtent: 232,
-              ),
+            return GridView.count(
+              crossAxisCount: cols,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+              mainAxisExtent: 232,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               children: ordered.map((id) {
@@ -225,7 +222,7 @@ class _BoardCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     return Container(
-      width: double.infinity,
+      width: width,
       padding: const EdgeInsets.all(AppSpace.s16),
       decoration: BoxDecoration(
         color: c.surface,
@@ -493,14 +490,12 @@ class _NotesWidgetState extends State<_NotesWidget> {
     super.dispose();
   }
 
-  Future<void> _load() async {
-    final p = await SharedPreferences.getInstance();
-    _ctl.text = p.getString(_key) ?? '';
+  void _load() {
+    _ctl.text = (BoardStore.instance.get(_key) as String?) ?? '';
   }
 
-  Future<void> _save(String v) async {
-    final p = await SharedPreferences.getInstance();
-    await p.setString(_key, v);
+  void _save(String v) {
+    BoardStore.instance.set(_key, v);
   }
 
   @override
@@ -555,18 +550,16 @@ class _TodoWidgetState extends State<_TodoWidget> {
     super.dispose();
   }
 
-  Future<void> _load() async {
-    final p = await SharedPreferences.getInstance();
-    final raw = p.getString(_key);
+  void _load() {
+    final raw = BoardStore.instance.get(_key) as List?;
     final list = raw == null
         ? <Map<String, dynamic>>[]
-        : (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        : raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
     if (mounted) setState(() => _items = list);
   }
 
-  Future<void> _save() async {
-    final p = await SharedPreferences.getInstance();
-    await p.setString(_key, jsonEncode(_items));
+  void _save() {
+    BoardStore.instance.set(_key, _items);
   }
 
   void _add(String text) {
@@ -656,7 +649,7 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
       final res = await Supabase.instance.client.rpc('chat_list_summary');
       final list = (res as List? ?? [])
           .map((e) => Map<String, dynamic>.from(e as Map))
-          .take(6)
+          .take(40)
           .toList();
       if (mounted) setState(() { _items = list; _loading = false; });
     } catch (_) {
@@ -692,7 +685,13 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
         else if (_items.isEmpty)
           _emptyHint(c, Icons.inbox_outlined, 'Henüz sohbet yok.')
         else
-          ..._items.map((it) {
+          SizedBox(
+            height: 150,
+            child: ListView.builder(
+              padding: EdgeInsets.zero,
+              itemCount: _items.length,
+              itemBuilder: (_, i) {
+                final it = _items[i];
             final isGroup = it['is_group'] == true;
             final other = it['other_user'];
             final name = (it['group_name'] ?? (other is Map ? other['username'] : null) ?? 'Sohbet').toString();
@@ -717,7 +716,9 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
                 ),
               ),
             );
-          }),
+              },
+            ),
+          ),
       ],
     );
   }

@@ -24,6 +24,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../core/app_settings.dart';
 import 'meet_log.dart';
+import '../core/design_tokens.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -38,7 +39,7 @@ class NotificationService {
 
   static const String _iconMessage = 'ic_stat_gettic';
   static const String _iconCall = 'ic_stat_gettic_meet';
-  static const Color _brand = Color(0xFF7c3aed);
+  static const Color _brand = AppBrand.c7C3AED;
 
   // Kanal kimlikleri (sunucuyla aynı kalıp)
   static String messageChannelId({required bool sound, required bool vibrate}) =>
@@ -79,6 +80,32 @@ class NotificationService {
     _ready = true;
     await _requestPermissions();
     await _createAllChannels();
+  }
+
+  bool _permissionChecked = false;
+  bool _permissionGranted = true;
+
+  /// Bildirim izni var mı? Yoksa gösterim denenmez (hata ve gereksiz çağrı olmasın).
+  Future<bool> _allowed() async {
+    if (!_ready) return false;
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      if (android != null) {
+        final enabled = await android.areNotificationsEnabled();
+        return enabled ?? false;
+      }
+      final ios = _plugin.resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin>();
+      if (ios != null) {
+        final opts = await ios.checkPermissions();
+        return opts?.isEnabled ?? false;
+      }
+    } catch (_) {
+      // Kontrol edilemiyorsa gösterimi dene, hata yakalanır
+      return true;
+    }
+    return true;
   }
 
   Future<void> _requestPermissions() async {
@@ -168,6 +195,7 @@ class NotificationService {
       description: 'Yeni mesaj bildirimleri',
     );
 
+    if (!await _allowed()) return;
     await _plugin.show(
       idFor(key),
       title,
@@ -237,6 +265,7 @@ class NotificationService {
       description: 'Gelen sesli ve görüntülü aramalar',
     );
 
+    if (!await _allowed()) return;
     await _plugin.show(
       idFor(callId),
       video ? 'Görüntülü arama' : 'Sesli arama',
@@ -281,6 +310,7 @@ class NotificationService {
       sound: true,
       vibrate: true,
     );
+    if (!await _allowed()) return;
     await _plugin.show(
       idFor('missed-$callId'),
       'Cevapsız arama',
@@ -310,7 +340,8 @@ class NotificationService {
     required String body,
     required DateTime scheduledTime,
     String? payload,
-  }) {
+  }) async {
+    if (!await _allowed()) return;
     return _plugin.zonedSchedule(
       id,
       title,

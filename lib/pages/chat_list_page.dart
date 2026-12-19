@@ -457,6 +457,7 @@ class _ChatListPageState extends State<ChatListPage>
 
   @override
   void dispose() {
+    _persistTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _reloadTimer?.cancel();
     final ch = _channel;
@@ -745,7 +746,19 @@ class _ChatListPageState extends State<ChatListPage>
 
   /// Görünen listeyi ve sayaçları hesaplar. Yalnızca veri değişince çağrılmalı
   /// (setState(_rebuildView) ile). build içinde çağrılmaz.
+  /// Sohbet listesini yerel önbelleğe yazar (kısa gecikmeyle, art arda değişikliklerde tek yazım)
+  Timer? _persistTimer;
+
+  void _schedulePersist() {
+    _persistTimer?.cancel();
+    _persistTimer = Timer(const Duration(milliseconds: 400), () {
+      final uid = _uid;
+      if (uid != null && _all.isNotEmpty) LocalCache.saveChatList(uid, _all);
+    });
+  }
+
   void _rebuildView() {
+    _schedulePersist();
     final q = _query.trim().toLowerCase();
     final showArchive = _currentIndex == 3;
 

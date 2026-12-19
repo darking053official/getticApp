@@ -2,17 +2,17 @@
 // lib/services/reminder_service.dart
 // (.txt olarak verildi. Projeye eklerken adını reminder_service.dart yapın.)
 // Hatırlatıcılar: uygulama açıkken, hangi ekranda olunursa olunsun vakti gelince gösterilir.
-// Liste SharedPreferences'ta saklanır. Arayüz ValueNotifier ile güncellenir.
+// Liste BoardStore (kalıcı, anında yazılan depo) üzerinde saklanır. Arayüz ValueNotifier ile güncellenir.
 // ============================================================
 
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import 'meet_service.dart' show appNavigatorKey;
+import '../main.dart' show appNavigatorKey;
 import '../widgets/app_toast.dart';
+import 'board_store.dart';
 
 class ReminderService {
   ReminderService._();
@@ -35,18 +35,16 @@ class ReminderService {
   }
 
   Future<void> _load() async {
-    final p = await SharedPreferences.getInstance();
-    final raw = p.getString(_key);
+    final raw = BoardStore.instance.get(_key) as List?;
     final list = raw == null
         ? <Map<String, dynamic>>[]
-        : (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        : raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
     _sort(list);
     items.value = list;
   }
 
-  Future<void> _save(List<Map<String, dynamic>> list) async {
-    final p = await SharedPreferences.getInstance();
-    await p.setString(_key, jsonEncode(list));
+  void _save(List<Map<String, dynamic>> list) {
+    BoardStore.instance.set(_key, list);
   }
 
   void _sort(List<Map<String, dynamic>> list) {
@@ -63,7 +61,7 @@ class ReminderService {
       });
     _sort(list);
     items.value = list;
-    await _save(list);
+    _save(list);
   }
 
   /// Hatırlatıcıyı siler
@@ -71,7 +69,7 @@ class ReminderService {
     final list = List<Map<String, dynamic>>.from(items.value)
       ..removeWhere((e) => e['id'] == item['id']);
     items.value = list;
-    await _save(list);
+    _save(list);
   }
 
   /// Vakti gelenleri gösterir ve listeden çıkarır
@@ -83,7 +81,7 @@ class ReminderService {
 
     final remaining = list.where((e) => !due.contains(e)).toList();
     items.value = remaining;
-    await _save(remaining);
+    _save(remaining);
 
     final ctx = appNavigatorKey.currentContext;
     if (ctx == null) return;

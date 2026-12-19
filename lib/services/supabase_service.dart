@@ -12,6 +12,10 @@ import '../models/message.dart';
 import 'e2ee_chat.dart';
 import 'e2ee_media.dart';
 
+/// Metinde @all etiketi var mı? (kelime sınırında, büyük/küçük harf duyarsız)
+bool _mentionsAll(String text) =>
+    RegExp(r'(^|\s)@all\b', caseSensitive: false).hasMatch(text);
+
 /// İstemci tarafı benzersiz mesaj kimliği (UUID v4)
 String newClientMessageId() {
   final r = Random.secure();
@@ -448,6 +452,7 @@ class SupabaseService {
         'enc_version': enc == null ? null : 1,
         'type': 'text',
         'forwarded': forwarded,
+        'mentions_all': _mentionsAll(content),
         if (replyToId != null) 'reply_to': replyToId,
       });
     } on PostgrestException catch (e) {

@@ -100,6 +100,31 @@ class LocalCache {
     } catch (_) {}
   }
 
+  // ---------- Tepki önbelleği ----------
+
+  static Future<Map<String, Map<String, List<String>>>> loadReactions(String convId) async {
+    try {
+      final raw = await _read('reactions_v1_$convId');
+      if (raw == null) return {};
+      final m = jsonDecode(raw) as Map;
+      return m.map((k, v) => MapEntry(
+            k.toString(),
+            (v as Map).map((e, u) => MapEntry(
+                  e.toString(),
+                  (u as List).map((x) => x.toString()).toList(),
+                )),
+          ));
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<void> saveReactions(String convId, Map<String, Map<String, List<String>>> map) async {
+    try {
+      await _write('reactions_v1_$convId', jsonEncode(map));
+    } catch (_) {}
+  }
+
   // ---------- Sohbet listesi önbelleği ----------
 
   static Future<List<Map<String, dynamic>>> loadChatList(String uid) async {

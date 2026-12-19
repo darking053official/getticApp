@@ -53,7 +53,10 @@ class GroupAvatar extends StatelessWidget {
         return CircleAvatar(
           radius: radius,
           backgroundColor: c.primary,
-          backgroundImage: url != null ? CachedNetworkImageProvider(url) : null,
+          // Önbellek anahtarı depo yolu: imzalı adres değişse de görüntü önbellekten gelir
+          backgroundImage: url != null
+              ? CachedNetworkImageProvider(url, cacheKey: 'group_avatar_$p')
+              : null,
           child: url == null ? icon() : null,
         );
       },
