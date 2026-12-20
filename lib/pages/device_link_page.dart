@@ -6,6 +6,7 @@
 //  - Bu cihaz onaylıysa: başka bir cihazın bağlantı metnini yapıştırıp kodu karşılaştırır, onaylar.
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -15,6 +16,7 @@ import '../services/e2ee_device.dart';
 import '../services/e2ee_backup.dart';
 import '../services/e2ee_link.dart';
 import '../services/supabase_service.dart';
+import '../core/design_tokens.dart';
 
 class DeviceLinkPage extends StatefulWidget {
   const DeviceLinkPage({super.key});
@@ -185,7 +187,7 @@ class _DeviceLinkPageState extends State<DeviceLinkPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
-      backgroundColor: isError ? Colors.redAccent : context.appColors.primary,
+      backgroundColor: isError ? Colors.redAccent : AppTheme.primary,
       behavior: SnackBarBehavior.floating,
     ));
   }
@@ -193,16 +195,16 @@ class _DeviceLinkPageState extends State<DeviceLinkPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.appColors.background,
+      backgroundColor: AppTheme.background,
       appBar: AppBar(
         title: const Text('Cihaz bağlama'),
-        backgroundColor: context.appColors.background,
+        backgroundColor: AppTheme.background,
         elevation: 0,
       ),
       body: _loading
-          ? Center(child: CircularProgressIndicator(color: context.appColors.primary))
+          ? const Center(child: AppLoader())
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.s16),
               children: _approved ? _approvedView() : _pendingView(),
             ),
     );
@@ -210,44 +212,44 @@ class _DeviceLinkPageState extends State<DeviceLinkPage> {
 
   List<Widget> _pendingView() {
     return [
-      Text(
+      const Text(
         'Bu cihaz henüz onaylı değil',
-        style: TextStyle(color: context.appColors.textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
+        style: TextStyle(color: AppTheme.textPrimary, fontSize: AppFont.f18, fontWeight: FontWeight.bold),
       ),
-      const SizedBox(height: 8),
-      Text(
+      const SizedBox(height: AppSpace.s8),
+      const Text(
         'Mesajlarınızı görmek ve göndermek için mevcut bir cihazdan bu cihazı onaylamanız gerekiyor. '
         'Aşağıdaki metni o cihaza yapıştırın ve iki cihazda aynı kodun göründüğünü kontrol edin.',
-        style: TextStyle(color: context.appColors.textSecondary),
+        style: TextStyle(color: AppTheme.textSecondary),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpace.s16),
       if (_code != null)
         Center(
           child: Text(
             _code!,
-            style: TextStyle(
-              color: context.appColors.primary,
+            style: const TextStyle(
+              color: AppTheme.primary,
               fontSize: 36,
               fontWeight: FontWeight.bold,
               letterSpacing: 6,
             ),
           ),
         ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpace.s16),
       if (_payload != null)
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSpace.s12),
           decoration: BoxDecoration(
-            color: context.appColors.surface,
+            color: AppTheme.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: context.appColors.border),
+            border: Border.all(color: AppTheme.inputBorder),
           ),
           child: SelectableText(
             _payload!,
-            style: TextStyle(color: context.appColors.textPrimary, fontSize: 12),
+            style: const TextStyle(color: AppTheme.textPrimary, fontSize: AppFont.f12),
           ),
         ),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.s8),
       OutlinedButton.icon(
         onPressed: _payload == null
             ? null
@@ -258,22 +260,22 @@ class _DeviceLinkPageState extends State<DeviceLinkPage> {
         icon: const Icon(Icons.copy, size: 18),
         label: const Text('Metni kopyala'),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpace.s16),
       OutlinedButton.icon(
         onPressed: _busy ? null : _restoreFromBackup,
         icon: const Icon(Icons.restore, size: 18),
         label: const Text('Yedekten geri yükle'),
       ),
-      const SizedBox(height: 16),
-      Row(
+      const SizedBox(height: AppSpace.s16),
+      const Row(
         children: [
           SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
-          SizedBox(width: 10),
-          Text('Onay bekleniyor...', style: TextStyle(color: context.appColors.textSecondary)),
+          SizedBox(width: AppSpace.s10),
+          Text('Onay bekleniyor...', style: TextStyle(color: AppTheme.textSecondary)),
         ],
       ),
       if (_error != null) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.s12),
         Text(_error!, style: const TextStyle(color: Colors.redAccent)),
       ],
     ];
@@ -281,39 +283,39 @@ class _DeviceLinkPageState extends State<DeviceLinkPage> {
 
   List<Widget> _approvedView() {
     return [
-      Text(
+      const Text(
         'Yeni cihaz onayla',
-        style: TextStyle(color: context.appColors.textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
+        style: TextStyle(color: AppTheme.textPrimary, fontSize: AppFont.f18, fontWeight: FontWeight.bold),
       ),
-      const SizedBox(height: 8),
-      Text(
+      const SizedBox(height: AppSpace.s8),
+      const Text(
         'Yeni cihazda gösterilen bağlantı metnini buraya yapıştırın. '
         'Kod, yeni cihazdaki kodla aynıysa onaylayın.',
-        style: TextStyle(color: context.appColors.textSecondary),
+        style: TextStyle(color: AppTheme.textSecondary),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpace.s12),
       TextField(
         controller: _pasteCtl,
         minLines: 3,
         maxLines: 6,
-        style: TextStyle(color: context.appColors.textPrimary, fontSize: 12),
+        style: const TextStyle(color: AppTheme.textPrimary, fontSize: AppFont.f12),
         decoration: const InputDecoration(hintText: 'Bağlantı metnini yapıştırın'),
         onChanged: (_) => _checkPaste(),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpace.s12),
       if (_pasteCode != null) ...[
         Center(
           child: Text(
             _pasteCode!,
-            style: TextStyle(
-              color: context.appColors.primary,
+            style: const TextStyle(
+              color: AppTheme.primary,
               fontSize: 32,
               fontWeight: FontWeight.bold,
               letterSpacing: 6,
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.s12),
         ElevatedButton(
           onPressed: _busy ? null : _approve,
           child: _busy
@@ -322,35 +324,35 @@ class _DeviceLinkPageState extends State<DeviceLinkPage> {
         ),
       ],
       if (_error != null) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.s12),
         Text(_error!, style: const TextStyle(color: Colors.redAccent)),
       ],
-      const SizedBox(height: 28),
-      Divider(color: context.appColors.border),
-      const SizedBox(height: 12),
-      Text(
+      const SizedBox(height: AppSpace.s28),
+      const Divider(color: AppTheme.inputBorder),
+      const SizedBox(height: AppSpace.s12),
+      const Text(
         'Geçmişi diğer cihazlarla paylaş',
-        style: TextStyle(color: context.appColors.textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
+        style: TextStyle(color: AppTheme.textPrimary, fontSize: AppFont.f16, fontWeight: FontWeight.bold),
       ),
-      const SizedBox(height: 6),
-      Text(
+      const SizedBox(height: AppSpace.s6),
+      const Text(
         'Bu cihazın bildiği eski sohbet anahtarlarını bağlı diğer cihazlara gönderir. '
         'Eski mesajların o cihazlarda açılması için bu düğmeyi ilk (eski) cihazdan kullanın.',
-        style: TextStyle(color: context.appColors.textSecondary, fontSize: 13),
+        style: TextStyle(color: AppTheme.textSecondary, fontSize: AppFont.f13),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpace.s12),
       OutlinedButton.icon(
         onPressed: _busy ? null : _refreshAllChats,
         icon: const Icon(Icons.sync, size: 18),
         label: const Text('Tüm sohbetlerin anahtarlarını yenile'),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpace.s12),
       OutlinedButton.icon(
         onPressed: _busy ? null : _checkKeys,
         icon: const Icon(Icons.vpn_key_outlined, size: 18),
         label: const Text('Anahtarları kontrol et'),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpace.s12),
       OutlinedButton.icon(
         onPressed: _busy ? null : _shareHistoryAll,
         icon: const Icon(Icons.share_outlined, size: 18),
