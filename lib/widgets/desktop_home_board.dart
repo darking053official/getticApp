@@ -10,6 +10,7 @@
 // tüm platformlarda desteklenmediği için).
 // ============================================================
 
+import 'app_loader.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -682,7 +683,7 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
             style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
         const SizedBox(height: AppSpace.s8),
         if (_loading)
-          const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+          const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: AppLoader()))
         else if (_items.isEmpty)
           _emptyHint(c, Icons.inbox_outlined, 'Henüz sohbet yok.')
         else
@@ -769,7 +770,7 @@ class _RequestsWidgetState extends State<_RequestsWidget> {
             style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
         const SizedBox(height: AppSpace.s8),
         if (_loading)
-          const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+          const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: AppLoader()))
         else if (_items.isEmpty)
           _emptyHint(c, Icons.inbox_outlined, 'Bekleyen istek yok.')
         else
@@ -843,7 +844,7 @@ class _StoriesWidgetState extends State<_StoriesWidget> {
             style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
         const SizedBox(height: AppSpace.s8),
         if (_loading)
-          const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+          const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: AppLoader()))
         else ...[
           Text('${unseen.length} yeni hikaye',
               style: TextStyle(color: c.textPrimary, fontSize: AppFont.f22, fontWeight: FontWeight.w800)),
