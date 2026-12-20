@@ -9,6 +9,7 @@
 //  - Veri: şifreli dışa aktarma, ayar yedekleme, önbellek yönetimi
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -869,7 +870,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 if (_loadingProfile)
                   Padding(
                     padding: const EdgeInsets.all(AppSpace.s24),
-                    child: Center(child: CircularProgressIndicator(color: c.primary)),
+                    child: Center(child: AppLoader()),
                   )
                 else if (_profile != null)
                   _profileCard(c),
@@ -1261,7 +1262,7 @@ class _SettingsPageState extends State<SettingsPage> {
           if (_busy)
             Container(
               color: Colors.black26,
-              child: Center(child: CircularProgressIndicator(color: c.primary)),
+              child: Center(child: AppLoader()),
             ),
         ],
       ),
