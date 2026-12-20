@@ -111,6 +111,7 @@ flutter:
     - assets/ringtone.ogg
     - assets/ringback.ogg
     - assets/notification.ogg
+    - assets/loading.webm
     
 dependency_overrides:
   # Windows: flutter_secure_storage_windows 4.x ATL (atlstr.h) gerektiriyor.
