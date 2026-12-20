@@ -15,28 +15,15 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'accessibility_page.dart';
-import 'palette_picker_page.dart';
-import '../services/account_service.dart';
-import 'blocked_users_page.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_settings.dart';
 import '../core/constants.dart';
 import '../core/security.dart';
 import '../core/theme.dart';
-import '../core/design_tokens.dart';
-import '../services/update_service.dart';
-import '../widgets/desktop_title_bar.dart';
-import 'qr_scan_page.dart';
-import 'sessions_page.dart';
-import 'shortcuts_page.dart';
-import '../widgets/app_toast.dart';
-import 'update_page.dart';
 import '../models/profile.dart';
 import '../services/cloud_notebook.dart';
 import '../services/cloud_pass.dart';
@@ -50,6 +37,7 @@ import 'password_reset_page.dart';
 import '../services/web_crypto.dart';
 import '../services/supabase_service.dart';
 import 'profile_page.dart';
+import '../core/design_tokens.dart';
 
 const String _kExportPrefix = 'GETTIC-EXPORT-1:';
 
@@ -270,6 +258,52 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<void> _showActiveSessions() async {
+    final c = context.appColors;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: c.surface,
+        title: Text('Aktif oturumlar', style: TextStyle(color: c.textPrimary)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.phone_android, color: c.online),
+              title: Text('Bu cihaz', style: TextStyle(color: c.textPrimary)),
+              subtitle: Text('Şu an aktif',
+                  style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
+            ),
+            Divider(color: c.border),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.logout, color: c.danger),
+              title: Text('Tüm oturumları kapat',
+                  style: TextStyle(color: c.danger)),
+              subtitle: Text('Tüm cihazlardan çıkış yap',
+                  style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  await Supabase.instance.client.auth
+                      .signOut(scope: SignOutScope.global);
+                } catch (e) {
+                  _snack('Hata: $e', isError: true);
+                }
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tamam'),
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _signOut() async {
     final ok = await _confirm(
@@ -284,72 +318,26 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _deleteAccount() async {
-    final c = context.appColors;
-    final email = Supabase.instance.client.auth.currentUser?.email;
-    if (email == null) {
-      _snack('E-posta adresi bulunamadı', isError: true);
-      return;
-    }
-
-    // Adım 1: kod gönder
-    setState(() => _busy = true);
-    try {
-      await AccountService.instance.requestDeleteCode();
-    } catch (e) {
-      if (mounted) _snack('Kod gönderilemedi: $e', isError: true);
-      if (mounted) setState(() => _busy = false);
-      return;
-    }
-    if (mounted) setState(() => _busy = false);
-    if (!mounted) return;
-
-    // Adım 2: kodu iste
-    final ctl = TextEditingController();
-    final code = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: c.surface,
-        title: Text('Doğrulama kodu', style: TextStyle(color: c.textPrimary)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '$email adresine gönderilen kodu girin. Hesabınız, mesajlarınız ve verileriniz kalıcı olarak silinir.',
-              style: TextStyle(color: c.textSecondary, height: 1.4),
-            ),
-            const SizedBox(height: AppSpace.s12),
-            TextField(
-              controller: ctl,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              maxLength: 8,
-              decoration: const InputDecoration(hintText: 'Kod', counterText: ''),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
-            child: Text('Hesabımı sil', style: TextStyle(color: c.danger)),
-          ),
-        ],
-      ),
+    final ok = await _confirm(
+      title: 'Hesabı sil',
+      content:
+          'Hesabın ve tüm mesajların kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+      confirm: 'Kalıcı sil',
+      isDanger: true,
     );
-    ctl.dispose();
-    if (code == null || code.isEmpty || !mounted) return;
-
-    // Adım 3: doğrula ve sil
-    setState(() => _busy = true);
+    if (ok != true) return;
     try {
+      final userId = _service.currentUser?.id;
+      if (userId != null) {
+        await Supabase.instance.client
+            .from(AppConstants.tableProfiles)
+            .delete()
+            .eq('id', userId);
+      }
       CloudVaults.lockAll();
-      await AccountService.instance.confirmDeleteCode(email, code);
-      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+      await _service.deleteAccount();
     } catch (e) {
-      if (mounted) _snack('Silinemedi: ${e.toString().replaceFirst('Exception: ', '')}', isError: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      _snack('Hata: $e', isError: true);
     }
   }
 
@@ -519,27 +507,6 @@ class _SettingsPageState extends State<SettingsPage> {
   // ==========================================
   // DESTEK / HAKKINDA
   // ==========================================
-  /// Varsayılan e-posta uygulamasında destek adresine yeni mail açar.
-  /// Açılamazsa adresi panoya kopyalar.
-  Future<void> _openMail({required String subject, required String body}) async {
-    const address = 'support@gettic.com.tr';
-    final uri = Uri(
-      scheme: 'mailto',
-      path: address,
-      queryParameters: {'subject': subject, if (body.isNotEmpty) 'body': body},
-    );
-    bool ok = false;
-    try {
-      ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {
-      ok = false;
-    }
-    if (!ok) {
-      await Clipboard.setData(const ClipboardData(text: address));
-      _snack('Mail uygulaması açılamadı. Adres kopyalandı: $address');
-    }
-  }
-
   Future<void> _copy(String text, String message) async {
     await Clipboard.setData(ClipboardData(text: text));
     _snack(message);
@@ -629,28 +596,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ),
     );
-  }
-
-  /// Ayarlardan elle güncelleme kontrolü
-  Future<void> _checkUpdates() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      final info = await UpdateService.instance.checkForUpdate();
-      if (!mounted) return;
-      if (info == null) {
-        AppToast.show(context, 'En son sürümü kullanıyorsunuz');
-      } else {
-        await Navigator.of(context).push(MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => UpdatePage(info: info),
-        ));
-      }
-    } catch (e) {
-      if (mounted) AppToast.show(context, 'Güncelleme kontrolü başarısız: $e', isError: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   void _showFontDialog() {
@@ -896,6 +841,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             MaterialPageRoute(builder: (_) => const ProfilePage()),
                           ).then((_) => _loadProfile())),
                   _divider(c),
+                  _tile(c, Icons.devices_outlined, 'Aktif oturumlar',
+                      subtitle: 'Cihazları yönet', onTap: _showActiveSessions),
                 ]),
 
                 _section('Görünüm', c),
@@ -912,13 +859,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       spacing: 12,
                       runSpacing: 10,
                       children: [
-                        for (final e in const {
-                          'violet': AppBrand.c8B5CF6,
+                        for (final e in {
+                          'violet': context.appColors.primary,
                           'blue': AppBrand.c3B82F6,
                           'teal': AppBrand.c14B8A6,
                           'pink': AppBrand.cEC4899,
                           'orange': AppBrand.cF97316,
-                          'green': AppBrand.c22C55E,
+                          'green': context.appColors.online,
                         }.entries)
                           GestureDetector(
                             onTap: () => _s.update(() => _s.accentKey = e.key),
@@ -1085,7 +1032,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       onChanged: (v) => _s.update(() => _s.notifMessageVibrate = v)),
                   _divider(c),
                   _switch(c, Icons.visibility_outlined, 'Mesaj önizlemesi',
-                      subtitle: 'Uçtan uca şifreleme nedeniyle bildirimde içerik gösterilmez ("Yeni mesaj" yazar)',
+                      subtitle: 'Bildirimde mesaj içeriği görünsün',
                       value: _s.notifMessagePreview,
                       onChanged: (v) => _s.update(() => _s.notifMessagePreview = v)),
                 ]),
@@ -1121,27 +1068,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   _tile(c, Icons.text_fields, 'Yazı boyutu',
                       subtitle: '${(_s.fontScale * 100).round()}%',
                       onTap: _showFontDialog),
-                  _divider(c),
-                  if (!isDesktopShell) ...[
-                    _tile(c, Icons.qr_code_scanner, 'QR ile giriş onayla',
-                        subtitle: 'Bilgisayardaki QR kodunu tarayarak oturum açın',
-                        onTap: () => Navigator.push(context,
-                            MaterialPageRoute(builder: (_) => const QrScanPage()))),
-                    _divider(c),
-                  ],
-                  _tile(c, Icons.system_update_alt, 'Güncellemeleri kontrol et',
-                      subtitle: 'Yeni sürüm varsa indirip kurabilirsiniz',
-                      onTap: _checkUpdates),
-                  _divider(c),
-                  _tile(c, Icons.palette_outlined, 'Koyu tema paleti',
-                      subtitle: AppColors.darkPaletteNames[_s.darkPalette] ?? 'Klasik Mor',
-                      onTap: () => Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => const PalettePickerPage()))),
-                  _divider(c),
-                  _tile(c, Icons.accessibility_new, 'Erişilebilirlik',
-                      subtitle: 'Yazı, kontrast ve hareket',
-                      onTap: () => Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => const AccessibilityPage()))),
                 ]),
 
                 _section('Medya ve depolama', c),
@@ -1189,28 +1115,24 @@ class _SettingsPageState extends State<SettingsPage> {
                 _section('Yardım ve destek', c),
                 _card(c, [
                   _tile(c, Icons.email_outlined, 'Bize ulaşın',
-                      subtitle: 'support@gettic.com.tr',
-                      onTap: () => _openMail(
-                          subject: 'Gettic destek',
-                          body: '')),
+                      subtitle: 'writetome@gettic.dpdns.org',
+                      onTap: () => _copy('writetome@gettic.dpdns.org', 'Adres kopyalandı')),
                   _divider(c),
                   _tile(c, Icons.bug_report_outlined, 'Hata bildir',
-                      subtitle: 'E-posta ile hata bildirin',
-                      onTap: () => _openMail(
-                          subject: 'Hata bildirimi',
-                          body:
-                              'Uygulama: ${AppConstants.appName} v${AppConstants.appVersion}\nKullanıcı: ${_profile?.username ?? '-'}\n\nHata açıklaması:\n')),
+                      subtitle: 'Hata şablonunu kopyala ve e-posta ile gönder',
+                      onTap: () => _copy(
+                          'Konu: Hata bildirimi\n\nUygulama: ${AppConstants.appName} v${AppConstants.appVersion}\nKullanıcı: ${_profile?.username ?? '-'}\n\nHata açıklaması:\n',
+                          'Hata şablonu kopyalandı')),
                   _divider(c),
                   _tile(c, Icons.lightbulb_outline, 'Özellik iste',
-                      subtitle: 'E-posta ile öneri gönderin',
-                      onTap: () => _openMail(
-                          subject: 'Özellik isteği',
-                          body: 'İstediğim özellik: ')),
+                      onTap: () => _copy(
+                          'Konu: Özellik isteği\n\nİstediğim özellik: ',
+                          'Şablon kopyalandı')),
                   _divider(c),
                   _tile(c, Icons.share_outlined, 'Arkadaşlarını davet et',
                       subtitle: 'Uygulama bağlantısını kopyala',
                       onTap: () => _copy(
-                          'Gettic - Gizlilik odaklı mesajlaşma. İndir: https://gettic.com.tr/download.html',
+                          'Gettic - Gizlilik odaklı mesajlaşma. İndir: https://gettic.dpdns.org',
                           'Davet bağlantısı kopyalandı')),
                 ]),
 
@@ -1221,26 +1143,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   _divider(c),
                   _tile(c, Icons.article_outlined, 'Açık kaynak lisansları',
                       onTap: _showLicenses),
-                ]),
-
-                _section('Gizlilik', c),
-                _card(c, [
-                  if (isDesktopShell) ...[
-                    _tile(c, Icons.keyboard_outlined, 'Klavye kısayolları',
-                        subtitle: 'Tüm kısayolların tablosu',
-                        onTap: () => Navigator.push(context,
-                            MaterialPageRoute(builder: (_) => const ShortcutsPage()))),
-                    _divider(c),
-                  ],
-                  _tile(c, Icons.devices_outlined, 'Açık oturumlar',
-                      subtitle: 'Hesabınıza bağlı cihazları görün ve kapatın',
-                      onTap: () => Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => const SessionsPage()))),
-                  _divider(c),
-                  _tile(c, Icons.block, 'Engellenenler',
-                      subtitle: 'Engellediğiniz kişiler ve engeli kaldırma',
-                      onTap: () => Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => const BlockedUsersPage()))),
                 ]),
 
                 _section('Tehlikeli bölge', c, color: c.danger),
@@ -1278,9 +1180,9 @@ class _SettingsPageState extends State<SettingsPage> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Material(
         color: c.surface,
-        borderRadius: AppR.r16,
+        borderRadius: BorderRadius.circular(16),
         child: InkWell(
-          borderRadius: AppR.r16,
+          borderRadius: BorderRadius.circular(16),
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const ProfilePage()),
@@ -1288,7 +1190,7 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Container(
             padding: const EdgeInsets.all(AppSpace.s16),
             decoration: BoxDecoration(
-              borderRadius: AppR.r16,
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: c.border),
             ),
             child: Row(
@@ -1353,7 +1255,7 @@ class _SettingsPageState extends State<SettingsPage> {
             height: 14,
             decoration: BoxDecoration(
               color: accent,
-              borderRadius: AppR.r2,
+              borderRadius: BorderRadius.circular(2),
             ),
           ),
           const SizedBox(width: AppSpace.s8),
@@ -1378,7 +1280,7 @@ class _SettingsPageState extends State<SettingsPage> {
       height: 36,
       decoration: BoxDecoration(
         color: color.withOpacity(0.12),
-        borderRadius: AppR.r10,
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Icon(icon, color: color, size: 20),
     );
@@ -1390,7 +1292,7 @@ class _SettingsPageState extends State<SettingsPage> {
       child: Container(
         decoration: BoxDecoration(
           color: c.surface,
-          borderRadius: AppR.r20,
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: c.border.withOpacity(0.6)),
           boxShadow: [
             BoxShadow(
@@ -1642,7 +1544,7 @@ class _SettingsPageState extends State<SettingsPage> {
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s6),
             decoration: BoxDecoration(
               color: c.surface,
-              borderRadius: AppR.r20,
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: c.border),
             ),
             child: Row(
