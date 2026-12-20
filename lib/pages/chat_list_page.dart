@@ -141,10 +141,9 @@ class _TabIntent extends Intent {
 const Map<ShortcutActivator, Intent> kDesktopShortcuts = {
   // Arama ve yeni sohbet
   SingleActivator(LogicalKeyboardKey.keyK, control: true): _SearchIntent(),
-  SingleActivator(LogicalKeyboardKey.slash, control: true, alt: true): _SearchIntent(),
   SingleActivator(LogicalKeyboardKey.keyK, alt: true): _SearchIntent(),
   SingleActivator(LogicalKeyboardKey.keyN, control: true): _NewChatIntent(),
-  SingleActivator(LogicalKeyboardKey.keyN, control: true, alt: true): _NewChatIntent(),
+  SingleActivator(LogicalKeyboardKey.keyN, alt: true): _NewChatIntent(),
   SingleActivator(LogicalKeyboardKey.keyN, control: true, shift: true): _NewGroupIntent(),
   // Ayarlar, yardım, kapat
   SingleActivator(LogicalKeyboardKey.comma, control: true): _SettingsIntent(),
@@ -154,8 +153,11 @@ const Map<ShortcutActivator, Intent> kDesktopShortcuts = {
   SingleActivator(LogicalKeyboardKey.keyW, control: true): _CloseChatIntent(),
   SingleActivator(LogicalKeyboardKey.escape): _CloseChatIntent(),
   SingleActivator(LogicalKeyboardKey.slash, control: true): _HelpIntent(),
+  SingleActivator(LogicalKeyboardKey.f1): _HelpIntent(),
   // Sohbetler arasında gezinme
   SingleActivator(LogicalKeyboardKey.bracketRight, control: true): _NextChatIntent(1),
+  SingleActivator(LogicalKeyboardKey.pageDown, control: true): _NextChatIntent(1),
+  SingleActivator(LogicalKeyboardKey.pageUp, control: true): _NextChatIntent(-1),
   SingleActivator(LogicalKeyboardKey.bracketLeft, control: true): _NextChatIntent(-1),
   SingleActivator(LogicalKeyboardKey.arrowDown, control: true): _NextChatIntent(1),
   SingleActivator(LogicalKeyboardKey.arrowUp, control: true): _NextChatIntent(-1),
@@ -170,7 +172,7 @@ const Map<ShortcutActivator, Intent> kDesktopShortcuts = {
   SingleActivator(LogicalKeyboardKey.digit9, control: true): _OpenNthIntent(9),
   // Seçili sohbet işlemleri
   SingleActivator(LogicalKeyboardKey.keyA, control: true, shift: true): _ArchiveSelIntent(),
-  SingleActivator(LogicalKeyboardKey.keyP, control: true, alt: true, shift: true): _PinSelIntent(),
+  SingleActivator(LogicalKeyboardKey.keyP, control: true, shift: true): _PinSelIntent(),
   SingleActivator(LogicalKeyboardKey.keyM, control: true, shift: true): _MuteSelIntent(),
   SingleActivator(LogicalKeyboardKey.keyB, control: true, shift: true): _BlockSelIntent(),
   // Sekmeler: Alt + 1..5
@@ -181,6 +183,8 @@ const Map<ShortcutActivator, Intent> kDesktopShortcuts = {
   SingleActivator(LogicalKeyboardKey.digit5, alt: true): _TabIntent(4),
   // Yakınlaştırma (yazı boyutu)
   SingleActivator(LogicalKeyboardKey.equal, control: true): _ZoomIntent(0.1),
+  SingleActivator(LogicalKeyboardKey.numpadAdd, control: true): _ZoomIntent(0.1),
+  SingleActivator(LogicalKeyboardKey.numpadSubtract, control: true): _ZoomIntent(-0.1),
   SingleActivator(LogicalKeyboardKey.minus, control: true): _ZoomIntent(-0.1),
   SingleActivator(LogicalKeyboardKey.digit0, control: true): _ZoomIntent(0),
 };
@@ -322,27 +326,27 @@ class _ChatListPageState extends State<ChatListPage>
   void _showShortcutHelp() {
     final c = context.appColors;
     const rows = [
-      ('Ctrl + K  /  Ctrl + Alt + /', 'Sohbet ara'),
-      ('Ctrl + N  /  Ctrl + Alt + N', 'Yeni sohbet'),
+      ('Ctrl + K  /  Alt + K', 'Sohbet ara'),
+      ('Ctrl + N  /  Alt + N', 'Yeni sohbet'),
       ('Ctrl + Shift + N', 'Yeni grup'),
       ('Ctrl + ,  /  Alt + S', 'Ayarlar'),
       ('Ctrl + W  /  Esc', 'Açık sohbeti kapat'),
-      ('Ctrl + [  /  Ctrl + ]', 'Önceki / sonraki sohbet'),
+      ('Ctrl + [  /  Ctrl + ]  /  Ctrl + PgUp / PgDn', 'Önceki / sonraki sohbet'),
       ('Ctrl + 1 … 9', 'Listedeki n. sohbeti aç'),
       ('Alt + 1 … 5', 'Sekmeler: Sohbetler, Durum, Meet, Arşiv, Ayarlar'),
       ('Ctrl + Shift + A', 'Seçili sohbeti arşivle'),
-      ('Ctrl + Alt + Shift + P', 'Seçili sohbeti sabitle'),
+      ('Ctrl + Shift + P', 'Seçili sohbeti sabitle'),
       ('Ctrl + Shift + M', 'Seçili sohbeti sessize al'),
       ('Ctrl + Shift + B', 'Seçili kişiyi engelle'),
       ('Ctrl + =  /  Ctrl + -  /  Ctrl + 0', 'Yakınlaştır / uzaklaştır / sıfırla'),
       ('Ctrl + /', 'Bu listeyi göster'),
       ('Sohbette: Ctrl + F  /  Ctrl + Shift + F', 'Mesajlarda ara'),
-      ('Sohbette: Ctrl + E  /  Ctrl + Alt + E', 'Emoji paneli'),
-      ('Sohbette: Ctrl + Alt + S', 'Çıkartma paneli'),
-      ('Sohbette: Ctrl + Alt + G', 'GIF paneli'),
-      ('Sohbette: Alt + A  /  Ctrl + Alt + A', 'Ek menüsü'),
+      ('Sohbette: Ctrl + E  /  Alt + E', 'Emoji paneli'),
+      ('Sohbette: Alt + T', 'Çıkartma paneli'),
+      ('Sohbette: Alt + G', 'GIF paneli'),
+      ('Sohbette: Alt + A', 'Ek menüsü'),
       ('Sohbette: Alt + R', 'Son gelen mesajı yanıtla'),
-      ('Sohbette: Ctrl + Alt + D', 'Son mesajı ilet'),
+      ('Sohbette: Alt + D', 'Son mesajı ilet'),
       ('Sohbette: Ctrl + ↑', 'Son mesajımı düzenle'),
       ('Sohbette: Alt + I', 'Sohbet bilgisi'),
       ('Sohbette: Enter / Shift + Enter', 'Gönder / yeni satır'),

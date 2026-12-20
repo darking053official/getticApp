@@ -33,6 +33,7 @@ import '../services/update_service.dart';
 import '../widgets/desktop_title_bar.dart';
 import 'qr_scan_page.dart';
 import 'sessions_page.dart';
+import 'shortcuts_page.dart';
 import '../widgets/app_toast.dart';
 import 'update_page.dart';
 import '../models/profile.dart';
@@ -1223,6 +1224,13 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 _section('Gizlilik', c),
                 _card(c, [
+                  if (isDesktopShell) ...[
+                    _tile(c, Icons.keyboard_outlined, 'Klavye kısayolları',
+                        subtitle: 'Tüm kısayolların tablosu',
+                        onTap: () => Navigator.push(context,
+                            MaterialPageRoute(builder: (_) => const ShortcutsPage()))),
+                    _divider(c),
+                  ],
                   _tile(c, Icons.devices_outlined, 'Açık oturumlar',
                       subtitle: 'Hesabınıza bağlı cihazları görün ve kapatın',
                       onTap: () => Navigator.push(context,

@@ -794,10 +794,10 @@ class _MeetCallPageState extends State<MeetCallPage> {
   Widget build(BuildContext context) {
     return Shortcuts(
       shortcuts: const {
-        SingleActivator(LogicalKeyboardKey.keyM, control: true, alt: true): _CallMuteIntent(),
-        SingleActivator(LogicalKeyboardKey.keyV, control: true, alt: true): _CallCameraIntent(),
-        SingleActivator(LogicalKeyboardKey.keyS, control: true, alt: true): _CallShareIntent(),
-        SingleActivator(LogicalKeyboardKey.keyW, control: true, alt: true): _CallHangUpIntent(),
+        SingleActivator(LogicalKeyboardKey.keyM, alt: true): _CallMuteIntent(),
+        SingleActivator(LogicalKeyboardKey.keyV, alt: true): _CallCameraIntent(),
+        SingleActivator(LogicalKeyboardKey.keyY, alt: true): _CallShareIntent(),
+        SingleActivator(LogicalKeyboardKey.keyW, alt: true): _CallHangUpIntent(),
       },
       child: Actions(
         actions: {

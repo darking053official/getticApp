@@ -364,6 +364,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   /// Kullanıcı en altta iken yeni içerik (yükleme, mesaj) geldikçe en alta sabitle
   bool _stickBottom = true;
   bool _stickQueued = false;
+  /// Liste en alta oturana kadar görünmez (yukarı-aşağı kayma görünmesin)
+  bool _listReady = false;
   final AudioRecorder _audioRecorder = AudioRecorder();
 
   List<Message> _messages = [];
@@ -464,6 +466,10 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     _loadMyLastRead();
     _loadGroupAvatar();
     _subscribeToMessages();
+    // Yedek: mesaj akışı gecikirse liste yine de 4 sn sonra görünür olur
+    Future.delayed(const Duration(seconds: 4), () {
+      if (mounted && !_listReady) setState(() => _listReady = true);
+    });
     _subscribeToTyping();
     _subscribeToReads();
     _refreshOtherReadAt();
@@ -1627,7 +1633,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       _messages = cached;
       _isLoading = false;
     });
-    _scrollToBottom(animated: false);
+    _settleThenShow();
   }
 
   void _subscribeToMessages() {
@@ -1654,9 +1660,9 @@ class _ChatRoomPageState extends State<ChatRoomPage>
 
         if (_firstLoad) {
           _firstLoad = false;
-          _scrollToBottomSettled();
+          _settleThenShow();
         } else if (hasNewLast && (wasNearBottom || lastIsMine)) {
-          _scrollToBottom();
+          _scrollToBottom(animated: false);
         }
 
         LocalCache.saveMessages(widget.conversationId, msgs);
@@ -2002,6 +2008,24 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       final max = _scroll.position.maxScrollExtent;
       if ((max - _scroll.position.pixels).abs() > 0.5) _scroll.jumpTo(max);
     });
+  }
+
+  /// Listeyi en alta oturtur (düzen sabitlenene kadar), sonra görünür yapar
+  Future<void> _settleThenShow() async {
+    var stable = 0;
+    for (var i = 0; i < 15 && mounted; i++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !_scroll.hasClients) break;
+      final max = _scroll.position.maxScrollExtent;
+      if ((max - _scroll.position.pixels).abs() > 0.5) {
+        _scroll.jumpTo(max);
+        stable = 0;
+      } else {
+        stable++;
+        if (stable >= 2) break;
+      }
+    }
+    if (mounted && !_listReady) setState(() => _listReady = true);
   }
 
   /// İlk açılışta sayfa geçişi (ör. bildirimden açılış) bitene kadar sona kaydır
@@ -3051,7 +3075,9 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     _keepAtBottom();
     return Stack(
       children: [
-        NotificationListener<ScrollNotification>(
+        Opacity(
+          opacity: _listReady ? 1 : 0,
+          child: NotificationListener<ScrollNotification>(
           onNotification: (n) {
             // Yalnızca kullanıcının sürüklemesi sabitlemeyi değiştirir
             if (n is ScrollUpdateNotification && n.dragDetails != null && _scroll.hasClients) {
@@ -3066,6 +3092,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
             itemCount: _messages.length,
             itemBuilder: (context, i) => _buildMessageItem(i),
           ),
+        ),
         ),
         if (_unreadIndex != null && !_unreadJumpHidden)
           Positioned(
@@ -3934,16 +3961,15 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                           SingleActivator(LogicalKeyboardKey.keyF, control: true): _FindIntent(),
                           SingleActivator(LogicalKeyboardKey.keyF, control: true, shift: true): _FindIntent(),
                           SingleActivator(LogicalKeyboardKey.keyE, control: true): _EmojiIntent(),
-                          SingleActivator(LogicalKeyboardKey.keyE, control: true, alt: true): _EmojiIntent(),
-                          SingleActivator(LogicalKeyboardKey.keyS, control: true, alt: true): _EmojiIntent(),
-                          SingleActivator(LogicalKeyboardKey.keyG, control: true, alt: true): _GifIntent(),
-                          SingleActivator(LogicalKeyboardKey.keyA, control: true, alt: true): _AttachIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyE, alt: true): _EmojiIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyT, alt: true): _EmojiIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyG, alt: true): _GifIntent(),
                           SingleActivator(LogicalKeyboardKey.keyA, alt: true): _AttachIntent(),
                           SingleActivator(LogicalKeyboardKey.keyR, alt: true): _ReplyLastIntent(),
-                          SingleActivator(LogicalKeyboardKey.keyD, control: true, alt: true): _ForwardLastIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyD, alt: true): _ForwardLastIntent(),
                           SingleActivator(LogicalKeyboardKey.arrowUp, control: true): _EditLastIntent(),
                           SingleActivator(LogicalKeyboardKey.keyI, alt: true): _InfoIntent(),
-                          SingleActivator(LogicalKeyboardKey.keyP, control: true, alt: true): _InfoIntent(),
+                          SingleActivator(LogicalKeyboardKey.keyP, alt: true): _InfoIntent(),
                           SingleActivator(LogicalKeyboardKey.digit8, alt: true): _StarIntent(),
                           SingleActivator(LogicalKeyboardKey.period, shift: true): _SpeedUpIntent(),
                           SingleActivator(LogicalKeyboardKey.comma, shift: true): _SpeedDownIntent(),
