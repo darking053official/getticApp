@@ -42,10 +42,24 @@ class _Peer {
   final String id;
   RTCPeerConnection? pc;
   final RTCVideoRenderer renderer = RTCVideoRenderer();
+  final RTCVideoRenderer screenRenderer = RTCVideoRenderer();
   final List<RTCIceCandidate> pendingIce = [];
   bool remoteSet = false;
   bool offered = false;
   _Peer(this.id);
+}
+
+/// Katılımcı başına bağlantı ve yayın istatistikleri
+class _PeerStats {
+  double? rttMs;
+  double jitterMs = 0;
+  double lossPct = 0;
+  double kbps = 0;
+  int? width;
+  int? height;
+  double? fps;
+  int? prevBytes;
+  int? prevTs;
 }
 
 class _GroupCallPageState extends State<GroupCallPage> {
@@ -68,6 +82,14 @@ class _GroupCallPageState extends State<GroupCallPage> {
   bool _ended = false;
   final Stopwatch _clock = Stopwatch();
   Timer? _tick;
+  Timer? _levelTimer;
+  final Set<String> _speaking = {};
+  bool _localSpeaking = false;
+  MediaStream? _screenStream;
+  final RTCVideoRenderer _screenView = RTCVideoRenderer();
+  int? _pingMs;
+  bool _noiseSuppression = true;
+  final Map<String, _PeerStats> _stats = {};
 
   @override
   void initState() {
@@ -88,6 +110,7 @@ class _GroupCallPageState extends State<GroupCallPage> {
       return;
     }
     await _localView.initialize();
+    await _screenView.initialize();
     try {
       _localStream = await navigator.mediaDevices.getUserMedia({
         'audio': true,
@@ -126,6 +149,7 @@ class _GroupCallPageState extends State<GroupCallPage> {
       }
     });
 
+    _levelTimer = Timer.periodic(const Duration(milliseconds: 350), (_) => _pollLevels());
     if (mounted) setState(() => _ready = true);
   }
 
@@ -207,6 +231,13 @@ class _GroupCallPageState extends State<GroupCallPage> {
       case 'leave':
         await _removePeer(from);
         break;
+      case 'screen':
+        final ps = _peers[from];
+        if (ps != null && body['on'] != true) {
+          ps.screenRenderer.srcObject = null;
+          if (mounted) setState(() {});
+        }
+        break;
     }
   }
 
@@ -235,11 +266,22 @@ class _GroupCallPageState extends State<GroupCallPage> {
     for (final track in _localStream?.getTracks() ?? const <MediaStreamTrack>[]) {
       await pc.addTrack(track, _localStream!);
     }
-    pc.onTrack = (event) {
-      if (event.streams.isNotEmpty) {
-        p.renderer.srcObject = event.streams.first;
-        if (mounted) setState(() {});
+    final shareStream = _screenStream;
+    if (shareStream != null) {
+      for (final t in shareStream.getVideoTracks()) {
+        await pc.addTrack(t, shareStream);
       }
+    }
+    pc.onTrack = (event) {
+      if (event.streams.isEmpty) return;
+      final st = event.streams.first;
+      // Kamera ile ekran farklı akışlarda gelir
+      if (p.renderer.srcObject == null || p.renderer.srcObject!.id == st.id) {
+        p.renderer.srcObject = st;
+      } else {
+        p.screenRenderer.srcObject = st;
+      }
+      if (mounted) setState(() {});
     };
     pc.onIceCandidate = (c) {
       if (c.candidate == null) return;
@@ -283,11 +325,232 @@ class _GroupCallPageState extends State<GroupCallPage> {
     try {
       p.renderer.srcObject = null;
       await p.renderer.dispose();
+      p.screenRenderer.srcObject = null;
+      await p.screenRenderer.dispose();
     } catch (_) {}
     try {
       await p.pc?.close();
     } catch (_) {}
     if (mounted) setState(() {});
+  }
+
+  /// Gecikme, jitter, paket kaybı, bit hızı ve video bilgisini toplar
+  void _updateStats(_Peer p, List<StatsReport> reports) {
+    final st = _stats.putIfAbsent(p.id, () => _PeerStats());
+    final now = DateTime.now().millisecondsSinceEpoch;
+    var totalBytes = 0;
+    var hasBytes = false;
+    for (final r in reports) {
+      final v = r.values;
+      if (r.type == 'candidate-pair' && (v['nominated'] == true || v['state'] == 'succeeded')) {
+        final rtt = (v['currentRoundTripTime'] as num?)?.toDouble();
+        if (rtt != null) st.rttMs = rtt * 1000;
+      }
+      if (r.type == 'inbound-rtp') {
+        final kind = v['kind'];
+        final bytes = (v['bytesReceived'] as num?)?.toInt();
+        if (bytes != null) {
+          totalBytes += bytes;
+          hasBytes = true;
+        }
+        if (kind == 'audio') {
+          final jitter = (v['jitter'] as num?)?.toDouble();
+          if (jitter != null) st.jitterMs = jitter * 1000;
+          final lost = (v['packetsLost'] as num?)?.toDouble() ?? 0;
+          final recv = (v['packetsReceived'] as num?)?.toDouble() ?? 0;
+          st.lossPct = (lost + recv) > 0 ? lost / (lost + recv) * 100 : 0;
+        }
+        if (kind == 'video') {
+          st.width = (v['frameWidth'] as num?)?.toInt();
+          st.height = (v['frameHeight'] as num?)?.toInt();
+          st.fps = (v['framesPerSecond'] as num?)?.toDouble();
+        }
+      }
+    }
+    if (hasBytes) {
+      if (st.prevBytes != null && st.prevTs != null && now > st.prevTs!) {
+        final seconds = (now - st.prevTs!) / 1000;
+        st.kbps = (totalBytes - st.prevBytes!) * 8 / seconds / 1000;
+      }
+      st.prevBytes = totalBytes;
+      st.prevTs = now;
+    }
+  }
+
+  /// WebRTC istatistiklerinden konuşanları bulur (Discord'daki yeşil halka için)
+  Future<void> _pollLevels() async {
+    if (_ended || !mounted) return;
+    final speaking = <String>{};
+    var localLevel = 0.0;
+    int? pingMax;
+    for (final p in _peers.values) {
+      try {
+        final pc = p.pc;
+        if (pc == null) continue;
+        final reports = await pc.getStats();
+        _updateStats(p, reports);
+        for (final r in reports) {
+          if (r.type == 'candidate-pair' &&
+              (r.values['nominated'] == true || r.values['state'] == 'succeeded')) {
+            final rtt = (r.values['currentRoundTripTime'] as num?)?.toDouble();
+            if (rtt != null) {
+              final ms = (rtt * 1000).round();
+              pingMax = pingMax == null || ms > pingMax ? ms : pingMax;
+            }
+          }
+          final kind = r.values['kind'];
+          final level = (r.values['audioLevel'] as num?)?.toDouble() ?? 0;
+          if (r.type == 'inbound-rtp' && kind == 'audio' && level > 0.02) {
+            speaking.add(p.id);
+          }
+          if (r.type == 'media-source' && kind == 'audio') {
+            localLevel = level > localLevel ? level : localLevel;
+          }
+        }
+      } catch (_) {}
+    }
+    final localSpeak = !_muted && localLevel > 0.02;
+    if (!mounted) return;
+    if (pingMax != _pingMs) setState(() => _pingMs = pingMax);
+    if (localSpeak != _localSpeaking || speaking.length != _speaking.length || !speaking.containsAll(_speaking)) {
+      setState(() {
+        _speaking
+          ..clear()
+          ..addAll(speaking);
+        _localSpeaking = localSpeak;
+      });
+    }
+  }
+
+  /// Sesli aramada sonradan kamera açar ve karşı tarafla yeniden anlaşır
+  Future<void> _enableCamera() async {
+    try {
+      final cam = await navigator.mediaDevices.getUserMedia({
+        'audio': false,
+        'video': {'facingMode': 'user'},
+      });
+      final track = cam.getVideoTracks().first;
+      await _localStream?.addTrack(track);
+      for (final p in _peers.values) {
+        await p.pc?.addTrack(track, _localStream!);
+        await _renegotiate(p);
+      }
+      _localView.srcObject = _localStream;
+      if (mounted) setState(() => _cameraOff = false);
+    } catch (_) {
+      if (mounted) AppToast.show(context, 'Kamera açılamadı', isError: true);
+    }
+  }
+
+  /// Ekran paylaşımını başlatır/durdurur
+  Future<void> _toggleScreen() async {
+    if (_screenStream != null) {
+      await _stopScreen();
+      return;
+    }
+    try {
+      final s = await navigator.mediaDevices.getDisplayMedia({'video': true, 'audio': false});
+      _screenStream = s;
+      _screenView.srcObject = s;
+      final track = s.getVideoTracks().first;
+      track.onEnded = () => _stopScreen();
+      for (final p in _peers.values) {
+        await p.pc?.addTrack(track, s);
+        await _renegotiate(p);
+      }
+      await _broadcast({'type': 'screen', 'on': true});
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (mounted) AppToast.show(context, 'Ekran paylaşımı başlatılamadı', isError: true);
+    }
+  }
+
+  Future<void> _stopScreen() async {
+    final s = _screenStream;
+    if (s == null) return;
+    final ids = s.getVideoTracks().map((t) => t.id).toSet();
+    for (final p in _peers.values) {
+      final senders = await (p.pc?.getSenders() ?? Future.value(<RTCRtpSender>[]));
+      for (final snd in senders) {
+        final tid = snd.track?.id;
+        if (tid != null && ids.contains(tid)) {
+          await p.pc?.removeTrack(snd);
+        }
+      }
+      await _renegotiate(p);
+    }
+    for (final t in s.getTracks()) {
+      await t.stop();
+    }
+    await s.dispose();
+    _screenStream = null;
+    _screenView.srcObject = null;
+    await _broadcast({'type': 'screen', 'on': false});
+    if (mounted) setState(() {});
+  }
+
+  /// Yeni bir track eklenince karşı tarafa yeni teklif gönderir
+  Future<void> _renegotiate(_Peer p) async {
+    final pc = p.pc;
+    if (pc == null) return;
+    final offer = await pc.createOffer({});
+    await pc.setLocalDescription(offer);
+    await _send(p.id, {'type': 'offer', 'sdp': offer.sdp, 'sdpType': offer.type});
+  }
+
+  Future<void> _broadcast(Map<String, dynamic> body) async {
+    for (final id in _peers.keys.toList()) {
+      await _send(id, body);
+    }
+  }
+
+  /// Gürültü engelleme açık/kapalı: mikrofon izini yeniden alır ve eşlerde değiştirir
+  Future<void> _toggleNoise() async {
+    final next = !_noiseSuppression;
+    try {
+      final mic = await navigator.mediaDevices.getUserMedia({
+        'audio': {'noiseSuppression': next, 'echoCancellation': true, 'autoGainControl': true},
+        'video': false,
+      });
+      final track = mic.getAudioTracks().first;
+      track.enabled = !_muted;
+      final old = List<MediaStreamTrack>.from(_localStream?.getAudioTracks() ?? const <MediaStreamTrack>[]);
+      for (final o in old) {
+        await _localStream?.removeTrack(o);
+      }
+      await _localStream?.addTrack(track);
+      for (final p in _peers.values) {
+        final senders = await (p.pc?.getSenders() ?? Future.value(<RTCRtpSender>[]));
+        for (final snd in senders) {
+          if (snd.track?.kind == 'audio') {
+            await snd.replaceTrack(track);
+          }
+        }
+      }
+      for (final o in old) {
+        await o.stop();
+      }
+      if (mounted) {
+        setState(() => _noiseSuppression = next);
+        AppToast.show(context, next ? 'Gürültü engelleme açık' : 'Gürültü engelleme kapalı');
+      }
+    } catch (_) {
+      if (mounted) AppToast.show(context, 'Mikrofon ayarı değiştirilemedi', isError: true);
+    }
+  }
+
+  void _showStats() {
+    final c = context.appColors;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: c.surface,
+      isScrollControlled: true,
+      builder: (_) => _StatsSheet(
+        read: () => _stats,
+        names: () => _peers.keys.toList(),
+        ping: () => _pingMs,
+      ),
+    );
   }
 
   // ---------- Kontroller ----------
@@ -299,7 +562,12 @@ class _GroupCallPageState extends State<GroupCallPage> {
     }
   }
 
-  void _toggleCamera() {
+  Future<void> _toggleCamera() async {
+    final hasCam = (_localStream?.getVideoTracks() ?? const <MediaStreamTrack>[]).isNotEmpty;
+    if (!hasCam) {
+      await _enableCamera();
+      return;
+    }
     setState(() => _cameraOff = !_cameraOff);
     for (final t in _localStream?.getVideoTracks() ?? const <MediaStreamTrack>[]) {
       t.enabled = !_cameraOff;
@@ -339,6 +607,7 @@ class _GroupCallPageState extends State<GroupCallPage> {
 
   Future<void> _cleanup() async {
     _tick?.cancel();
+    _levelTimer?.cancel();
     final ch = _channel;
     _channel = null;
     if (ch != null) {
@@ -349,6 +618,15 @@ class _GroupCallPageState extends State<GroupCallPage> {
     for (final id in _peers.keys.toList()) {
       await _removePeer(id);
     }
+    try {
+      for (final t in _screenStream?.getTracks() ?? const <MediaStreamTrack>[]) {
+        await t.stop();
+      }
+      await _screenStream?.dispose();
+      _screenStream = null;
+      _screenView.srcObject = null;
+      await _screenView.dispose();
+    } catch (_) {}
     try {
       for (final t in _localStream?.getTracks() ?? const <MediaStreamTrack>[]) {
         await t.stop();
@@ -364,6 +642,16 @@ class _GroupCallPageState extends State<GroupCallPage> {
 
   // ---------- Arayüz ----------
 
+  bool get _cameraOn => (_localStream?.getVideoTracks() ?? const <MediaStreamTrack>[]).isNotEmpty;
+
+  Color _pingColor(AppColors c) {
+    final ms = _pingMs;
+    if (ms == null) return c.textSecondary;
+    if (ms < 120) return c.online;
+    if (ms < 250) return const Color(0xFFF59E0B);
+    return c.danger;
+  }
+
   String _elapsed() {
     final s = _clock.elapsed.inSeconds;
     final m = (s ~/ 60).toString().padLeft(2, '0');
@@ -375,8 +663,13 @@ class _GroupCallPageState extends State<GroupCallPage> {
   Widget build(BuildContext context) {
     final c = context.appColors;
     final tiles = <Widget>[
-      _tile(c, _localView, 'Sen', mirror: true, muted: _muted, cameraOff: _cameraOff),
-      for (final p in _peers.values) _tile(c, p.renderer, p.id.substring(0, 6), muted: false),
+      _tile(c, _localView, 'Sen', mirror: true, muted: _muted, cameraOff: _cameraOff, speaking: _localSpeaking),
+      for (final p in _peers.values)
+        _tile(c, p.renderer, p.id.substring(0, 6), muted: false, speaking: _speaking.contains(p.id)),
+      if (_screenStream != null) _tile(c, _screenView, 'Ekranın', speaking: false),
+      for (final p in _peers.values)
+        if (p.screenRenderer.srcObject != null)
+          _tile(c, p.screenRenderer, 'Ekran · ${p.id.substring(0, 6)}', speaking: false),
     ];
     final cols = tiles.length <= 1 ? 1 : (tiles.length <= 4 ? 2 : 3);
 
@@ -397,6 +690,10 @@ class _GroupCallPageState extends State<GroupCallPage> {
                     Text('Grup araması',
                         style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w800, fontSize: AppFont.f16)),
                     const Spacer(),
+                    Text(
+                      '${_pingMs == null ? '-- ms' : '$_pingMs ms'}  ·  ',
+                      style: TextStyle(color: _pingColor(c), fontSize: AppFont.f13, fontWeight: FontWeight.w700),
+                    ),
                     Text('${_peers.length + 1}/${widget.members.length} · ${_elapsed()}',
                         style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
                   ],
@@ -417,17 +714,37 @@ class _GroupCallPageState extends State<GroupCallPage> {
                       ),
               ),
               Padding(
-                padding: const EdgeInsets.all(AppSpace.s20),
+                padding: const EdgeInsets.fromLTRB(AppSpace.s16, 0, AppSpace.s16, AppSpace.s20),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _ctrl(c, _muted ? Icons.mic_off : Icons.mic, _toggleMute, active: _muted),
-                    const SizedBox(width: AppSpace.s16),
-                    if (widget.video)
-                      _ctrl(c, _cameraOff ? Icons.videocam_off : Icons.videocam, _toggleCamera,
-                          active: _cameraOff),
-                    const SizedBox(width: AppSpace.s16),
-                    _ctrl(c, Icons.call_end, _hangUp, danger: true),
+                    Expanded(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _ctrl(c, _muted ? Icons.mic_off : Icons.mic, _toggleMute, active: _muted),
+                          const SizedBox(width: AppSpace.s12),
+                          _ctrl(c, Icons.graphic_eq, _toggleNoise, active: _noiseSuppression),
+                          const SizedBox(width: AppSpace.s12),
+                          _ctrl(c, Icons.bar_chart_rounded, _showStats),
+                          const SizedBox(width: AppSpace.s12),
+                          _ctrl(
+                            c,
+                            _cameraOn ? (_cameraOff ? Icons.videocam_off : Icons.videocam) : Icons.videocam_outlined,
+                            _toggleCamera,
+                            active: _cameraOn && _cameraOff,
+                          ),
+                          const SizedBox(width: AppSpace.s12),
+                          _ctrl(
+                            c,
+                            _screenStream != null ? Icons.stop_screen_share : Icons.screen_share,
+                            _toggleScreen,
+                            active: _screenStream != null,
+                          ),
+                          const SizedBox(width: AppSpace.s12),
+                          _ctrl(c, Icons.call_end, _hangUp, danger: true),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -439,44 +756,76 @@ class _GroupCallPageState extends State<GroupCallPage> {
   }
 
   Widget _tile(AppColors c, RTCVideoRenderer r, String label,
-      {bool mirror = false, bool muted = false, bool cameraOff = false}) {
-    final hasVideo = r.srcObject != null && (r.srcObject!.getVideoTracks().isNotEmpty) && !cameraOff;
-    return ClipRRect(
-      borderRadius: AppR.r16,
-      child: Container(
-        color: c.surface,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (hasVideo)
-              RTCVideoView(r, mirror: mirror, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
-            else
-              Center(
-                child: CircleAvatar(
-                  radius: 28,
-                  backgroundColor: c.surfaceVariant,
-                  child: Text(label.isNotEmpty ? label[0].toUpperCase() : '?',
-                      style: TextStyle(color: c.textPrimary, fontSize: AppFont.f22, fontWeight: FontWeight.w700)),
+      {bool mirror = false, bool muted = false, bool cameraOff = false, bool speaking = false}) {
+    final hasVideo = r.srcObject != null && r.srcObject!.getVideoTracks().isNotEmpty && !cameraOff;
+    final initial = label.isNotEmpty ? label[0].toUpperCase() : '?';
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111214),
+        borderRadius: BorderRadius.circular(18),
+        // Konuşan kişi: yeşil halka (Discord benzeri)
+        border: Border.all(
+          color: speaking ? c.online : Colors.transparent,
+          width: 3,
+        ),
+        boxShadow: speaking
+            ? [BoxShadow(color: c.online.withOpacity(0.35), blurRadius: 14)]
+            : null,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (hasVideo)
+            RTCVideoView(r, mirror: mirror, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
+          else
+            Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: speaking ? c.online : Colors.transparent,
+                    width: 3,
+                  ),
                 ),
-              ),
-            Positioned(
-              left: 8,
-              bottom: 8,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: Colors.black54, borderRadius: AppR.r8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (muted) const Icon(Icons.mic_off, size: 12, color: Colors.white),
-                    if (muted) const SizedBox(width: 4),
-                    Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
-                  ],
+                child: CircleAvatar(
+                  radius: 40,
+                  backgroundColor: c.surfaceVariant,
+                  child: Text(
+                    initial,
+                    style: TextStyle(
+                      color: c.textPrimary,
+                      fontSize: AppFont.f24,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
+          Positioned(
+            left: 10,
+            bottom: 10,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.black54,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (muted)
+                    const Icon(Icons.mic_off, size: 12, color: Colors.white),
+                  if (muted) const SizedBox(width: 4),
+                  Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -491,6 +840,98 @@ class _GroupCallPageState extends State<GroupCallPage> {
         height: 56,
         decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
         child: Icon(icon, color: danger || active ? Colors.white : c.textPrimary),
+      ),
+    );
+  }
+}
+
+/// Bağlantı ve yayın istatistikleri paneli (saniyede bir yenilenir)
+class _StatsSheet extends StatefulWidget {
+  final Map<String, _PeerStats> Function() read;
+  final List<String> Function() names;
+  final int? Function() ping;
+  const _StatsSheet({required this.read, required this.names, required this.ping});
+
+  @override
+  State<_StatsSheet> createState() => _StatsSheetState();
+}
+
+class _StatsSheetState extends State<_StatsSheet> {
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  String _f(double? v, {int digits = 0, String unit = ''}) {
+    if (v == null) return '-';
+    return '${v.toStringAsFixed(digits)}$unit';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    final stats = widget.read();
+    final ids = widget.names();
+    final ping = widget.ping();
+
+    Widget row(String label, String value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13))),
+              Text(value, style: TextStyle(color: c.textPrimary, fontSize: AppFont.f13, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        );
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.s20),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Bağlantı ve yayın',
+                  style: TextStyle(color: c.textPrimary, fontSize: AppFont.f16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: AppSpace.s12),
+              row('Senin gecikmen (en yüksek)', ping == null ? '-' : '$ping ms'),
+              if (ids.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text('Henüz bağlı katılımcı yok',
+                      style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
+                ),
+              for (final id in ids) ...[
+                const Divider(height: 24),
+                Text(id.substring(0, 6),
+                    style: TextStyle(color: c.primary, fontSize: AppFont.f14, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                row('Gecikme (RTT)', _f(stats[id]?.rttMs, unit: ' ms')),
+                row('Jitter', _f(stats[id]?.jitterMs, digits: 1, unit: ' ms')),
+                row('Paket kaybı', _f(stats[id]?.lossPct, digits: 1, unit: ' %')),
+                row('Gelen bit hızı', _f(stats[id]?.kbps, unit: ' kb/s')),
+                row(
+                  'Video',
+                  stats[id]?.width == null
+                      ? '-'
+                      : '${stats[id]!.width}×${stats[id]!.height} · ${_f(stats[id]!.fps)} kare/s',
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
