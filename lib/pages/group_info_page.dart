@@ -1,10 +1,11 @@
 // ============================================================
 // lib/pages/group_info_page.dart
-// (.txt olarak verildi. Projeye eklerken adını group_info_page.dart ya
+// (.txt olarak verildi. Projeye eklerken adını group_info_page.dart yapın.)
 // Grup bilgileri: fotoğraf, ad, üyeler, üye ekle/çıkar, yönetici devri,
 // gruptan ayrılma. Geri dönüş: yeni grup adı (String) ya da '__left__'.
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -366,8 +367,7 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
           ),
         ),
         body: _isLoading
-            ? Center(
-                child: CircularProgressIndicator(color: context.appColors.primary))
+            ? Center(child: AppLoader())
             : ListView(
                 padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
                 children: [
@@ -638,8 +638,7 @@ class _AddMemberSheetState extends State<_AddMemberSheet> {
           SizedBox(height: AppSpace.s12),
           Expanded(
             child: _isSearching
-                ? Center(
-                    child: CircularProgressIndicator(color: context.appColors.primary))
+                ? Center(child: AppLoader())
                 : _results.isEmpty
                     ? Center(
                         child: Text('Kullanıcı yazarak arayın',
