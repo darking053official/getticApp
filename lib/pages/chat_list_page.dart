@@ -13,11 +13,13 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_state.dart';
 import '../core/theme.dart';
+import '../core/design_tokens.dart';
 import '../core/utils.dart';
 import '../models/profile.dart';
 import '../services/notification_service.dart';
@@ -26,10 +28,26 @@ import 'chat_room_page.dart';
 import 'new_group_page.dart';
 import '../services/chat_lock_service.dart';
 import '../services/chat_cache.dart';
+import 'stories_tab.dart';
+import 'meet_home_page.dart';
+import 'pass_vault_page.dart';
+import 'notebook_page.dart';
+import '../widgets/desktop_home_board.dart';
+import 'friends_page.dart';
+import '../widgets/suggested_friends_card.dart';
+import '../widgets/group_avatar.dart';
+import '../widgets/app_toast.dart';
+import '../services/safety_service.dart';
+import '../core/app_settings.dart';
+import '../services/app_lock.dart';
+import '../widgets/desktop_title_bar.dart';
+import 'package:flutter/services.dart';
+import '../services/update_service.dart';
+import '../widgets/story_ring.dart';
+import 'update_page.dart';
 import '../services/desktop_notifier.dart';
 import '../services/notification_privacy.dart';
 import 'settings_page.dart';
-import '../core/design_tokens.dart';
 
 const String _kProfilesTable = 'profiles';
 const String _kMessagesTable = 'messages';
@@ -172,6 +190,36 @@ const Map<ShortcutActivator, Intent> kDesktopShortcuts = {
   SingleActivator(LogicalKeyboardKey.digit0, control: true): _ZoomIntent(0),
 };
 
+/// Sürekli dönen senkronizasyon simgesi (sync)
+class _SpinningIcon extends StatefulWidget {
+  final Color color;
+  const _SpinningIcon({required this.color});
+
+  @override
+  State<_SpinningIcon> createState() => _SpinningIconState();
+}
+
+class _SpinningIconState extends State<_SpinningIcon> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RotationTransition(
+      turns: _ctl,
+      child: Icon(Icons.sync_rounded, size: 16, color: widget.color),
+    );
+  }
+}
+
 class _ChatListPageState extends State<ChatListPage>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   final _service = SupabaseService();
@@ -192,8 +240,10 @@ class _ChatListPageState extends State<ChatListPage>
 
   String _query = '';
   bool _loading = true;
+  bool _syncing = false;
+  bool _updateChecked = false;
   String? _error;
-  int _currentIndex = 0; // 0 Sohbetler, 1 Arşiv, 2 Ayarlar
+  int _currentIndex = 0; // 0 Sohbetler, 1 Durum, 2 Meet, 3 Arşiv, 4 Ayarlar
 
   RealtimeChannel? _channel;
   Timer? _reloadTimer;
@@ -201,9 +251,196 @@ class _ChatListPageState extends State<ChatListPage>
   bool _loadInFlight = false;
   bool _loadQueued = false;
 
-  String? get _uid => _service.currentUser?.id;
+  String? get _uid =>
+      _service.currentUser?.id ?? Supabase.instance.client.auth.currentUser?.id;
   String get _pinKey => 'chatlist_pinned_${_uid ?? 'anon'}';
   String get _archiveKey => 'chatlist_archived_${_uid ?? 'anon'}';
+
+  /// Seçili sohbetin kimliği ve kaydı
+  Map<String, dynamic>? _selectedItem() {
+    final id = DesktopSelection.current.value?.conversationId;
+    if (id == null) return null;
+    for (final it in _all) {
+      if (it['conversation_id']?.toString() == id) return it;
+    }
+    return null;
+  }
+
+  void _withSelected(void Function(String id) action) {
+    final it = _selectedItem();
+    if (it == null) {
+      _snack('Önce bir sohbet seçin');
+      return;
+    }
+    action(it['conversation_id'].toString());
+  }
+
+  /// n. sohbeti (listedeki sıraya göre, 1 tabanlı) açar
+  void _openNth(int n) {
+    if (n < 1 || n > _view.length) return;
+    final item = _view[n - 1];
+    if (item['is_group'] == true) {
+      _openGroup(item);
+    } else {
+      _openChat(item, item['other_user']);
+    }
+  }
+
+  /// Sohbeti okunmadı olarak işaretler (rozet görünür), listeyi yeniler
+  Future<void> _markUnread(String id) async {
+    try {
+      await Supabase.instance.client.rpc('mark_conversation_unread', params: {'p_conv': id});
+      await _load();
+      _snack('Sohbet okunmadı olarak işaretlendi');
+    } catch (e) {
+      _snack('Hata: $e', isError: true);
+    }
+  }
+
+  /// Seçili sohbeti sessize alır (bildirimler kapanır)
+  Future<void> _muteSelected(String id) async {
+    try {
+      await _service.setMuted(id, true);
+      _snack('Sohbet sessize alındı');
+    } catch (e) {
+      _snack('Hata: $e', isError: true);
+    }
+  }
+
+  /// Seçili birebir sohbetteki kişiyi engeller
+  Future<void> _blockSelected() async {
+    final it = _selectedItem();
+    if (it == null) {
+      _snack('Önce bir sohbet seçin');
+      return;
+    }
+    if (it['is_group'] == true) {
+      _snack('Gruplar engellenemez');
+      return;
+    }
+    final other = it['other_user'];
+    final otherId = other is Map ? other['id']?.toString() : null;
+    if (otherId == null) return;
+    try {
+      await SafetyService.instance.block(otherId);
+      _snack('Kişi engellendi');
+    } catch (e) {
+      _snack('Hata: $e', isError: true);
+    }
+  }
+
+  /// Yazı boyutunu (yakınlaştırma) ayarlar; 0 ise varsayılana döner
+  Future<void> _zoom(double delta) async {
+    final cur = AppSettings.instance.fontScale;
+    final next = delta == 0 ? 1.0 : (cur + delta).clamp(0.8, 1.5).toDouble();
+    await AppSettings.instance.update(() => AppSettings.instance.fontScale = next);
+    _snack('Yazı boyutu: %${(next * 100).round()}');
+  }
+
+  /// Listedeki sonraki/önceki sohbeti açar (masaüstü seçimi)
+  void _stepChat(int step) {
+    if (_view.isEmpty || _currentIndex != 0) return;
+    final sel = DesktopSelection.current.value?.conversationId;
+    var idx = _view.indexWhere((it) => (it['conversation_id']?.toString()) == sel);
+    idx = (idx + step) % _view.length;
+    if (idx < 0) idx += _view.length;
+    final item = _view[idx];
+    final isGroup = item['is_group'] == true;
+    if (isGroup) {
+      _openGroup(item);
+    } else {
+      _openChat(item, item['other_user']);
+    }
+  }
+
+  /// Ctrl+/ ile kısayol listesi
+  void _showShortcutHelp() {
+    final c = context.appColors;
+    const rows = [
+      ('Ctrl + K  /  Alt + K', 'Sohbet ara'),
+      ('Ctrl + N  /  Alt + N', 'Yeni sohbet'),
+      ('Ctrl + Shift + N', 'Yeni grup'),
+      ('Ctrl + ,  /  Alt + S', 'Ayarlar'),
+      ('Ctrl + W  /  Esc', 'Açık sohbeti kapat'),
+      ('Ctrl + [  /  Ctrl + ]  /  Ctrl + PgUp / PgDn', 'Önceki / sonraki sohbet'),
+      ('Ctrl + 1 … 9', 'Listedeki n. sohbeti aç'),
+      ('Alt + 1 … 5', 'Sekmeler: Sohbetler, Durum, Meet, Arşiv, Ayarlar'),
+      ('Ctrl + Shift + A', 'Seçili sohbeti arşivle'),
+      ('Ctrl + Shift + P', 'Seçili sohbeti sabitle'),
+      ('Ctrl + Shift + M', 'Seçili sohbeti sessize al'),
+      ('Ctrl + Shift + B', 'Seçili kişiyi engelle'),
+      ('Ctrl + =  /  Ctrl + -  /  Ctrl + 0', 'Yakınlaştır / uzaklaştır / sıfırla'),
+      ('Ctrl + /', 'Bu listeyi göster'),
+      ('Sohbette: Ctrl + F  /  Ctrl + Shift + F', 'Mesajlarda ara'),
+      ('Sohbette: Ctrl + E  /  Alt + E', 'Emoji paneli'),
+      ('Sohbette: Alt + T', 'Çıkartma paneli'),
+      ('Sohbette: Alt + G', 'GIF paneli'),
+      ('Sohbette: Alt + A', 'Ek menüsü'),
+      ('Sohbette: Alt + R', 'Son gelen mesajı yanıtla'),
+      ('Sohbette: Alt + D', 'Son mesajı ilet'),
+      ('Sohbette: Ctrl + ↑', 'Son mesajımı düzenle'),
+      ('Sohbette: Alt + I', 'Sohbet bilgisi'),
+      ('Sohbette: Enter / Shift + Enter', 'Gönder / yeni satır'),
+    ];
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: c.surface,
+        title: Text('Klavye kısayolları', style: TextStyle(color: c.textPrimary)),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final r in rows)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: c.surfaceVariant,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: c.border),
+                        ),
+                        child: Text(r.$1,
+                            style: TextStyle(color: c.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(r.$2, style: TextStyle(color: c.textSecondary, fontSize: 13)),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Kapat')),
+        ],
+      ),
+    );
+  }
+
+  /// Uygulama açılışında (oturum kapalı değilken) bir kez yeni sürüm kontrolü.
+  /// Yeni sürüm varsa güncelleme ekranı tam ekran açılır.
+  Future<void> _checkUpdateOnStart() async {
+    if (_updateChecked || !mounted) return;
+    _updateChecked = true;
+    try {
+      final info = await UpdateService.instance.checkForUpdate();
+      if (info != null && mounted) {
+        await Navigator.of(context).push(MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => UpdatePage(info: info),
+        ));
+      }
+    } catch (_) {
+      // Açılışta güncelleme kontrolü sessizce geçilir
+    }
+  }
 
   // ==========================================
   // YAŞAM DÖNGÜSÜ
@@ -212,6 +449,10 @@ class _ChatListPageState extends State<ChatListPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkUpdateOnStart();
+      StoryRings.refresh();
+    });
 
     _pulse = AnimationController(
       vsync: this,
@@ -251,6 +492,7 @@ class _ChatListPageState extends State<ChatListPage>
 
   @override
   void dispose() {
+    _persistTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _reloadTimer?.cancel();
     final ch = _channel;
@@ -485,6 +727,7 @@ class _ChatListPageState extends State<ChatListPage>
       return;
     }
     _loadInFlight = true;
+    if (mounted) setState(() => _syncing = true);
 
     if (!silent && mounted && _all.isEmpty) {
       setState(() => _loading = true);
@@ -515,6 +758,7 @@ class _ChatListPageState extends State<ChatListPage>
       if (toastOnError) _snack('Yenilenemedi: $e', isError: true);
     } finally {
       _loadInFlight = false;
+      if (mounted) setState(() => _syncing = false);
       if (_loadQueued) {
         _loadQueued = false;
         _scheduleReload();
@@ -537,9 +781,21 @@ class _ChatListPageState extends State<ChatListPage>
 
   /// Görünen listeyi ve sayaçları hesaplar. Yalnızca veri değişince çağrılmalı
   /// (setState(_rebuildView) ile). build içinde çağrılmaz.
+  /// Sohbet listesini yerel önbelleğe yazar (kısa gecikmeyle, art arda değişikliklerde tek yazım)
+  Timer? _persistTimer;
+
+  void _schedulePersist() {
+    _persistTimer?.cancel();
+    _persistTimer = Timer(const Duration(milliseconds: 400), () {
+      final uid = _uid;
+      if (uid != null && _all.isNotEmpty) LocalCache.saveChatList(uid, _all);
+    });
+  }
+
   void _rebuildView() {
+    _schedulePersist();
     final q = _query.trim().toLowerCase();
-    final showArchive = _currentIndex == 1;
+    final showArchive = _currentIndex == 3;
 
     var direct = 0;
     var groups = 0;
@@ -639,6 +895,13 @@ class _ChatListPageState extends State<ChatListPage>
     // Kilitli sohbetse önce PIN iste
     final unlocked = await ChatLock.instance.ensureUnlocked(context, id);
     if (!unlocked || !mounted) return;
+    if (isWideLayout(context)) {
+      DesktopSelection.open(DesktopChat(
+        conversationId: item['conversation_id'].toString(),
+        otherUser: Profile.fromJson(Map<String, dynamic>.from(otherUser)),
+      ));
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -668,6 +931,16 @@ class _ChatListPageState extends State<ChatListPage>
     final unlocked = await ChatLock.instance.ensureUnlocked(context, id);
     if (!unlocked || !mounted) return;
     final name = (item['group_name'] ?? 'Grup').toString();
+    if (isWideLayout(context)) {
+      DesktopSelection.open(DesktopChat(
+        conversationId: id,
+        otherUser: Profile(id: id, username: name),
+        isGroup: true,
+        groupName: name,
+        groupCreatedBy: item['created_by']?.toString(),
+      ));
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -820,7 +1093,7 @@ class _ChatListPageState extends State<ChatListPage>
               margin: const EdgeInsets.only(top: AppSpace.s12),
               decoration: BoxDecoration(
                 color: c.border,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: AppR.r2,
               ),
             ),
             if (name.isNotEmpty)
@@ -848,6 +1121,32 @@ class _ChatListPageState extends State<ChatListPage>
                   _togglePin(id);
                 },
               ),
+            ListTile(
+              leading: Icon(Icons.notifications_off_outlined, color: c.textSecondary),
+              title: Text('Bildirimleri sessize al', style: TextStyle(color: c.textPrimary)),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  await _service.setMuted(id, true);
+                  if (mounted) AppToast.show(context, 'Bu sohbet sessize alındı');
+                } catch (e) {
+                  if (mounted) AppToast.show(context, 'Hata: $e', isError: true);
+                }
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.notifications_active_outlined, color: c.textSecondary),
+              title: Text('Bildirimleri aç', style: TextStyle(color: c.textPrimary)),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  await _service.setMuted(id, false);
+                  if (mounted) AppToast.show(context, 'Bildirimler açıldı');
+                } catch (e) {
+                  if (mounted) AppToast.show(context, 'Hata: $e', isError: true);
+                }
+              },
+            ),
             if (unread > 0)
               ListTile(
                 leading: Icon(Icons.done_all, color: c.online),
@@ -925,7 +1224,7 @@ class _ChatListPageState extends State<ChatListPage>
   // ==========================================
   @override
   Widget build(BuildContext context) {
-    if (_currentIndex == 2) {
+    if (_currentIndex == 4 && !isWideLayout(context)) {
       return SettingsPage(
         onBack: () => setState(() {
           _currentIndex = 0;
@@ -935,9 +1234,80 @@ class _ChatListPageState extends State<ChatListPage>
     }
 
     final c = context.appColors;
-    final archive = _currentIndex == 1;
+    final archive = _currentIndex == 3;
 
-    return PopScope(
+    return Shortcuts(
+      shortcuts: isDesktopShell ? kDesktopShortcuts : const {},
+      child: Actions(
+        actions: {
+          _SearchIntent: CallbackAction<_SearchIntent>(onInvoke: (_) {
+            if (_currentIndex != 0) setState(() { _currentIndex = 0; _rebuildView(); });
+            _searchFocus.requestFocus();
+            return null;
+          }),
+          _NewChatIntent: CallbackAction<_NewChatIntent>(onInvoke: (_) {
+            _newChat();
+            return null;
+          }),
+          _SettingsIntent: CallbackAction<_SettingsIntent>(onInvoke: (_) {
+            setState(() { _currentIndex = 4; _rebuildView(); });
+            return null;
+          }),
+          _CloseChatIntent: CallbackAction<_CloseChatIntent>(onInvoke: (_) {
+            DesktopSelection.clear();
+            return null;
+          }),
+          _HelpIntent: CallbackAction<_HelpIntent>(onInvoke: (_) {
+            _showShortcutHelp();
+            return null;
+          }),
+          _OpenNthIntent: CallbackAction<_OpenNthIntent>(onInvoke: (intent) {
+            _openNth((intent as _OpenNthIntent).n);
+            return null;
+          }),
+          _LockIntent: CallbackAction<_LockIntent>(onInvoke: (_) {
+            AppLock.instance.lockNow(context);
+            return null;
+          }),
+          _MarkUnreadIntent: CallbackAction<_MarkUnreadIntent>(onInvoke: (_) {
+            _withSelected((id) => _markUnread(id));
+            return null;
+          }),
+          _NewGroupIntent: CallbackAction<_NewGroupIntent>(onInvoke: (_) {
+            _newGroup();
+            return null;
+          }),
+          _ArchiveSelIntent: CallbackAction<_ArchiveSelIntent>(onInvoke: (_) {
+            _withSelected((id) => _toggleArchive(id));
+            return null;
+          }),
+          _PinSelIntent: CallbackAction<_PinSelIntent>(onInvoke: (_) {
+            _withSelected((id) => _togglePin(id));
+            return null;
+          }),
+          _MuteSelIntent: CallbackAction<_MuteSelIntent>(onInvoke: (_) {
+            _withSelected((id) => _muteSelected(id));
+            return null;
+          }),
+          _BlockSelIntent: CallbackAction<_BlockSelIntent>(onInvoke: (_) {
+            _blockSelected();
+            return null;
+          }),
+          _ZoomIntent: CallbackAction<_ZoomIntent>(onInvoke: (intent) {
+            _zoom((intent as _ZoomIntent).delta);
+            return null;
+          }),
+          _NextChatIntent: CallbackAction<_NextChatIntent>(onInvoke: (intent) {
+            _stepChat((intent as _NextChatIntent).step);
+            return null;
+          }),
+          _TabIntent: CallbackAction<_TabIntent>(onInvoke: (intent) {
+            final i = (intent as _TabIntent).index;
+            if (_currentIndex != i) setState(() { _currentIndex = i; _rebuildView(); });
+            return null;
+          }),
+        },
+        child: PopScope(
       canPop: _currentIndex == 0,
       onPopInvoked: (didPop) {
         if (!didPop && _currentIndex != 0) {
@@ -947,19 +1317,301 @@ class _ChatListPageState extends State<ChatListPage>
           });
         }
       },
-      child: Scaffold(
-        backgroundColor: c.background,
-        body: SafeArea(
-          child: Column(
-            children: [
-              _buildHeader(c, archive),
-              _buildSearchBar(c),
-              const SizedBox(height: AppSpace.s8),
-              Expanded(child: _buildList(c)),
-            ],
+      child: isWideLayout(context)
+          ? Scaffold(
+              backgroundColor: c.background,
+              body: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildSideRail(c),
+                  VerticalDivider(width: 1, color: c.border),
+                  Expanded(child: _mainBody(c, archive)),
+                ],
+              ),
+            )
+          : Scaffold(
+              backgroundColor: c.background,
+              body: _mainBody(c, archive),
+              bottomNavigationBar: _buildBottomNav(c),
+            ),
+        ),
+      ),
+    );
+  }
+
+  /// Sekmeye göre ana içerik
+  /// Sekme değişince içerik yumuşak solma ve hafif kayma ile geçer
+  Widget _mainBody(AppColors c, bool archive) {
+    final reduce = MediaQuery.of(context).disableAnimations;
+    return AnimatedSwitcher(
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 240),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, anim) {
+        if (reduce) return child;
+        final slide = Tween<Offset>(
+          begin: const Offset(0.03, 0),
+          end: Offset.zero,
+        ).animate(anim);
+        return FadeTransition(
+          opacity: anim,
+          child: SlideTransition(position: slide, child: child),
+        );
+      },
+      child: KeyedSubtree(
+        key: ValueKey<int>(_currentIndex),
+        child: _mainBodyInner(c, archive),
+      ),
+    );
+  }
+
+  Widget _mainBodyInner(AppColors c, bool archive) {
+    if (_currentIndex == 4 && isWideLayout(context)) return _wideSettingsBody(c);
+    if (_currentIndex == 5 && isWideLayout(context)) return _wideEmbedded(c, const PassVaultPage());
+    if (_currentIndex == 6 && isWideLayout(context)) return _wideEmbedded(c, const NotebookPage());
+    if (_currentIndex == 1) return const StoriesTab();
+    if (_currentIndex == 2) return const MeetHomePage();
+    if (isWideLayout(context)) return _wideBody(c, archive);
+    return SafeArea(
+      child: Column(
+        children: [
+          _buildHeader(c, archive),
+          _buildSyncBar(c),
+          _buildSearchBar(c),
+          const SizedBox(height: AppSpace.s8),
+          Expanded(child: _buildList(c)),
+        ],
+      ),
+    );
+  }
+
+  /// PC'de ayarlar: solda ayarlar, sağda widget panosu
+  Widget _wideSettingsBody(AppColors c) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 420,
+          child: SettingsPage(
+            onBack: () => setState(() {
+              _currentIndex = 0;
+              _rebuildView();
+            }),
           ),
         ),
-        bottomNavigationBar: _buildBottomNav(c),
+        VerticalDivider(width: 1, color: c.border),
+        const Expanded(child: DesktopHomeBoard()),
+      ],
+    );
+  }
+
+  /// PC: solda dikey, köşesiz kenar çubuğu (alt gezinmenin dikey hâli)
+  Widget _buildSideRail(AppColors c) {
+    final total = _unreadDirect + _unreadGroups;
+    final items = <_NavSpec>[
+      _NavSpec('Sohbetler', Icons.chat_bubble_outline, Icons.chat_bubble, badge: total),
+      const _NavSpec('Durum', Icons.auto_stories_outlined, Icons.auto_stories),
+      const _NavSpec('Meet', Icons.videocam_outlined, Icons.videocam),
+      const _NavSpec('Arşiv', Icons.archive_outlined, Icons.archive),
+      const _NavSpec('Ayarlar', Icons.settings_outlined, Icons.settings),
+    ];
+    return Container(
+      width: 84,
+      color: c.surface,
+      child: SafeArea(
+        right: false,
+        child: Column(
+          children: [
+            ...List.generate(items.length, (i) {
+            final spec = items[i];
+            final selected = i == _currentIndex;
+            final color = selected ? c.primary : c.textSecondary;
+            return InkWell(
+              hoverColor: c.surfaceVariant,
+              onTap: () {
+                if (i == _currentIndex) return;
+                setState(() {
+                  _currentIndex = i;
+                  _rebuildView();
+                });
+              },
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.s14),
+                decoration: BoxDecoration(
+                  color: selected ? c.primary.withOpacity(0.14) : Colors.transparent,
+                  border: Border(
+                    left: BorderSide(
+                      color: selected ? c.primary : Colors.transparent,
+                      width: 3,
+                    ),
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Badge(
+                      isLabelVisible: spec.badge > 0,
+                      label: Text(spec.badge > 99 ? '99+' : '${spec.badge}'),
+                      backgroundColor: c.primary,
+                      child: Icon(spec.icon, size: 24, color: color),
+                    ),
+                    const SizedBox(height: AppSpace.s4),
+                    Text(
+                      spec.label,
+                      style: TextStyle(
+                        fontSize: AppFont.f11,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                        color: color,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+            }),
+            const Spacer(),
+            _railAppItem(c, 'assets/getticpass_logo.png', Icons.key_outlined, 'Pass', 5),
+            _railAppItem(c, 'assets/getticnotebook_logo.png', Icons.note_alt_outlined, 'Notebook', 6),
+            const SizedBox(height: AppSpace.s8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Kenar çubuğunda uygulama sekmesi (logolu). index 5: Pass, 6: Notebook
+  Widget _railAppItem(AppColors c, String logo, IconData fallback, String label, int index) {
+    final selected = _currentIndex == index;
+    final color = selected ? c.primary : c.textSecondary;
+    return InkWell(
+      hoverColor: c.surfaceVariant,
+      onTap: () {
+        if (_currentIndex == index) return;
+        setState(() {
+          _currentIndex = index;
+          _rebuildView();
+        });
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
+        decoration: BoxDecoration(
+          color: selected ? c.primary.withOpacity(0.14) : Colors.transparent,
+          border: Border(
+            left: BorderSide(color: selected ? c.primary : Colors.transparent, width: 3),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              logo,
+              width: 24,
+              height: 24,
+              color: color,
+              colorBlendMode: BlendMode.srcIn,
+              errorBuilder: (_, __, ___) => Icon(fallback, color: color, size: 24),
+            ),
+            const SizedBox(height: AppSpace.s4),
+            Text(label, style: TextStyle(fontSize: AppFont.f11, fontWeight: FontWeight.w500, color: color)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// PC'de sol: sayfa (Pass / Notebook), sağ: widget panosu
+  Widget _wideEmbedded(AppColors c, Widget page) {
+    return SafeArea(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 420,
+            child: Navigator(
+              onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => page),
+            ),
+          ),
+          VerticalDivider(width: 1, color: c.border),
+          const Expanded(child: DesktopHomeBoard()),
+        ],
+      ),
+    );
+  }
+
+  /// PC düzeni: solda sohbet listesi, sağda seçili sohbet ya da widget panosu
+  Widget _wideBody(AppColors c, bool archive) {
+    return SafeArea(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 380,
+            child: Column(
+              children: [
+                _buildHeader(c, archive),
+                _buildSyncBar(c),
+                _buildSearchBar(c),
+                const SizedBox(height: AppSpace.s8),
+                Expanded(
+                  child: ValueListenableBuilder<DesktopChat?>(
+                    valueListenable: DesktopSelection.current,
+                    builder: (_, __, ___) => _buildList(c),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          VerticalDivider(width: 1, color: c.border),
+          Expanded(
+            child: ValueListenableBuilder<DesktopChat?>(
+              valueListenable: DesktopSelection.current,
+              builder: (context, sel, _) {
+                if (sel == null) return const DesktopHomeBoard();
+                // Sağ panel kendi gezinme yığınıyla açılır (geri tuşu uygulamayı kapatmaz)
+                return Navigator(
+                  key: ValueKey('desk_${sel.conversationId}'),
+                  onGenerateRoute: (_) => MaterialPageRoute(
+                    builder: (_) => ChatRoomPage(
+                      conversationId: sel.conversationId,
+                      otherUser: sel.otherUser,
+                      isGroup: sel.isGroup,
+                      groupName: sel.groupName,
+                      groupCreatedBy: sel.groupCreatedBy,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Üst bardaki küçük uygulama kısayolu (logolu, yuvarlak)
+  Widget _appShortcut(AppColors c, String logo, IconData fallback, String tooltip, Widget page) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+        child: Container(
+          width: 38,
+          height: 38,
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: c.surface,
+            shape: BoxShape.circle,
+            border: Border.all(color: c.border),
+          ),
+          child: Image.asset(
+            logo,
+            color: c.primary,
+            colorBlendMode: BlendMode.srcIn,
+            errorBuilder: (_, __, ___) => Icon(fallback, color: c.primary, size: 20),
+          ),
+        ),
       ),
     );
   }
@@ -985,6 +1637,12 @@ class _ChatListPageState extends State<ChatListPage>
             ),
           ),
           const SizedBox(width: AppSpace.s12),
+          if (!isWideLayout(context)) ...[
+            _appShortcut(c, 'assets/getticpass_logo.png', Icons.key_outlined, 'Gettic Pass', const PassVaultPage()),
+            const SizedBox(width: AppSpace.s8),
+            _appShortcut(c, 'assets/getticnotebook_logo.png', Icons.note_alt_outlined, 'Gettic Notebook', const NotebookPage()),
+            const SizedBox(width: AppSpace.s12),
+          ],
           Text(
             archive ? 'Arşiv' : 'Gettic',
             style: TextStyle(
@@ -995,6 +1653,14 @@ class _ChatListPageState extends State<ChatListPage>
             ),
           ),
           const Spacer(),
+          IconButton(
+            tooltip: 'Arkadaşlar',
+            icon: Icon(Icons.people_outline, color: c.textSecondary, size: 26),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const FriendsPage()),
+            ),
+          ),
           IconButton(
             tooltip: 'Ara',
             icon: Icon(Icons.search, color: c.textSecondary, size: 26),
@@ -1018,7 +1684,7 @@ class _ChatListPageState extends State<ChatListPage>
         height: 48,
         decoration: BoxDecoration(
           color: c.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppR.r16,
           border: Border.all(
             color: _searchFocus.hasFocus ? c.primary : c.border,
             width: 1.5,
@@ -1064,43 +1730,65 @@ class _ChatListPageState extends State<ChatListPage>
   bool get _showSuggestion => _currentIndex == 0 && _view.length > 1;
   int get _suggestionIndex => _view.length > 3 ? 3 : _view.length ~/ 2;
 
-  /// Senkronizasyon göstergesi: üstte küçük, dönen simgeli kapsül
+  /// Senkronizasyon göstergesi: üstte şık, yumuşak açılan kapsül
   Widget _buildSyncBar(AppColors c) {
     final show = _syncing && _all.isNotEmpty;
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOut,
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 260),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, anim) => FadeTransition(
+        opacity: anim,
+        child: SizeTransition(sizeFactor: anim, axisAlignment: -1, child: child),
+      ),
       child: show
           ? Padding(
-              padding: const EdgeInsets.only(top: AppSpace.s2, bottom: AppSpace.s4),
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: AppR.r20,
-                    border: Border.all(color: c.border),
-                    boxShadow: [
-                      BoxShadow(color: Colors.black.withOpacity(0.12), blurRadius: 10, offset: const Offset(0, 3)),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 12,
-                        height: 12,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: c.primary),
-                      ),
-                      const SizedBox(width: AppSpace.s8),
-                      Text('Senkronize ediliyor',
-                          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
-              ),
+              key: const ValueKey('sync-on'),
+              padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s8, AppSpace.s16, AppSpace.s4),
+              child: Center(child: _syncPill(c)),
             )
-          : const SizedBox(width: double.infinity),
+          : const SizedBox(key: ValueKey('sync-off'), width: double.infinity, height: 0),
+    );
+  }
+
+  Widget _syncPill(AppColors c) {
+    return Container(
+      width: 220,
+      padding: const EdgeInsets.fromLTRB(14, 9, 14, 8),
+      decoration: BoxDecoration(
+        color: c.surface.withOpacity(0.94),
+        borderRadius: AppR.r16,
+        border: Border.all(color: c.primary.withOpacity(0.28)),
+        boxShadow: [
+          BoxShadow(color: c.primary.withOpacity(0.20), blurRadius: 16, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _SpinningIcon(color: c.primary),
+              const SizedBox(width: AppSpace.s8),
+              Text(
+                'Eşitleniyor…',
+                style: TextStyle(color: c.textPrimary, fontSize: AppFont.f12, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LinearProgressIndicator(
+              minHeight: 3,
+              backgroundColor: c.primary.withOpacity(0.12),
+              color: c.primary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1128,8 +1816,12 @@ class _ChatListPageState extends State<ChatListPage>
         physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
-        itemCount: _view.length,
-        itemBuilder: (_, i) => _buildConversationTile(c, _view[i]),
+        itemCount: _view.length + (_showSuggestion ? 1 : 0),
+        itemBuilder: (_, i) {
+          if (_showSuggestion && i == _suggestionIndex) return const SuggestedFriendsCard();
+          final idx = (_showSuggestion && i > _suggestionIndex) ? i - 1 : i;
+          return _buildConversationTile(c, _view[idx]);
+        },
       ),
     );
   }
@@ -1140,7 +1832,7 @@ class _ChatListPageState extends State<ChatListPage>
           height: height,
           decoration: BoxDecoration(
             color: c.surfaceVariant,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: AppR.r8,
           ),
         );
 
@@ -1226,7 +1918,7 @@ class _ChatListPageState extends State<ChatListPage>
 
   Widget _buildEmptyState(AppColors c) {
     final searching = _query.trim().isNotEmpty;
-    final archive = _currentIndex == 1;
+    final archive = _currentIndex == 3;
 
     if (searching) {
       return _buildMessageState(c,
@@ -1284,15 +1976,25 @@ class _ChatListPageState extends State<ChatListPage>
       case 'gif':
         return 'GIF';
       default:
-        return (lastMsg['content'] ?? '').toString();
+        final raw = (lastMsg['content'] ?? '').toString();
+        if (RegExp(r'^:(sticker:[a-z]+|stk:[^\s:]+):$').hasMatch(raw)) return 'Çıkartma';
+        return raw;
     }
   }
 
+  /// Bugün: saat. Dün: "Dün". Son 7 gün: gün adı. Daha eski: tarih.
   String _timeText(dynamic lastMsg) {
     if (lastMsg == null) return '';
     try {
-      return AppUtils.formatChatListTime(
-          DateTime.parse(lastMsg['created_at'].toString()));
+      final t = DateTime.parse(lastMsg['created_at'].toString()).toLocal();
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final day = DateTime(t.year, t.month, t.day);
+      final diff = today.difference(day).inDays;
+      if (diff == 0) return DateFormat('HH:mm').format(t);
+      if (diff == 1) return 'Dün';
+      if (diff < 7) return DateFormat('EEEE', 'tr_TR').format(t);
+      return DateFormat('dd.MM.yyyy').format(t);
     } catch (_) {
       return '';
     }
@@ -1307,10 +2009,18 @@ class _ChatListPageState extends State<ChatListPage>
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.s24),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppR.r16,
       ),
       child: Icon(icon, color: Colors.white),
     );
+  }
+
+  /// Satır arka planı: PC'de sağda açık olan sohbet vurgulanır, okunmamışlar yüzey rengiyle
+  Color _rowColor(AppColors c, dynamic unread, String id) {
+    final selected = isWideLayout(context) && DesktopSelection.current.value?.conversationId == id;
+    if (selected) return c.primary.withOpacity(0.14);
+    final n = (unread is num) ? unread : 0;
+    return n > 0 ? c.surface : Colors.transparent;
   }
 
   Widget _buildConversationTile(AppColors c, Map<String, dynamic> item) {
@@ -1322,12 +2032,15 @@ class _ChatListPageState extends State<ChatListPage>
     final lastMsg = item['last_message'];
     final unread = (item['unread_count'] as int?) ?? 0;
     final isPinned = _pinnedIds.contains(id);
-    final isArchiveView = _currentIndex == 1;
+    final isArchiveView = _currentIndex == 3;
 
     final username = (otherUser['username'] ?? 'Bilinmeyen').toString();
     final avatarUrl = otherUser['avatar_url']?.toString();
     final hasAvatar = avatarUrl != null && avatarUrl.isNotEmpty;
+    final lastSeen = DateTime.tryParse(otherUser['last_seen_at']?.toString() ?? '');
     final isOnline = otherUser['status'] == 'online' &&
+        lastSeen != null &&
+        DateTime.now().toUtc().difference(lastSeen.toUtc()) < const Duration(seconds: 90) &&
         (otherUser['show_online_status'] ?? true) == true;
     final timeStr = _timeText(lastMsg);
     final deleted = lastMsg != null && lastMsg['is_deleted'] == true;
@@ -1339,7 +2052,7 @@ class _ChatListPageState extends State<ChatListPage>
     final subtitleColor = unread > 0 ? c.textPrimary : c.textSecondary;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s8),
+      padding: const EdgeInsets.only(bottom: AppSpace.s10),
       child: Dismissible(
         key: ValueKey('conv_$id'),
         direction: isArchiveView
@@ -1364,8 +2077,8 @@ class _ChatListPageState extends State<ChatListPage>
         },
         onDismissed: (_) => _toggleArchive(id),
         child: Material(
-          color: unread > 0 ? c.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
+          color: _rowColor(c, unread, item['conversation_id'].toString()),
+          borderRadius: AppR.r16,
           clipBehavior: Clip.antiAlias,
           child: ListTile(
             onTap: () => _openChat(item, otherUser),
@@ -1373,36 +2086,39 @@ class _ChatListPageState extends State<ChatListPage>
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s6),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)),
+                borderRadius: AppR.r16),
             leading: Stack(
               clipBehavior: Clip.none,
               children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: c.primary,
-                  backgroundImage:
-                      hasAvatar ? CachedNetworkImageProvider(avatarUrl) : null,
-                  child: !hasAvatar
-                      ? Text(
-                          username.isNotEmpty ? username[0].toUpperCase() : '?',
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: AppFont.f22,
-                              fontWeight: FontWeight.bold),
-                        )
-                      : null,
+                StoryRingAvatar(
+                  userId: (otherUser['id'] ?? '').toString(),
+                  child: CircleAvatar(
+                    radius: 28,
+                    backgroundColor: c.primary,
+                    backgroundImage:
+                        hasAvatar ? CachedNetworkImageProvider(avatarUrl) : null,
+                    child: !hasAvatar
+                        ? Text(
+                            username.isNotEmpty ? username[0].toUpperCase() : '?',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: AppFont.f22,
+                                fontWeight: FontWeight.bold),
+                          )
+                        : null,
+                  ),
                 ),
                 if (isOnline)
                   Positioned(
-                    right: 0,
-                    bottom: 0,
+                    right: 1,
+                    bottom: 1,
                     child: Container(
-                      width: 14,
-                      height: 14,
+                      width: 12,
+                      height: 12,
                       decoration: BoxDecoration(
                         color: c.online,
                         shape: BoxShape.circle,
-                        border: Border.all(color: c.background, width: 2),
+                        border: Border.all(color: c.background, width: 1.5),
                       ),
                     ),
                   ),
@@ -1429,12 +2145,13 @@ class _ChatListPageState extends State<ChatListPage>
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: c.textPrimary,
-                fontWeight: unread > 0 ? FontWeight.bold : FontWeight.w600,
-                fontSize: AppFont.f16,
+                fontWeight: unread > 0 ? FontWeight.w800 : FontWeight.w700,
+                fontSize: 15.5,
+                letterSpacing: -0.2,
               ),
             ),
             subtitle: Padding(
-              padding: const EdgeInsets.only(top: AppSpace.s4),
+              padding: const EdgeInsets.only(top: AppSpace.s2),
               child: Row(
                 children: [
                   if (_lockedIds.contains(id)) ...[
@@ -1454,7 +2171,7 @@ class _ChatListPageState extends State<ChatListPage>
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: subtitleColor,
-                        fontSize: AppFont.f14,
+                        fontSize: AppFont.f13,
                         fontStyle:
                             deleted ? FontStyle.italic : FontStyle.normal,
                         fontWeight:
@@ -1487,7 +2204,7 @@ class _ChatListPageState extends State<ChatListPage>
                         const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
                       color: c.primary,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: AppR.r12,
                     ),
                     child: Text(
                       unread > 99 ? '99+' : '$unread',
@@ -1514,24 +2231,21 @@ class _ChatListPageState extends State<ChatListPage>
     final unread = (item['unread_count'] as int?) ?? 0;
     final name = (item['group_name'] ?? 'Grup').toString();
     final lastMsg = item['last_message'];
+    final groupAvatar = item['group_avatar_url']?.toString();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s8),
+      padding: const EdgeInsets.only(bottom: AppSpace.s10),
       child: Material(
-        color: unread > 0 ? c.surface : Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        color: _rowColor(c, unread, item['conversation_id'].toString()),
+        borderRadius: AppR.r16,
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           onTap: () => _openGroup(item),
           onLongPress: () => _showConversationMenu(item),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s6),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          leading: CircleAvatar(
-            radius: 28,
-            backgroundColor: c.primary,
-            child: const Icon(Icons.groups, color: Colors.white),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: AppR.r16),
+          leading: GroupAvatar(path: groupAvatar, radius: 28),
           title: Text(
             name,
             maxLines: 1,
@@ -1555,7 +2269,7 @@ class _ChatListPageState extends State<ChatListPage>
                       const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                   decoration: BoxDecoration(
                     color: c.primary,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: AppR.r12,
                   ),
                   child: Text(
                     unread > 99 ? '99+' : '$unread',
@@ -1574,43 +2288,91 @@ class _ChatListPageState extends State<ChatListPage>
 
   Widget _buildBottomNav(AppColors c) {
     final total = _unreadDirect + _unreadGroups;
-    Widget badge(Widget icon) => Badge(
-          isLabelVisible: total > 0,
-          label: Text(total > 99 ? '99+' : '$total'),
-          child: icon,
-        );
+    final items = <_NavSpec>[
+      _NavSpec('Sohbetler', Icons.chat_bubble_outline, Icons.chat_bubble, badge: total),
+      const _NavSpec('Durum', Icons.auto_stories_outlined, Icons.auto_stories),
+      const _NavSpec('Meet', Icons.videocam_outlined, Icons.videocam),
+      const _NavSpec('Arşiv', Icons.archive_outlined, Icons.archive),
+      const _NavSpec('Ayarlar', Icons.settings_outlined, Icons.settings),
+    ];
 
-    return BottomNavigationBar(
-      currentIndex: _currentIndex,
-      backgroundColor: c.surface,
-      selectedItemColor: c.primary,
-      unselectedItemColor: c.textSecondary,
-      type: BottomNavigationBarType.fixed,
-      elevation: 0,
-      onTap: (i) {
-        if (i == _currentIndex) return;
-        setState(() {
-          _currentIndex = i;
-          _rebuildView();
-        });
-      },
-      items: [
-        BottomNavigationBarItem(
-          icon: badge(const Icon(Icons.chat_bubble_outline)),
-          activeIcon: badge(const Icon(Icons.chat_bubble)),
-          label: 'Sohbetler',
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+        padding: const EdgeInsets.all(AppSpace.s4),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: AppR.r24,
+          border: Border.all(color: c.border.withOpacity(0.7)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.25),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
         ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.archive_outlined),
-          activeIcon: Icon(Icons.archive),
-          label: 'Arşiv',
+        child: Row(
+          children: List.generate(items.length, (i) {
+            final spec = items[i];
+            final selected = i == _currentIndex;
+            final color = selected ? c.primary : c.textSecondary;
+            return Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (i == _currentIndex) return;
+                  setState(() {
+                    _currentIndex = i;
+                    _rebuildView();
+                  });
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  decoration: BoxDecoration(
+                    color: selected ? c.primary.withOpacity(0.16) : Colors.transparent,
+                    borderRadius: AppR.r18,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Badge(
+                        isLabelVisible: spec.badge > 0,
+                        label: Text(spec.badge > 99 ? '99+' : '${spec.badge}'),
+                        backgroundColor: c.primary,
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          transitionBuilder: (child, anim) =>
+                              ScaleTransition(scale: anim, child: child),
+                          child: Icon(
+                            spec.icon,
+                            key: ValueKey<bool>(selected),
+                            size: 21,
+                            color: color,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 220),
+                        style: TextStyle(
+                          fontSize: AppFont.f11,
+                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                          color: color,
+                        ),
+                        child: Text(spec.label),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
         ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.settings_outlined),
-          activeIcon: Icon(Icons.settings),
-          label: 'Ayarlar',
-        ),
-      ],
+      ),
     );
   }
 }
@@ -1715,7 +2477,7 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
               height: 4,
               decoration: BoxDecoration(
                 color: c.border,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: AppR.r2,
               ),
             ),
             Padding(
@@ -1829,4 +2591,13 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
       },
     );
   }
+}
+
+// Alt gezinme sekmesi tanımı
+class _NavSpec {
+  final String label;
+  final IconData icon;
+  final IconData activeIcon;
+  final int badge;
+  const _NavSpec(this.label, this.icon, this.activeIcon, {this.badge = 0});
 }
