@@ -1,10 +1,11 @@
 // ============================================================
 // lib/pages/group_info_page.dart
-// (.txt olarak verildi. Projeye eklerken adını group_info_page.dart ya
+// (.txt olarak verildi. Projeye eklerken adını group_info_page.dart yapın.)
 // Grup bilgileri: fotoğraf, ad, üyeler, üye ekle/çıkar, yönetici devri,
 // gruptan ayrılma. Geri dönüş: yeni grup adı (String) ya da '__left__'.
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -18,7 +19,6 @@ import 'profile_preview.dart';
 import '../services/storage_service.dart';
 import '../services/supabase_service.dart';
 import '../core/design_tokens.dart';
-import '../widgets/app_toast.dart';
 
 const String kGroupLeft = '__left__';
 const String _kMediaBucket = 'chat-media';
@@ -239,7 +239,7 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
                     leading: CircleAvatar(
                       backgroundColor: context.appColors.primary,
                       child: Text(m.initial,
-                          style: TextStyle(color: Colors.white)),
+                          style: const TextStyle(color: Colors.white)),
                     ),
                     title: Text(m.username,
                         style: TextStyle(color: context.appColors.textPrimary)),
@@ -278,7 +278,13 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
   // ---------- Yardımcılar ----------
   void _snack(String msg, {bool isError = false}) {
     if (!mounted) return;
-    AppToast.show(context, msg, isError: isError);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: isError ? Colors.redAccent : context.appColors.primary,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   Future<bool?> _confirm({
@@ -304,7 +310,7 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
             onPressed: () => Navigator.pop(c, true),
             child: Text(confirm,
                 style: TextStyle(
-                    color: isDanger ? context.appColors.danger : context.appColors.primary)),
+                    color: isDanger ? Colors.redAccent : context.appColors.primary)),
           ),
         ],
       ),
@@ -333,10 +339,10 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
               },
             ),
             ListTile(
-              leading: Icon(Icons.person_remove_outlined,
-                  color: context.appColors.danger),
-              title: Text('Gruptan çıkar',
-                  style: TextStyle(color: context.appColors.danger)),
+              leading: const Icon(Icons.person_remove_outlined,
+                  color: Colors.redAccent),
+              title: const Text('Gruptan çıkar',
+                  style: TextStyle(color: Colors.redAccent)),
               onTap: () {
                 Navigator.pop(ctx);
                 _removeMember(member);
@@ -358,7 +364,7 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
       child: Scaffold(
         backgroundColor: context.appColors.background,
         appBar: AppBar(
-          title: Text('Grup bilgileri'),
+          title: const Text('Grup bilgileri'),
           backgroundColor: context.appColors.background,
           elevation: 0,
           leading: BackButton(
@@ -366,8 +372,7 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
           ),
         ),
         body: _isLoading
-            ? Center(
-                child: CircularProgressIndicator(color: context.appColors.primary))
+            ? Center(child: AppLoader())
             : ListView(
                 padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
                 children: [
@@ -392,7 +397,7 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
                               right: 0,
                               bottom: 0,
                               child: Container(
-                                padding: EdgeInsets.all(AppSpace.s6),
+                                padding: const EdgeInsets.all(AppSpace.s6),
                                 decoration: BoxDecoration(
                                   color: context.appColors.surface,
                                   shape: BoxShape.circle,
@@ -471,8 +476,8 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
                         if (_isAdmin)
                           TextButton.icon(
                             onPressed: _addMember,
-                            icon: Icon(Icons.person_add_alt_1, size: 18),
-                            label: Text('Ekle'),
+                            icon: const Icon(Icons.person_add_alt_1, size: 18),
+                            label: const Text('Ekle'),
                             style: TextButton.styleFrom(
                                 foregroundColor: context.appColors.primary),
                           ),
@@ -538,11 +543,11 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
                     padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
                     child: OutlinedButton.icon(
                       onPressed: _isBusy ? null : _leaveGroup,
-                      icon: Icon(Icons.exit_to_app),
-                      label: Text('Gruptan ayrıl'),
+                      icon: const Icon(Icons.exit_to_app),
+                      label: const Text('Gruptan ayrıl'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: context.appColors.danger,
-                        side: BorderSide(color: context.appColors.danger),
+                        foregroundColor: Colors.redAccent,
+                        side: const BorderSide(color: Colors.redAccent),
                         minimumSize: const Size.fromHeight(48),
                       ),
                     ),
@@ -624,7 +629,7 @@ class _AddMemberSheetState extends State<_AddMemberSheet> {
                   fontSize: AppFont.f18,
                   fontWeight: FontWeight.bold,
                   color: context.appColors.textPrimary)),
-          SizedBox(height: AppSpace.s12),
+          const SizedBox(height: AppSpace.s12),
           TextField(
             controller: _searchController,
             autofocus: true,
@@ -635,11 +640,10 @@ class _AddMemberSheetState extends State<_AddMemberSheet> {
             ),
             onChanged: _search,
           ),
-          SizedBox(height: AppSpace.s12),
+          const SizedBox(height: AppSpace.s12),
           Expanded(
             child: _isSearching
-                ? Center(
-                    child: CircularProgressIndicator(color: context.appColors.primary))
+                ? Center(child: AppLoader())
                 : _results.isEmpty
                     ? Center(
                         child: Text('Kullanıcı yazarak arayın',

@@ -7,6 +7,7 @@
 //  - Varsa: "Kilidi aç" (en az 6 karakter).
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -14,6 +15,7 @@ import '../core/security.dart';
 import '../core/theme.dart';
 import '../services/cloud_vaults.dart';
 import '../services/web_crypto.dart';
+import '../core/design_tokens.dart';
 
 class VaultGate extends StatefulWidget {
   /// Bu ürünün bulut kasası (PassCloud.instance veya NotebookCloud.instance)
@@ -94,14 +96,14 @@ class _VaultGateState extends State<VaultGate> {
         backgroundColor: c.background,
         body: Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(AppSpace.s24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(_loadError!,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: c.textSecondary)),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.s16),
                 ElevatedButton(onPressed: _check, child: const Text('Tekrar dene')),
               ],
             ),
@@ -112,7 +114,7 @@ class _VaultGateState extends State<VaultGate> {
 
     final has = _hasVerifier;
     if (has == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: Center(child: AppLoader()));
     }
 
     return _LockView(
@@ -218,19 +220,10 @@ class _LockViewState extends State<_LockView> {
 
     return Scaffold(
       backgroundColor: c.background,
-      appBar: AppBar(
-        backgroundColor: c.background,
-        elevation: 0,
-        leading: IconButton(
-          tooltip: 'Geri',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.maybePop(context),
-        ),
-      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(AppSpace.s24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
@@ -240,7 +233,7 @@ class _LockViewState extends State<_LockView> {
                     child: Container(
                       width: 96,
                       height: 96,
-                      padding: const EdgeInsets.all(18),
+                      padding: const EdgeInsets.all(AppSpace.s18),
                       decoration: BoxDecoration(
                         color: c.surface,
                         borderRadius: BorderRadius.circular(24),
@@ -253,25 +246,25 @@ class _LockViewState extends State<_LockView> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpace.s24),
                   Text(
                     setup ? 'Şifre oluştur' : widget.title,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: c.textPrimary,
-                      fontSize: 24,
+                      fontSize: AppFont.f24,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.s8),
                   Text(
                     setup
                         ? 'Bu şifre yalnızca bu bölüm için. En az 8 karakter. Unutulursa veriler kurtarılamaz.'
                         : widget.hint,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: c.textSecondary, fontSize: 14),
+                    style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpace.s24),
                   TextField(
                     controller: _secret,
                     obscureText: _obscure,
@@ -291,7 +284,7 @@ class _LockViewState extends State<_LockView> {
                     ),
                   ),
                   if (setup) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.s12),
                     TextField(
                       controller: _confirm,
                       obscureText: _obscure,
@@ -305,14 +298,14 @@ class _LockViewState extends State<_LockView> {
                     ),
                   ],
                   if (_error != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.s12),
                     Text(
                       _error!,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: c.danger, fontSize: 13),
+                      style: TextStyle(color: c.danger, fontSize: AppFont.f13),
                     ),
                   ],
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.s20),
                   SizedBox(
                     height: 52,
                     child: ElevatedButton(
@@ -326,7 +319,7 @@ class _LockViewState extends State<_LockView> {
                           : Text(setup ? 'Oluştur ve aç' : 'Kilidi aç'),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.s12),
                   SizedBox(
                     height: 52,
                     child: OutlinedButton(

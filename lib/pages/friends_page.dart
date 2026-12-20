@@ -4,12 +4,14 @@
 // Arkadaşlar: arkadaş listesi, gelen istekler, kısa numara veya kullanıcı adıyla ekleme.
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 import '../services/friend_service.dart';
 import '../services/supabase_service.dart';
 import '../models/profile.dart';
+import '../core/design_tokens.dart';
 
 class FriendsPage extends StatefulWidget {
   final int initialTab;
@@ -140,7 +142,7 @@ class _FriendsPageState extends State<FriendsPage> with SingleTickerProviderStat
         ),
       ),
       body: _loading
-          ? Center(child: CircularProgressIndicator(color: c.primary))
+          ? Center(child: AppLoader())
           : TabBarView(
               controller: _tabs,
               children: [
@@ -160,7 +162,7 @@ class _FriendsPageState extends State<FriendsPage> with SingleTickerProviderStat
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpace.s12),
       itemCount: _friends.length,
       itemBuilder: (_, i) {
         final f = _friends[i];
@@ -182,13 +184,13 @@ class _FriendsPageState extends State<FriendsPage> with SingleTickerProviderStat
       return Center(child: Text('Bekleyen istek yok', style: TextStyle(color: c.textSecondary)));
     }
     return ListView.builder(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpace.s12),
       itemCount: _incoming.length,
       itemBuilder: (_, i) {
         final r = _incoming[i];
         return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(14),
+          margin: const EdgeInsets.only(bottom: AppSpace.s10),
+          padding: const EdgeInsets.all(AppSpace.s14),
           decoration: BoxDecoration(
             color: c.surface,
             borderRadius: BorderRadius.circular(16),
@@ -217,10 +219,10 @@ class _FriendsPageState extends State<FriendsPage> with SingleTickerProviderStat
 
   Widget _addTab(AppColors c) {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.s16),
       children: [
-        Text('KISA NUMARA İLE', style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
+        Text('KISA NUMARA İLE', style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700)),
+        const SizedBox(height: AppSpace.s8),
         Row(
           children: [
             Expanded(
@@ -231,20 +233,20 @@ class _FriendsPageState extends State<FriendsPage> with SingleTickerProviderStat
                 decoration: const InputDecoration(hintText: 'Örn: 12'),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.s10),
             ElevatedButton(onPressed: _addByShort, child: const Text('İstek gönder')),
           ],
         ),
-        const SizedBox(height: 24),
-        Text('KULLANICI ADI İLE', style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s24),
+        Text('KULLANICI ADI İLE', style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700)),
+        const SizedBox(height: AppSpace.s8),
         TextField(
           controller: _searchCtl,
           style: TextStyle(color: c.textPrimary),
           decoration: const InputDecoration(hintText: 'Kullanıcı adı (en az 2 harf)'),
           onChanged: (_) => _search(),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s8),
         ..._results.map((p) => ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(p.username, style: TextStyle(color: c.textPrimary)),

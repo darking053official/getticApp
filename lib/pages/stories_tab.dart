@@ -7,6 +7,7 @@
 // Gerekli paketler (pubspec.yaml): video_player, audioplayers, file_picker
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -25,6 +26,7 @@ import 'package:video_player/video_player.dart';
 
 import '../core/theme.dart';
 import '../services/friend_service.dart';
+import '../core/design_tokens.dart';
 
 const List<int> kStoryColors = [
   0xFF7C3AED, 0xFF2563EB, 0xFF0D9488, 0xFFDB2777, 0xFFEA580C, 0xFF16A34A, 0xFF1F2937,
@@ -209,7 +211,7 @@ class _StoriesTabState extends State<StoriesTab> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: _loading
-            ? Center(child: CircularProgressIndicator(color: c.primary))
+            ? Center(child: AppLoader())
             : RefreshIndicator(
                 color: c.primary,
                 onRefresh: _load,
@@ -217,10 +219,10 @@ class _StoriesTabState extends State<StoriesTab> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
                   children: [
                     Text('Durum', style: TextStyle(color: c.textPrimary, fontSize: 26, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.s4),
                     Text('Arkadaşlarınız ve seçtiğiniz kişiler 24 saat görür.',
-                        style: TextStyle(color: c.textSecondary, fontSize: 13)),
-                    const SizedBox(height: 18),
+                        style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
+                    const SizedBox(height: AppSpace.s18),
                     SizedBox(
                       height: 96,
                       child: ListView(
@@ -256,10 +258,10 @@ class _StoriesTabState extends State<StoriesTab> {
                         child: Column(
                           children: [
                             Icon(Icons.auto_stories_outlined, size: 56, color: c.textSecondary),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.s12),
                             Text('Henüz arkadaş hikayesi yok',
                                 style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: AppSpace.s6),
                             Text('Arkadaşlarınız paylaştığında burada görünür.',
                                 textAlign: TextAlign.center, style: TextStyle(color: c.textSecondary)),
                           ],
@@ -268,9 +270,9 @@ class _StoriesTabState extends State<StoriesTab> {
                     ...groups.map((items) {
                       final first = items.first;
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 10),
+                        margin: const EdgeInsets.only(bottom: AppSpace.s10),
                         child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s4),
                           tileColor: c.surface,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           leading: _avatar(c, first['avatar_url'] as String?, first['username'] as String?,
@@ -278,7 +280,7 @@ class _StoriesTabState extends State<StoriesTab> {
                           title: Text((first['username'] ?? '').toString(),
                               style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
                           subtitle: Text('${items.length} hikaye · ${_timeAgoOf(first['created_at'])}',
-                              style: TextStyle(color: c.textSecondary, fontSize: 13)),
+                              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
                           onTap: () => _openOwner(items),
                         ),
                       );
@@ -323,7 +325,7 @@ class _StoriesTabState extends State<StoriesTab> {
       onTap: onTap,
       child: Container(
         width: 74,
-        margin: const EdgeInsets.only(right: 12),
+        margin: const EdgeInsets.only(right: AppSpace.s12),
         child: Column(
           children: [
             Stack(
@@ -346,9 +348,9 @@ class _StoriesTabState extends State<StoriesTab> {
                   ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.s6),
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
           ],
         ),
       ),
@@ -548,14 +550,14 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.s12),
                 Text('Seçtiğim kişiler (${_allowed.length})',
-                    style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700, fontSize: 16)),
-                const SizedBox(height: 8),
+                    style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700, fontSize: AppFont.f16)),
+                const SizedBox(height: AppSpace.s8),
                 Flexible(
                   child: _friends.isEmpty
                       ? Padding(
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(AppSpace.s24),
                           child: Text('Henüz arkadaşınız yok.', style: TextStyle(color: c.textSecondary)),
                         )
                       : ListView(
@@ -575,7 +577,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
                         ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpace.s16),
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tamam')),
@@ -600,7 +602,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
     required String? audioPath,
     required String? note,
     Map<String, dynamic>? music,
-  }) async {
+  }) {
     final r = await _sb.rpc('create_story', params: {
       'p_kind': kind,
       'p_body': body,
@@ -692,7 +694,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
         Container(
           width: 96,
           height: 150,
-          margin: const EdgeInsets.only(right: 10),
+          margin: const EdgeInsets.only(right: AppSpace.s10),
           decoration: BoxDecoration(
             color: c.surfaceVariant,
             borderRadius: BorderRadius.circular(16),
@@ -704,15 +706,15 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.play_circle_fill, color: c.primary, size: 38),
-                      const SizedBox(height: 4),
-                      Text(_mmss(d.durationMs ?? 0), style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                      const SizedBox(height: AppSpace.s4),
+                      Text(_mmss(d.durationMs ?? 0), style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
                     ],
                   ),
                 )
               : null,
         ),
         Positioned(
-          top: 4,
+          top: AppSpace.s4,
           right: 44,
             child: GestureDetector(
               onTap: _posting ? null : () => _editDraft(i),
@@ -724,8 +726,8 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
             ),
           ),
         Positioned(
-          top: 4,
-          right: 14,
+          top: AppSpace.s4,
+          right: AppSpace.s14,
           child: GestureDetector(
             onTap: _posting ? null : () => setState(() => _drafts.removeAt(i)),
             child: Container(
@@ -753,7 +755,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
           TextButton(
             onPressed: _posting ? null : _post,
             child: _posting
-                ? Text(_progressLabel ?? '', style: TextStyle(color: c.primary, fontSize: 13))
+                ? Text(_progressLabel ?? '', style: TextStyle(color: c.primary, fontSize: AppFont.f13))
                 : Text('Paylaş', style: TextStyle(color: c.primary, fontWeight: FontWeight.w700)),
           ),
         ],
@@ -762,7 +764,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.s16),
         children: [
           if (!hasMedia)
             AspectRatio(
@@ -773,14 +775,14 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
                   color: Color(kStoryColors[_colorIndex]),
                 ),
                 alignment: Alignment.center,
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(AppSpace.s20),
                 child: TextField(
                   controller: _text,
                   maxLines: null,
                   textAlign: TextAlign.center,
                   maxLength: 280,
                   onChanged: (_) => setState(() {}),
-                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700),
+                  style: const TextStyle(color: Colors.white, fontSize: AppFont.f24, fontWeight: FontWeight.w700),
                   decoration: const InputDecoration(
                     hintText: 'Bir şey yaz...',
                     hintStyle: TextStyle(color: Colors.white70),
@@ -799,7 +801,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
                 children: List.generate(_drafts.length, (i) => _thumb(c, i)),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             TextField(
               controller: _text,
               maxLength: 280,
@@ -808,7 +810,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
               onChanged: (_) => setState(() {}),
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.s14),
           Row(
             children: [
               if (!hasMedia)
@@ -817,7 +819,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
                       child: Container(
                         width: 30,
                         height: 30,
-                        margin: const EdgeInsets.only(right: 10),
+                        margin: const EdgeInsets.only(right: AppSpace.s10),
                         decoration: BoxDecoration(
                           color: Color(kStoryColors[i]),
                           shape: BoxShape.circle,
@@ -846,8 +848,8 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
           ),
           if (_track != null)
             Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              margin: const EdgeInsets.only(bottom: AppSpace.s10),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
               decoration: BoxDecoration(
                 color: c.surface,
                 borderRadius: BorderRadius.circular(14),
@@ -856,7 +858,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
               child: Row(
                 children: [
                   Icon(Icons.music_note, color: c.primary, size: 20),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.s8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -866,7 +868,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
                             style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
                         Text('${_track!.artist} · ${_mmss(_track!.startMs)}’den çalar',
                             maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
                       ],
                     ),
                   ),
@@ -889,10 +891,10 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
             ),
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.s14),
           Text('KİMLER GÖRSÜN',
-              style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
+              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700)),
+          const SizedBox(height: AppSpace.s8),
           RadioListTile<bool>(
             contentPadding: EdgeInsets.zero,
             activeColor: c.primary,
@@ -923,11 +925,11 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
               icon: Icon(Icons.edit_outlined, color: c.primary),
               label: Text('Kişileri düzenle', style: TextStyle(color: c.primary)),
             ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.s10),
           Text(
             'Hikayeler 24 saat sonra kaybolur. Foto, video ve müzik en fazla 15 MB, '
             'video ve müzik en fazla 3 dk. Paylaşımda en fazla $kMaxStoryItems öğe.',
-            style: TextStyle(color: c.textSecondary, fontSize: 12, height: 1.4),
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12, height: 1.4),
           ),
         ],
       ),
@@ -985,7 +987,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
     super.dispose();
   }
 
-  Future<String?>_signedFor(String path) async {
+  Future<String?> _signedFor(String path) async {
     final hit = _urlCache[path];
     if (hit != null) return hit;
     try {
@@ -1166,7 +1168,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
         builder: (_) => SafeArea(
           child: rows.isEmpty
               ? Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppSpace.s24),
                   child: Text('Henüz gören yok', style: TextStyle(color: c.textSecondary)),
                 )
               : ListView(
@@ -1223,7 +1225,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
     if (cur['kind'] == 'text') {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.all(AppSpace.s28),
           child: Text(cur['body']?.toString() ?? '',
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
@@ -1235,14 +1237,14 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
         return const Center(child: Icon(Icons.error_outline, color: Colors.white70, size: 48));
       }
       if (!_videoReady || _video == null) {
-        return const Center(child: CircularProgressIndicator(color: Colors.white));
+        return const Center(child: AppLoader());
       }
       return Center(
         child: AspectRatio(aspectRatio: _video!.value.aspectRatio, child: VideoPlayer(_video!)),
       );
     }
     return _signedUrl == null
-        ? const Center(child: CircularProgressIndicator(color: Colors.white))
+        ? const Center(child: AppLoader())
         : CachedNetworkImage(imageUrl: _signedUrl!, fit: BoxFit.contain);
   }
 
@@ -1288,15 +1290,15 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
               Positioned.fill(child: _media(c)),
               if (!isText && caption.isNotEmpty)
                 Positioned(
-                  left: 20,
-                  right: 20,
+                  left: AppSpace.s20,
+                  right: AppSpace.s20,
                   bottom: 30,
                   child: Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(AppSpace.s12),
                     decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
                     child: Text(caption,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white, fontSize: 16)),
+                        style: const TextStyle(color: Colors.white, fontSize: AppFont.f16)),
                   ),
                 ),
               if (note.isNotEmpty)
@@ -1307,7 +1309,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                   child: Center(
                     child: Container(
                       constraints: const BoxConstraints(maxWidth: 260),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s8),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(18),
@@ -1315,40 +1317,40 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                       ),
                       child: Text(note,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.black87, fontSize: 14, fontWeight: FontWeight.w600)),
+                          style: const TextStyle(color: Colors.black87, fontSize: AppFont.f14, fontWeight: FontWeight.w600)),
                     ),
                   ),
                 ),
               if (hasMusic)
                 Positioned(
                   top: 54,
-                  left: 14,
-                  right: 14,
+                  left: AppSpace.s14,
+                  right: AppSpace.s14,
                   child: Row(
                     children: [
                       const Icon(Icons.music_note, color: Colors.white, size: 16),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.s4),
                       Expanded(
                         child: Text(
                           '${cur['music_title'] ?? ''} · ${cur['music_artist'] ?? ''}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                          style: const TextStyle(color: Colors.white, fontSize: AppFont.f12),
                         ),
                       ),
                     ],
                   ),
                 ),
               Positioned(
-                top: 8,
-                left: 10,
-                right: 10,
+                top: AppSpace.s8,
+                left: AppSpace.s10,
+                right: AppSpace.s10,
                 child: Row(
                   children: List.generate(widget.items.length, (i) {
                     return Expanded(
                       child: Container(
                         height: 3,
-                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        margin: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
                         decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(3)),
                         child: i < _index
                             ? Container(color: Colors.white)
@@ -1368,9 +1370,9 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                 ),
               ),
               Positioned(
-                top: 20,
-                left: 14,
-                right: 14,
+                top: AppSpace.s20,
+                left: AppSpace.s14,
+                right: AppSpace.s14,
                 child: Row(
                   children: [
                     Expanded(
@@ -1384,7 +1386,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                             ),
                             Text(_timeAgoOf(cur['created_at']),
-                                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                                style: const TextStyle(color: Colors.white70, fontSize: AppFont.f12)),
                           ],
                         ),
                       ),
@@ -1642,7 +1644,7 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text((t['user']?['name'] ?? '').toString()),
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpace.s14),
                 Text('Başlangıç: ${_mmss((startSec * 1000).round())}'),
                 Slider(
                   value: startSec,
@@ -1650,7 +1652,7 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                   max: maxStart,
                   onChanged: maxStart <= 0 ? null : (v) => setS(() => startSec = v),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpace.s6),
                 Text('Uzunluk: ${clipSec.round()} sn (en fazla 30 sn)'),
                 Slider(
                   value: clipSec,
@@ -1659,8 +1661,8 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                   divisions: maxClip > 3 ? (maxClip - 3).round() : null,
                   onChanged: (v) => setS(() => clipSec = v),
                 ),
-                const SizedBox(height: 4),
-                Text('Lisans: ${t['_lic']}', style: const TextStyle(fontSize: 12)),
+                const SizedBox(height: AppSpace.s4),
+                Text('Lisans: ${t['_lic']}', style: const TextStyle(fontSize: AppFont.f12)),
               ],
             ),
             actions: [
@@ -1700,11 +1702,11 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
         height: MediaQuery.of(context).size.height * 0.75,
         child: Column(
           children: [
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.s10),
             Container(width: 40, height: 4, decoration: BoxDecoration(color: c.border, borderRadius: BorderRadius.circular(4))),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.s14),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
               child: TextField(
                 controller: _search,
                 onChanged: _onChanged,
@@ -1715,14 +1717,14 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.s4),
             Text(
               _loading ? '' : '${_results.length} uygun parça bulundu',
-              style: TextStyle(color: c.textSecondary, fontSize: 12),
+              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12),
             ),
             Expanded(
               child: _loading
-                  ? Center(child: CircularProgressIndicator(color: c.primary))
+                  ? Center(child: AppLoader())
                   : _error != null
                       ? Center(child: Text(_error!, style: TextStyle(color: c.textSecondary)))
                       : _results.isEmpty
@@ -1751,7 +1753,7 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                                     '${ok ? t['_lic'] : 'Kullanılamaz: ${t['license'] ?? 'lisans bilgisi yok'}'}',
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(color: c.textSecondary, fontSize: 12),
+                                    style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12),
                                   ),
                                   trailing: Icon(ok ? Icons.chevron_right : Icons.block,
                                       color: ok ? c.primary : c.textSecondary),

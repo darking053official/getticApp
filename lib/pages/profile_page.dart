@@ -4,6 +4,7 @@
 // Kendi profilimiz: avatar, kullanıcı adı, durum metni, hakkımda, gizlilik ve bildirim ayarları.
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -398,7 +399,7 @@ class _ProfilePageState extends State<ProfilePage> {
     if (_isLoading) {
       return Scaffold(
         backgroundColor: c.background,
-        body: Center(child: CircularProgressIndicator(color: c.primary)),
+        body: Center(child: AppLoader()),
       );
     }
 

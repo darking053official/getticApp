@@ -5,11 +5,13 @@
 // Sunucu: my_sessions() ve revoke_my_session(p_session) RPC'leri.
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme.dart';
+import '../core/design_tokens.dart';
 
 class SessionsPage extends StatefulWidget {
   const SessionsPage({super.key});
@@ -135,24 +137,24 @@ class _SessionsPageState extends State<SessionsPage> {
         ],
       ),
       body: _loading
-          ? Center(child: CircularProgressIndicator(color: c.primary))
+          ? Center(child: AppLoader())
           : _error != null
-              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, style: TextStyle(color: c.danger))))
+              ? Center(child: Padding(padding: const EdgeInsets.all(AppSpace.s24), child: Text(_error!, style: TextStyle(color: c.danger))))
               : ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpace.s16),
                   children: [
                     Text(
                       'Hesabınızın açık olduğu cihazlar. Tanımadığınız bir oturum görürseniz kapatın ve hesap parolanızı değiştirin.',
                       style: TextStyle(color: c.textSecondary, height: 1.4),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.s16),
                     ..._sessions.map((s) {
                       final current = s['is_current'] == true;
                       final ua = s['user_agent'] as String?;
                       final updated = DateTime.tryParse('${s['updated_at']}')?.toLocal();
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(16),
+                        margin: const EdgeInsets.only(bottom: AppSpace.s12),
+                        padding: const EdgeInsets.all(AppSpace.s16),
                         decoration: BoxDecoration(
                           color: c.surface,
                           borderRadius: BorderRadius.circular(18),
@@ -161,7 +163,7 @@ class _SessionsPageState extends State<SessionsPage> {
                         child: Row(
                           children: [
                             Icon(_deviceIcon(ua), color: c.primary, size: 28),
-                            const SizedBox(width: 14),
+                            const SizedBox(width: AppSpace.s14),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -170,22 +172,22 @@ class _SessionsPageState extends State<SessionsPage> {
                                     Text(_deviceName(ua),
                                         style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
                                     if (current) ...[
-                                      const SizedBox(width: 8),
+                                      const SizedBox(width: AppSpace.s8),
                                       Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8, vertical: AppSpace.s2),
                                         decoration: BoxDecoration(
                                           color: c.primary.withOpacity(0.15),
                                           borderRadius: BorderRadius.circular(8),
                                         ),
                                         child: Text('Bu cihaz',
-                                            style: TextStyle(color: c.primary, fontSize: 11, fontWeight: FontWeight.w700)),
+                                            style: TextStyle(color: c.primary, fontSize: AppFont.f11, fontWeight: FontWeight.w700)),
                                       ),
                                     ],
                                   ]),
-                                  const SizedBox(height: 4),
+                                  const SizedBox(height: AppSpace.s4),
                                   Text(
                                     updated == null ? 'Son etkinlik bilinmiyor' : 'Son etkinlik: ${fmt.format(updated)}',
-                                    style: TextStyle(color: c.textSecondary, fontSize: 13),
+                                    style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13),
                                   ),
                                 ],
                               ),
@@ -199,7 +201,7 @@ class _SessionsPageState extends State<SessionsPage> {
                         ),
                       );
                     }),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.s8),
                     OutlinedButton.icon(
                       onPressed: _revokeOthers,
                       icon: Icon(Icons.logout, color: c.danger),

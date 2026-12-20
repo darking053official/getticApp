@@ -7,6 +7,7 @@
 //  - Son aramalar: gelen/giden, cevaplanan/cevapsız, tekrar ara
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -14,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/theme.dart';
 import '../services/meet_service.dart';
 import '../services/supabase_service.dart';
+import '../core/design_tokens.dart';
 
 const String _kMeetLogo = 'assets/getticmeet_logo.png';
 
@@ -131,7 +133,7 @@ class _MeetHomePageState extends State<MeetHomePage> {
           children: [
             Image.asset(_kMeetLogo, width: 28, height: 28,
                 errorBuilder: (_, __, ___) => Icon(Icons.videocam, color: c.primary)),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.s10),
             const Text('Gettic Meet'),
           ],
         ),
@@ -140,12 +142,12 @@ class _MeetHomePageState extends State<MeetHomePage> {
         onRefresh: _load,
         color: c.primary,
         child: _loading
-            ? Center(child: CircularProgressIndicator(color: c.primary))
+            ? Center(child: AppLoader())
             : _error != null
                 ? ListView(children: [
                     const SizedBox(height: 120),
                     Center(child: Text(_error!, style: TextStyle(color: c.textSecondary))),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.s12),
                     Center(child: ElevatedButton(onPressed: _load, child: const Text('Tekrar dene'))),
                   ])
                 : ListView(
@@ -159,7 +161,7 @@ class _MeetHomePageState extends State<MeetHomePage> {
                           prefixIcon: Icon(Icons.search),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpace.s16),
                       _sectionTitle('Son aramalar', c),
                       if (_history.isEmpty)
                         _empty('Henüz arama yok.', c)
@@ -179,7 +181,7 @@ class _MeetHomePageState extends State<MeetHomePage> {
           t.toUpperCase(),
           style: TextStyle(
             color: c.textSecondary,
-            fontSize: 11,
+            fontSize: AppFont.f11,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.2,
           ),
@@ -187,7 +189,7 @@ class _MeetHomePageState extends State<MeetHomePage> {
       );
 
   Widget _empty(String t, AppColors c) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
         child: Text(t, style: TextStyle(color: c.textSecondary)),
       );
 
@@ -220,7 +222,7 @@ class _MeetHomePageState extends State<MeetHomePage> {
     final whenText = when == null ? '' : DateFormat('d MMM HH:mm', 'tr_TR').format(when);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: AppSpace.s8),
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(14),
@@ -235,7 +237,7 @@ class _MeetHomePageState extends State<MeetHomePage> {
             style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
         subtitle: Text(
           '${video ? 'Görüntülü' : 'Sesli'} · $statusText · $whenText',
-          style: TextStyle(color: c.textSecondary, fontSize: 12),
+          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12),
         ),
         trailing: IconButton(
           tooltip: 'Tekrar ara',

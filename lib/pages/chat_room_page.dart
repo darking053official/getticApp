@@ -3,6 +3,7 @@
 // (.txt olarak verildi. Projeye eklerken adını chat_room_page.dart yapın.)
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -2897,8 +2898,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           _buildPinnedBanner(),
           Expanded(
             child: _isLoading
-                ? Center(
-                    child: CircularProgressIndicator(color: context.appColors.primary))
+                ? Center(child: AppLoader())
                 : Container(
                     decoration: _wallpaperDecoration(),
                     child: _buildMessagesList(),
@@ -4729,8 +4729,7 @@ class _VideoPlayerPageState extends State<_VideoPlayerPage> {
                   style: TextStyle(color: Colors.white70)),
             )
           : !ready
-              ? Center(
-                  child: CircularProgressIndicator(color: context.appColors.primary))
+              ? Center(child: AppLoader())
               : GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: _toggleControls,
@@ -4928,8 +4927,7 @@ class _GifSearchSheetState extends State<_GifSearchSheet> {
 
   Widget _buildResults() {
     if (_loading) {
-      return Center(
-          child: CircularProgressIndicator(color: context.appColors.primary));
+      return Center(child: AppLoader());
     }
     if (_error) {
       return Center(
