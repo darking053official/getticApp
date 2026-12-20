@@ -5,6 +5,7 @@
 // Paket: qr_flutter
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../core/theme.dart';
 import '../services/qr_login_service.dart';
+import '../core/design_tokens.dart';
 
 class QrLoginPcPage extends StatefulWidget {
   const QrLoginPcPage({super.key});
@@ -127,8 +129,8 @@ class _QrLoginPcPageState extends State<QrLoginPcPage> {
           children: [
             Text('Eşleştiriliyor...',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: c.textSecondary, fontSize: 13)),
-            const SizedBox(height: 8),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
+            const SizedBox(height: AppSpace.s8),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: TweenAnimationBuilder<double>(
@@ -168,12 +170,12 @@ class _QrLoginPcPageState extends State<QrLoginPcPage> {
       bottomNavigationBar: _pairing ? _pairingBar(c) : null,
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpace.s24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppSpace.s16),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -182,21 +184,21 @@ class _QrLoginPcPageState extends State<QrLoginPcPage> {
                     ? const SizedBox(
                         width: 240,
                         height: 240,
-                        child: Center(child: CircularProgressIndicator()),
+                        child: Center(child: AppLoader()),
                       )
                     : QrImageView(data: t.uri, size: 240, backgroundColor: Colors.white),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpace.s20),
               Text(_message,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: c.textPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.s8),
               if (t != null && !_done)
                 Text('Kalan süre: ${_fmt(_left)}',
-                    style: TextStyle(color: c.textSecondary, fontSize: 13)),
+                    style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
               if (_done && _message.startsWith('Kodun'))
                 Padding(
-                  padding: const EdgeInsets.only(top: 12),
+                  padding: const EdgeInsets.only(top: AppSpace.s12),
                   child: ElevatedButton(onPressed: _start, child: const Text('Yeni kod')),
                 ),
             ],
