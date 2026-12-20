@@ -8,6 +8,7 @@
 //  - Tam yenileme en fazla her 2,5 saniyede bir yapılır.
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -188,6 +189,36 @@ const Map<ShortcutActivator, Intent> kDesktopShortcuts = {
   SingleActivator(LogicalKeyboardKey.minus, control: true): _ZoomIntent(-0.1),
   SingleActivator(LogicalKeyboardKey.digit0, control: true): _ZoomIntent(0),
 };
+
+/// Sürekli dönen senkronizasyon simgesi (sync)
+class _SpinningIcon extends StatefulWidget {
+  final Color color;
+  const _SpinningIcon({required this.color});
+
+  @override
+  State<_SpinningIcon> createState() => _SpinningIconState();
+}
+
+class _SpinningIconState extends State<_SpinningIcon> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RotationTransition(
+      turns: _ctl,
+      child: Icon(Icons.sync_rounded, size: 16, color: widget.color),
+    );
+  }
+}
 
 class _ChatListPageState extends State<ChatListPage>
     with TickerProviderStateMixin, WidgetsBindingObserver {
@@ -1699,43 +1730,65 @@ class _ChatListPageState extends State<ChatListPage>
   bool get _showSuggestion => _currentIndex == 0 && _view.length > 1;
   int get _suggestionIndex => _view.length > 3 ? 3 : _view.length ~/ 2;
 
-  /// Senkronizasyon göstergesi: üstte küçük, dönen simgeli kapsül
+  /// Senkronizasyon göstergesi: üstte şık, yumuşak açılan kapsül
   Widget _buildSyncBar(AppColors c) {
     final show = _syncing && _all.isNotEmpty;
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOut,
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 260),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, anim) => FadeTransition(
+        opacity: anim,
+        child: SizeTransition(sizeFactor: anim, axisAlignment: -1, child: child),
+      ),
       child: show
           ? Padding(
-              padding: const EdgeInsets.only(top: AppSpace.s2, bottom: AppSpace.s4),
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: AppR.r20,
-                    border: Border.all(color: c.border),
-                    boxShadow: [
-                      BoxShadow(color: Colors.black.withOpacity(0.12), blurRadius: 10, offset: const Offset(0, 3)),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 12,
-                        height: 12,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: c.primary),
-                      ),
-                      const SizedBox(width: AppSpace.s8),
-                      Text('Senkronize ediliyor',
-                          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
-              ),
+              key: const ValueKey('sync-on'),
+              padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s8, AppSpace.s16, AppSpace.s4),
+              child: Center(child: _syncPill(c)),
             )
-          : const SizedBox(width: double.infinity),
+          : const SizedBox(key: ValueKey('sync-off'), width: double.infinity, height: 0),
+    );
+  }
+
+  Widget _syncPill(AppColors c) {
+    return Container(
+      width: 220,
+      padding: const EdgeInsets.fromLTRB(14, 9, 14, 8),
+      decoration: BoxDecoration(
+        color: c.surface.withOpacity(0.94),
+        borderRadius: AppR.r16,
+        border: Border.all(color: c.primary.withOpacity(0.28)),
+        boxShadow: [
+          BoxShadow(color: c.primary.withOpacity(0.20), blurRadius: 16, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _SpinningIcon(color: c.primary),
+              const SizedBox(width: AppSpace.s8),
+              Text(
+                'Eşitleniyor…',
+                style: TextStyle(color: c.textPrimary, fontSize: AppFont.f12, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LinearProgressIndicator(
+              minHeight: 3,
+              backgroundColor: c.primary.withOpacity(0.12),
+              color: c.primary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -2490,7 +2543,7 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
 
   Widget _buildBody(AppColors c) {
     if (_loading) {
-      return Center(child: CircularProgressIndicator(color: c.primary));
+      return Center(child: AppLoader());
     }
     if (_error) {
       return Center(
