@@ -4,12 +4,14 @@
 // Engellenen kullanıcılar: listele, engeli kaldır.
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme.dart';
 import '../services/safety_service.dart';
+import '../core/design_tokens.dart';
 
 class BlockedUsersPage extends StatefulWidget {
   const BlockedUsersPage({super.key});
@@ -78,11 +80,11 @@ class _BlockedUsersPageState extends State<BlockedUsersPage> {
         elevation: 0,
       ),
       body: _loading
-          ? Center(child: CircularProgressIndicator(color: c.primary))
+          ? Center(child: AppLoader())
           : _error != null
               ? Center(
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(AppSpace.s24),
                     child: Text(_error!, style: TextStyle(color: c.danger)),
                   ),
                 )
@@ -95,14 +97,14 @@ class _BlockedUsersPageState extends State<BlockedUsersPage> {
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 560),
                         child: ListView.builder(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(AppSpace.s12),
                           itemCount: _items.length,
                           itemBuilder: (_, i) {
                             final u = _items[i];
                             final url = u['avatar_url'] as String?;
                             final name = (u['username'] ?? '').toString();
                             return Container(
-                              margin: const EdgeInsets.only(bottom: 10),
+                              margin: const EdgeInsets.only(bottom: AppSpace.s10),
                               decoration: BoxDecoration(
                                 color: c.surface,
                                 borderRadius: BorderRadius.circular(16),
@@ -123,7 +125,7 @@ class _BlockedUsersPageState extends State<BlockedUsersPage> {
                                         color: c.textPrimary, fontWeight: FontWeight.w600)),
                                 subtitle: Text(
                                   u['short_id'] != null ? '<@${u['short_id']}>' : '',
-                                  style: TextStyle(color: c.textSecondary, fontSize: 12),
+                                  style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12),
                                 ),
                                 trailing: TextButton(
                                   onPressed: () => _unblock(u),
