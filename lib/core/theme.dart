@@ -43,14 +43,14 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Koyu tema: derin lacivert-siyah zemin, canlı violet vurgu
   static const AppColors dark = AppColors(
-    background: Color(0xFF0B0B10),
-    surface: Color(0xFF15151D),
-    surfaceVariant: Color(0xFF1F1F2A),
-    border: Color(0xFF26263A),
-    primary: Color(0xFF8B5CF6),
-    textPrimary: Color(0xFFF5F5FA),
-    textSecondary: Color(0xFFA3A3B8),
-    textHint: Color(0xFF808093),
+    background: Color(0xFF000000),
+    surface: Color(0xFF0A0A0A),
+    surfaceVariant: Color(0xFF141414),
+    border: Color(0xFF262626),
+    primary: Color(0xFF52525B),
+    textPrimary: Color(0xFFF4F4F5),
+    textSecondary: Color(0xFFA1A1AA),
+    textHint: Color(0xFF71717A),
     online: Color(0xFF34D399),
     danger: Color(0xFFF87171),
   );
@@ -77,7 +77,7 @@ class AppColors extends ThemeExtension<AppColors> {
     surface: Color(0xFF181122),
     surfaceVariant: Color(0xFF241A31),
     border: Color(0xFF302540),
-    primary: Color(0xFFC084FC),
+    primary: Color(0xFF52525B),
     textPrimary: Color(0xFFF5EEFF),
     textSecondary: Color(0xFFB3A3CC),
     textHint: Color(0xFF776A8C),
@@ -225,7 +225,7 @@ class AppColors extends ThemeExtension<AppColors> {
     surface: Color(0xFFFFFFFF),
     surfaceVariant: Color(0xFFEEEEF4),
     border: Color(0xFFE2E2EC),
-    primary: Color(0xFF7C3AED),
+    primary: Color(0xFF27272A),
     textPrimary: Color(0xFF111118),
     textSecondary: Color(0xFF5B5B70),
     textHint: Color(0xFF9B9BAE),
@@ -290,13 +290,13 @@ class AppTheme {
   // Bunlar KOYU tema değerleridir. Açık temayı destekleyen sayfalarda
   // context.appColors kullanın.
   // ==========================================
-  static const Color bgPrimary = Color(0xFF0B0B10);
-  static const Color bgSecondary = Color(0xFF15151D);
-  static const Color bgTertiary = Color(0xFF1F1F2A);
-  static const Color accent = Color(0xFF8B5CF6);
+  static const Color bgPrimary = Color(0xFF000000);
+  static const Color bgSecondary = Color(0xFF0A0A0A);
+  static const Color bgTertiary = Color(0xFF141414);
+  static const Color accent = Color(0xFF52525B);
   static const Color textPrimary = Color(0xFFF5F5FA);
-  static const Color textSecondary = Color(0xFFA3A3B8);
-  static const Color border = Color(0xFF26263A);
+  static const Color textSecondary = Color(0xFFA1A1AA);
+  static const Color border = Color(0xFF262626);
   static const Color online = Color(0xFF34D399);
   static const Color danger = Color(0xFFF87171);
 
@@ -351,7 +351,7 @@ class AppTheme {
 
   static Color _accentFor(String key, bool dark) {
     const map = <String, List<Color>>{
-      'violet': [Color(0xFF8B5CF6), Color(0xFF7C3AED)],
+      'violet': [Color(0xFF52525B), Color(0xFF27272A)],
       'blue': [Color(0xFF60A5FA), Color(0xFF2563EB)],
       'teal': [Color(0xFF2DD4BF), Color(0xFF0D9488)],
       'pink': [Color(0xFFF472B6), Color(0xFFDB2777)],
@@ -380,9 +380,9 @@ class AppTheme {
   }
 
   // Modern köşe yarıçapları
-  static const double radiusSm = 12;
-  static const double radiusMd = 16;
-  static const double radiusLg = 22;
+  static const double radiusSm = 16;
+  static const double radiusMd = 22;
+  static const double radiusLg = 28;
 
   static ThemeData _build(AppColors c, Brightness brightness) {
     final isDark = brightness == Brightness.dark;
@@ -460,9 +460,7 @@ class AppTheme {
           disabledBackgroundColor: c.primary.withOpacity(0.35),
           disabledForegroundColor: Colors.white70,
           minimumSize: const Size(double.infinity, 54),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusMd),
-          ),
+          shape: const StadiumBorder(),
           textStyle: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
@@ -514,22 +512,27 @@ class AppTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: c.primary,
         foregroundColor: Colors.white,
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusMd),
-        ),
+        elevation: 0,
+        shape: const StadiumBorder(),
       ),
 
+      // Anahtar: kapalıyken ince kenarlıklı koyu zemin, açıkken vurgu rengi ve beyaz top
       switchTheme: SwitchThemeData(
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         thumbColor: MaterialStateProperty.resolveWith((states) {
           if (states.contains(MaterialState.selected)) return Colors.white;
           return c.textSecondary;
         }),
         trackColor: MaterialStateProperty.resolveWith((states) {
           if (states.contains(MaterialState.selected)) return c.primary;
-          return c.surfaceVariant;
+          return c.surface;
         }),
-        trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
+        trackOutlineColor: MaterialStateProperty.resolveWith((states) {
+          if (states.contains(MaterialState.selected)) return Colors.transparent;
+          return c.border;
+        }),
+        trackOutlineWidth: MaterialStateProperty.all(1.5),
+        splashRadius: 0,
       ),
 
       checkboxTheme: CheckboxThemeData(
@@ -609,7 +612,7 @@ class AppTheme {
         showDragHandle: true,
         dragHandleColor: c.border,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
         ),
       ),
 

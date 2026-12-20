@@ -22,10 +22,10 @@ class AppSpacing {
 /// Köşe yuvarlaklığı
 class AppRadius {
   AppRadius._();
-  static const double xs = 6;
-  static const double sm = 10;
-  static const double md = 14;
-  static const double lg = 18;
+  static const double xs = 8;
+  static const double sm = 14;
+  static const double md = 20;
+  static const double lg = 26;
   static const double pill = 999;
 
   static BorderRadius get card => BorderRadius.circular(lg);
@@ -40,11 +40,11 @@ class AppR {
   static const BorderRadius r6 = BorderRadius.all(Radius.circular(6));
   static const BorderRadius r8 = BorderRadius.all(Radius.circular(8));
   static const BorderRadius r10 = BorderRadius.all(Radius.circular(10));
-  static const BorderRadius r12 = BorderRadius.all(Radius.circular(12));
-  static const BorderRadius r16 = BorderRadius.all(Radius.circular(16));
+  static const BorderRadius r12 = BorderRadius.all(Radius.circular(16));
+  static const BorderRadius r16 = BorderRadius.all(Radius.circular(22));
   static const BorderRadius r18 = BorderRadius.all(Radius.circular(18));
-  static const BorderRadius r20 = BorderRadius.all(Radius.circular(20));
-  static const BorderRadius r24 = BorderRadius.all(Radius.circular(24));
+  static const BorderRadius r20 = BorderRadius.all(Radius.circular(28));
+  static const BorderRadius r24 = BorderRadius.all(Radius.circular(32));
 }
 
 

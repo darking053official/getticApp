@@ -1,3 +1,4 @@
+
 // ============================================================
 // lib/main.dart
 // (.txt olarak verildi. Projeye eklerken adını main.dart yapın.)
@@ -191,8 +192,9 @@ class GetticApp extends StatelessWidget {
           title: AppConstants.appName,
           navigatorKey: appNavigatorKey,
           debugShowCheckedModeBanner: false,
+          // Tek tema: AMOLED koyu (saf siyah zemin). Açık tema ve paletler kaldırıldı.
           theme: AppTheme.build(
-            brightness: Brightness.light,
+            brightness: Brightness.dark,
             accent: s.accentKey,
             font: s.fontKey,
           ),
@@ -200,11 +202,8 @@ class GetticApp extends StatelessWidget {
             brightness: Brightness.dark,
             accent: s.accentKey,
             font: s.fontKey,
-            palette: s.darkPalette,
           ),
-          themeMode: s.useSystemTheme
-              ? ThemeMode.system
-              : AppTheme.themeModeFrom(s.themeMode),
+          themeMode: ThemeMode.dark,
           builder: (context, child) {
             final mq = MediaQuery.of(context);
             final scaled = MediaQuery(

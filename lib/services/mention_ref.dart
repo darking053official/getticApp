@@ -8,6 +8,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/design_tokens.dart';
 
 /// Kısa numara başvurusu: <@12>
 String mentionRefFor(int shortId) => '<@$shortId>';
@@ -54,7 +55,8 @@ List<InlineSpan> buildMentionSpans(
   final re = RegExp(r'<@(\d+)>|@[^\s@]+');
   final spans = <InlineSpan>[];
   var last = 0;
-  const accent = TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFC4B5FD));
+  // Etiket: metnin kendi rengini (tema) korur, kalın yazılır
+  final accent = base.copyWith(fontWeight: FontWeight.bold);
 
   for (final m in re.allMatches(text)) {
     if (m.start > last) {

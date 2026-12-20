@@ -65,7 +65,7 @@ class StoryRingAvatar extends StatelessWidget {
 
         final ring = info.hasUnseen
             ? const LinearGradient(
-                colors: [Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFF59E0B)],
+                colors: [c.textPrimary, c.textSecondary, c.primary],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               )

@@ -331,6 +331,15 @@ Future<void> openExternalLink(BuildContext context, String url) async {
   }
 }
 
+/// E-posta adresini varsayılan mail uygulamasında yeni mesaj olarak açar
+Future<void> openMailTo(BuildContext context, String email) async {
+  final uri = Uri(scheme: 'mailto', path: email);
+  final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) {
+    AppToast.show(context, 'Mail uygulaması açılamadı', isError: true);
+  }
+}
+
 class ChatRoomPage extends StatefulWidget {
   final String conversationId;
   /// Birebir sohbette karşı kullanıcı. Grupta grup adını taşıyan yer tutucu.
@@ -2170,7 +2179,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                       Navigator.pop(ctx);
                       _pickImage(fromCamera: true);
                     }),
-                  _attachOption(Icons.image, 'Fotoğraf', Colors.purple, () {
+                  _attachOption(Icons.image, 'Fotoğraf', Colors.blueGrey, () {
                     Navigator.pop(ctx);
                     _pickImage();
                   }),
@@ -2317,9 +2326,11 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   Future<void> _pickFile() async {
     try {
       final result = await FilePicker.platform.pickFiles();
-      final path = result?.files.single.path;
+      final picked = result?.files.single;
+      final path = picked?.path;
       if (path == null) return;
-      await _uploadMedia(File(path), 'file');
+      // Orijinal dosya adı (yerel kopya .bin olabilir)
+      await _uploadMedia(File(path), 'file', originalName: picked!.name);
     } catch (e) {
       _showSnack('Dosya seçilemedi: $e', isError: true);
     }
@@ -2330,16 +2341,17 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       final result = await FilePicker.platform.pickFiles(
         type: FileType.audio,
       );
-      final path = result?.files.single.path;
+      final picked = result?.files.single;
+      final path = picked?.path;
       if (path == null) return;
-      await _uploadMedia(File(path), 'audio');
+      await _uploadMedia(File(path), 'audio', originalName: picked!.name);
     } catch (e) {
       _showSnack('Ses dosyası seçilemedi: $e', isError: true);
     }
   }
 
   Future<void> _uploadMedia(File file, String type,
-      {bool deleteAfter = false, String? albumId}) async {
+      {bool deleteAfter = false, String? albumId, String? originalName}) async {
     if (_isUploading) {
       _showSnack('Önceki yükleme devam ediyor');
       return;
@@ -2359,6 +2371,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       }
 
       await _service.sendEncryptedMedia(
+        originalName: originalName,
         conversationId: widget.conversationId,
         type: type,
         file: file,
@@ -3079,9 +3092,15 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           opacity: _listReady ? 1 : 0,
           child: NotificationListener<ScrollNotification>(
           onNotification: (n) {
-            // Yalnızca kullanıcının sürüklemesi sabitlemeyi değiştirir
-            if (n is ScrollUpdateNotification && n.dragDetails != null && _scroll.hasClients) {
-              _stickBottom = _scroll.position.pixels >= _scroll.position.maxScrollExtent - 60;
+            // Kaydırma (parmak ya da kayma) en alttan uzaklaşırsa sabitleme kapanır;
+            // içerik büyümesi kaydırma pozisyonunu değiştirmediği için tetiklemez
+            if (n is ScrollUpdateNotification && _scroll.hasClients) {
+              final p = _scroll.position;
+              if (p.pixels < p.maxScrollExtent - 60) {
+                _stickBottom = false;
+              } else if (p.pixels >= p.maxScrollExtent - 4) {
+                _stickBottom = true;
+              }
             }
             return false;
           },
@@ -3438,7 +3457,10 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   /// Metin: bağlantılar tıklanınca varsayılan tarayıcıda açılır, @etiket ve <@id> çalışır
   Widget _richText(String text, Color color) {
     final base = TextStyle(color: color, fontSize: 15);
-    final urlRe = RegExp(r'https?://[^\s]+|(?<=^|\s)@all\b', caseSensitive: false);
+    final urlRe = RegExp(
+      r'https?://[^\s]+|(?<=^|\s)@all\b|[\w.+-]+@[\w-]+(?:\.[\w-]+)+',
+      caseSensitive: false,
+    );
     final spans = <InlineSpan>[];
     void addMentions(String part) {
       spans.addAll(buildMentionSpans(
@@ -3455,6 +3477,16 @@ class _ChatRoomPageState extends State<ChatRoomPage>
     for (final m in urlRe.allMatches(text)) {
       if (m.start > last) addMentions(text.substring(last, m.start));
       final url = m.group(0)!;
+      if (url.contains('@') && !url.startsWith('http')) {
+        // E-posta adresi: mail uygulamasında yeni mesaj
+        spans.add(TextSpan(
+          text: url,
+          style: base.copyWith(decoration: TextDecoration.underline),
+          recognizer: TapGestureRecognizer()..onTap = () => openMailTo(context, url),
+        ));
+        last = m.end;
+        continue;
+      }
       if (url.toLowerCase() == '@all') {
         // @all etiketi: kalın, ana renk
         spans.add(TextSpan(
@@ -5241,7 +5273,7 @@ const List<_StickerSpec> kStickers = [
   _StickerSpec('star', Icons.star_rounded, [AppBrand.cFDE68A, AppBrand.cF59E0B]),
   _StickerSpec('thumbs', Icons.thumb_up_rounded, [AppBrand.c60A5FA, AppBrand.c2563EB]),
   _StickerSpec('fire', Icons.local_fire_department_rounded, [AppBrand.cFB923C, AppBrand.cEF4444]),
-  _StickerSpec('party', Icons.celebration_rounded, [AppBrand.cC4B5FD, AppBrand.c7C3AED]),
+  _StickerSpec('party', Icons.celebration_rounded, [AppBrand.cA1A1AA, AppBrand.c52525B]),
   _StickerSpec('smile', Icons.sentiment_very_satisfied_rounded, [AppBrand.cFDE68A, AppBrand.cF59E0B]),
   _StickerSpec('cake', Icons.cake_rounded, [AppBrand.cFBCFE8, AppBrand.cDB2777]),
   _StickerSpec('rocket', Icons.rocket_launch_rounded, [AppBrand.c93C5FD, AppBrand.c1D4ED8]),

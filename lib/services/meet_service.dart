@@ -21,6 +21,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme.dart';
 import '../pages/incoming_call_page.dart';
+import '../pages/group_call_page.dart';
 import '../pages/meet_page.dart';
 import 'call_tone.dart';
 import 'meet_log.dart';
@@ -34,7 +35,10 @@ class _PendingCall {
   final String fromId;
   final String fromName;
   final bool video;
-  const _PendingCall(this.fromId, this.fromName, this.video);
+  final String? groupId; // grup araması ise
+  final List<String> members;
+  const _PendingCall(this.fromId, this.fromName, this.video,
+      {this.groupId, this.members = const []});
 }
 
 class MeetService {
@@ -252,6 +256,63 @@ class MeetService {
   }
 
   // ----------------------------------------------------------
+  // Grup araması (mesh, en fazla kGroupMaxParticipants kişi)
+  // ----------------------------------------------------------
+
+  Future<void> startGroupCall({
+    required List<String> memberIds,
+    required bool video,
+  }) async {
+    final me = _myId;
+    if (me == null) throw StateError('Oturum yok');
+    if (_inCall) throw StateError('Zaten bir görüşmedesiniz');
+    final others = memberIds.where((m) => m != me).toSet().toList();
+    if (others.isEmpty) throw StateError('En az bir kişi seçin');
+    if (others.length + 1 > kGroupMaxParticipants) {
+      throw StateError('Grup araması en fazla $kGroupMaxParticipants kişilik');
+    }
+
+    final gid = WebCrypto.uuidV4();
+    final members = [me, ...others];
+    final profile = await _sb
+        .from('profiles')
+        .select('username')
+        .eq('id', me)
+        .maybeSingle();
+    final myName = (profile?['username'] ?? 'Biri').toString();
+
+    // Her katılımcı için ayrı davet; hepsi aynı group_id ve group_members
+    final rows = [
+      for (final o in others)
+        {
+          'id': WebCrypto.uuidV4(),
+          'from_id': me,
+          'to_id': o,
+          'from_name': myName,
+          'kind': video ? 'video' : 'audio',
+          'status': 'ringing',
+          'group_id': gid,
+          'group_members': members,
+        },
+    ];
+    MeetLog.add('S', 'grup araması: $gid (${others.length} davet)');
+    await _sb.from('meet_invites').insert(rows);
+    for (final r in rows) {
+      try {
+        await _sb.functions.invoke('meet-push', body: {'callId': r['id']});
+      } catch (e) {
+        MeetLog.add('S', 'grup push HATA: $e');
+      }
+    }
+    _open(GroupCallPage(
+      groupId: gid,
+      members: members,
+      video: video,
+      isCaller: true,
+    ));
+  }
+
+  // ----------------------------------------------------------
   // Gelen davet
   // ----------------------------------------------------------
 
@@ -272,7 +333,12 @@ class MeetService {
     final fromId = rec['from_id'].toString();
     final fromName = (rec['from_name'] ?? 'Biri').toString();
     final video = rec['kind'] == 'video';
-    _pending[callId] = _PendingCall(fromId, fromName, video);
+    final groupId = rec['group_id']?.toString();
+    final members = (rec['group_members'] is List)
+        ? (rec['group_members'] as List).map((e) => e.toString()).toList()
+        : <String>[];
+    _pending[callId] = _PendingCall(fromId, fromName, video,
+        groupId: groupId, members: members);
 
     _showingIncoming = true;
     _ringTimer?.cancel();
@@ -359,6 +425,15 @@ class MeetService {
       return;
     }
     _setStatus(callId, 'accepted');
+    if (p.groupId != null) {
+      _open(GroupCallPage(
+        groupId: p.groupId!,
+        members: p.members,
+        video: p.video,
+        isCaller: false,
+      ));
+      return;
+    }
     _open(MeetCallPage(
       callId: callId,
       remoteId: p.fromId,
