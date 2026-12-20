@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/app_settings.dart';
 import '../core/design_tokens.dart';
 import '../core/theme.dart';
 import '../services/meet_service.dart';
@@ -88,7 +89,7 @@ class _GroupCallPageState extends State<GroupCallPage> {
   MediaStream? _screenStream;
   final RTCVideoRenderer _screenView = RTCVideoRenderer();
   int? _pingMs;
-  bool _noiseSuppression = true;
+  bool _noiseSuppression = AppSettings.instance.callNoiseSuppression;
   final Map<String, _PeerStats> _stats = {};
 
   @override
@@ -113,7 +114,7 @@ class _GroupCallPageState extends State<GroupCallPage> {
     await _screenView.initialize();
     try {
       _localStream = await navigator.mediaDevices.getUserMedia({
-        'audio': true,
+        'audio': {'noiseSuppression': _noiseSuppression, 'echoCancellation': true, 'autoGainControl': true},
         'video': widget.video ? {'facingMode': 'user'} : false,
       });
     } catch (_) {
