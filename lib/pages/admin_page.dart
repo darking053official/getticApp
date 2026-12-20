@@ -4,9 +4,10 @@
 // Yönetici paneli: iki sekme.
 //  - Kullanıcılar: ara, banla, ban kaldır (admin-users fonksiyonu)
 //  - Şikayetler: kullanıcıya göre gruplanmış açık şikayetler, ayrıntı, incelendi / reddet, banla
-// Yetki sunucuda kontrol ilir (profiles.role = 'admin'). Bu sayfa yalnızca görünüm ve çağrılar.
+// Yetki sunucuda kontrol edilir (profiles.role = 'admin'). Bu sayfa yalnızca görünüm ve çağrılar.
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -177,7 +178,7 @@ class _UsersTabState extends State<_UsersTab> {
           ),
         Expanded(
           child: _loading
-              ? Center(child: CircularProgressIndicator(color: c.primary))
+              ? Center(child: AppLoader())
               : ListView.builder(
                   itemCount: _results.length,
                   itemBuilder: (_, i) {
@@ -268,7 +269,7 @@ class _ReportsTabState extends State<_ReportsTab> {
   Widget build(BuildContext context) {
     final c = context.appColors;
     if (_loading) {
-      return Center(child: CircularProgressIndicator(color: c.primary));
+      return Center(child: AppLoader());
     }
     if (_error != null) {
       return Center(
@@ -482,7 +483,7 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet> {
                 style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
             const SizedBox(height: AppSpace.s12),
             if (_loading)
-              Center(child: CircularProgressIndicator(color: c.primary))
+              Center(child: AppLoader())
             else
               Flexible(
                 child: ListView(
