@@ -7,6 +7,7 @@
 // Gerekenler: vault_gate.dart, security.dart, theme.dart
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'dart:convert';
 import 'dart:math' show Random;
 
@@ -22,6 +23,7 @@ import '../services/cloud_notebook.dart';
 import '../services/cloud_vaults.dart';
 import '../services/web_crypto.dart';
 import '../services/secure_screen.dart';
+import '../core/design_tokens.dart';
 
 const String _kNotebookLogo = 'assets/getticnotebook_logo.png';
 const String _kTabAll = '__all__';
@@ -324,7 +326,7 @@ class _NotebookBodyState extends State<_NotebookBody> {
               child: Row(
                 children: [
                   Image.asset(_kNotebookLogo, width: 36, height: 36),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpace.s10),
                   Expanded(
                     child: Text(
                       'Gettic Notebook',
@@ -332,7 +334,7 @@ class _NotebookBodyState extends State<_NotebookBody> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: c.primary,
-                        fontSize: 20,
+                        fontSize: AppFont.f20,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -367,7 +369,7 @@ class _NotebookBodyState extends State<_NotebookBody> {
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s10),
                 children: [
                   _tabChip('Tümü', _kTabAll),
                   _tabChip('Sabitlenenler', _kTabPinned),
@@ -380,12 +382,12 @@ class _NotebookBodyState extends State<_NotebookBody> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
                 '${visible.length} not',
-                style: TextStyle(color: c.textSecondary, fontSize: 13),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13),
               ),
             ),
             Expanded(
               child: _loading
-                  ? Center(child: CircularProgressIndicator(color: c.primary))
+                  ? Center(child: AppLoader())
                   : visible.isEmpty
                       ? Center(
                           child: Text(
@@ -399,7 +401,7 @@ class _NotebookBodyState extends State<_NotebookBody> {
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                           itemCount: visible.length,
                           separatorBuilder: (_, __) =>
-                              const SizedBox(height: 10),
+                              const SizedBox(height: AppSpace.s10),
                           itemBuilder: (_, i) => _noteCard(visible[i]),
                         ),
             ),
@@ -419,7 +421,7 @@ class _NotebookBodyState extends State<_NotebookBody> {
               onPressed: onTap,
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size(0, 40),
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s18),
               ),
               child: Text(label),
             )
@@ -427,7 +429,7 @@ class _NotebookBodyState extends State<_NotebookBody> {
               onPressed: onTap,
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(0, 40),
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s18),
                 side: BorderSide(color: c.border),
                 foregroundColor: c.textSecondary,
               ),
@@ -441,7 +443,7 @@ class _NotebookBodyState extends State<_NotebookBody> {
     final selected = _tab == tab;
     final count = _countFor(tab);
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.only(right: AppSpace.s8),
       child: ChoiceChip(
         label: Text('$label  $count'),
         selected: selected,
@@ -473,7 +475,7 @@ class _NotebookBodyState extends State<_NotebookBody> {
         onLongPress: () => _confirmDelete(n),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpace.s16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: c.border),
@@ -491,7 +493,7 @@ class _NotebookBodyState extends State<_NotebookBody> {
                       style: TextStyle(
                         color: c.textPrimary,
                         fontWeight: FontWeight.w700,
-                        fontSize: 16,
+                        fontSize: AppFont.f16,
                       ),
                     ),
                   ),
@@ -508,18 +510,18 @@ class _NotebookBodyState extends State<_NotebookBody> {
                 ],
               ),
               if (n.body.trim().isNotEmpty) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpace.s6),
                 Text(
                   n.body,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: c.textSecondary, fontSize: 14),
+                  style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14),
                 ),
               ],
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.s10),
               Text(
                 '$folderLabel · $date',
-                style: TextStyle(color: c.textHint, fontSize: 12),
+                style: TextStyle(color: c.textHint, fontSize: AppFont.f12),
               ),
             ],
           ),
@@ -675,7 +677,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                 textCapitalization: TextCapitalization.sentences,
                 style: TextStyle(
                   color: c.textPrimary,
-                  fontSize: 22,
+                  fontSize: AppFont.f22,
                   fontWeight: FontWeight.w700,
                 ),
                 decoration: const InputDecoration(
@@ -689,7 +691,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
               TextField(
                 controller: _folder,
                 textCapitalization: TextCapitalization.words,
-                style: TextStyle(color: c.textSecondary, fontSize: 14),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14),
                 decoration: InputDecoration(
                   hintText: 'Klasör (isteğe bağlı)',
                   prefixIcon: Icon(Icons.folder_outlined,
@@ -710,7 +712,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                   textCapitalization: TextCapitalization.sentences,
                   style: TextStyle(
                     color: c.textPrimary,
-                    fontSize: 16,
+                    fontSize: AppFont.f16,
                     height: 1.5,
                   ),
                   decoration: const InputDecoration(
