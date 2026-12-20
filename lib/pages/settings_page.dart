@@ -34,6 +34,7 @@ import '../widgets/desktop_title_bar.dart';
 import 'qr_scan_page.dart';
 import 'sessions_page.dart';
 import 'shortcuts_page.dart';
+import 'audio_settings_page.dart';
 import '../widgets/app_toast.dart';
 import 'update_page.dart';
 import '../models/profile.dart';
@@ -1046,6 +1047,25 @@ class _SettingsPageState extends State<SettingsPage> {
                   _divider(c),
                 ]),
 
+                if (!isDesktopShell) ...[
+                  _section('Giriş', c),
+                  _card(c, [
+                    _tile(c, Icons.qr_code_scanner, 'QR ile giriş onayla',
+                        subtitle: 'Bilgisayardaki QR kodunu tarayarak oturum açın',
+                        onTap: () => Navigator.push(context,
+                            MaterialPageRoute(builder: (_) => const QrScanPage()))),
+                  ]),
+                  const SizedBox(height: AppSpace.s24),
+                ],
+                _section('Ses', c),
+                _card(c, [
+                  _tile(c, Icons.graphic_eq, 'Ses ayarları',
+                      subtitle: 'Bildirim sesleri, titreşim ve görüşme',
+                      onTap: () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const AudioSettingsPage()))),
+                ]),
+                const SizedBox(height: AppSpace.s24),
+
                 _section('Bildirimler', c),
                 _card(c, [
                   const NotificationPrivacyTile(),
@@ -1106,13 +1126,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       subtitle: '${(_s.fontScale * 100).round()}%',
                       onTap: _showFontDialog),
                   _divider(c),
-                  if (!isDesktopShell) ...[
-                    _tile(c, Icons.qr_code_scanner, 'QR ile giriş onayla',
-                        subtitle: 'Bilgisayardaki QR kodunu tarayarak oturum açın',
-                        onTap: () => Navigator.push(context,
-                            MaterialPageRoute(builder: (_) => const QrScanPage()))),
-                    _divider(c),
-                  ],
                   _tile(c, Icons.system_update_alt, 'Güncellemeleri kontrol et',
                       subtitle: 'Yeni sürüm varsa indirip kurabilirsiniz',
                       onTap: _checkUpdates),
