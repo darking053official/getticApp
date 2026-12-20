@@ -7,12 +7,14 @@
 // Paket: video_player
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../core/theme.dart';
+import '../core/design_tokens.dart';
 
 const int kMinTrimMs = 1000;
 
@@ -123,9 +125,9 @@ class _VideoTrimPageState extends State<VideoTrimPage> {
         ],
       ),
       body: _error != null
-          ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, style: TextStyle(color: c.danger))))
+          ? Center(child: Padding(padding: const EdgeInsets.all(AppSpace.s24), child: Text(_error!, style: TextStyle(color: c.danger))))
           : !_ready || _v == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(child: AppLoader())
               : Column(
                   children: [
                     Expanded(
@@ -143,7 +145,7 @@ class _VideoTrimPageState extends State<VideoTrimPage> {
                         children: [
                           Text(
                             'Seçilen: ${_fmt(_range.start)} – ${_fmt(_range.end)}  (${(_range.end - _range.start).round()} sn)',
-                            style: TextStyle(color: c.textSecondary, fontSize: 13),
+                            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13),
                           ),
                           RangeSlider(
                             values: _range,
