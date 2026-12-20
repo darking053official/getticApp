@@ -8,6 +8,7 @@
 //  - Tam yenileme en fazla her 2,5 saniyede bir yapılır.
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -2490,7 +2491,7 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
 
   Widget _buildBody(AppColors c) {
     if (_loading) {
-      return Center(child: CircularProgressIndicator(color: c.primary));
+      return Center(child: AppLoader());
     }
     if (_error) {
       return Center(
