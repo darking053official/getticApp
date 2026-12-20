@@ -1,9 +1,10 @@
 // ============================================================
-// lib/pages/new_group_page
+// lib/pages/new_group_page.dart
 // (.txt olarak verildi. Projeye eklerken adını new_group_page.dart yapın.)
 // Yeni grup: ad, isteğe bağlı fotoğraf, üye seçimi. Oluşturulunca grup kimliğini döndürür.
 // ============================================================
 
+import '../widgets/app_loader.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -15,6 +16,7 @@ import '../core/theme.dart';
 import '../models/profile.dart';
 import '../services/storage_service.dart';
 import '../services/supabase_service.dart';
+import '../core/design_tokens.dart';
 
 class NewGroupPage extends StatefulWidget {
   const NewGroupPage({super.key});
@@ -184,7 +186,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
                     style: TextStyle(
                         color: AppTheme.primary,
                         fontWeight: FontWeight.bold,
-                        fontSize: 16),
+                        fontSize: AppFont.f16),
                   ),
           ),
         ],
@@ -203,7 +205,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.s16),
       child: Row(
         children: [
           GestureDetector(
@@ -217,13 +219,13 @@ class _NewGroupPageState extends State<NewGroupPage> {
                   : null,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.s12),
           Expanded(
             child: TextField(
               controller: _nameCtl,
               enabled: !_creating,
               maxLength: 60,
-              style: const TextStyle(color: AppTheme.textPrimary, fontSize: 16),
+              style: const TextStyle(color: AppTheme.textPrimary, fontSize: AppFont.f16),
               decoration: const InputDecoration(
                 hintText: 'Grup adı',
                 counterText: '',
@@ -259,7 +261,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
                   : null,
               child: u.avatarUrl == null
                   ? Text(u.initial,
-                      style: const TextStyle(color: Colors.white, fontSize: 10))
+                      style: const TextStyle(color: Colors.white, fontSize: AppFont.f10))
                   : null,
             ),
             label: Text(u.username,
@@ -293,8 +295,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
 
   Widget _buildResults() {
     if (_searching) {
-      return const Center(
-          child: CircularProgressIndicator(color: AppTheme.primary));
+      return const Center(child: AppLoader());
     }
     if (_searchCtl.text.trim().length < 2) {
       return const Center(
