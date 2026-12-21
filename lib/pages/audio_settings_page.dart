@@ -5,7 +5,10 @@
 // Tercihler AppSettings.app_prefs içinde saklanır ve hesapla senkron olur.
 // ============================================================
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../core/app_settings.dart';
 import '../core/design_tokens.dart';
@@ -20,6 +23,128 @@ class AudioSettingsPage extends StatefulWidget {
 
 class _AudioSettingsPageState extends State<AudioSettingsPage> {
   AppSettings get _s => AppSettings.instance;
+
+  // ---- Mikrofon testi ----
+  MediaStream? _micStream;
+  RTCPeerConnection? _micPc;
+  Timer? _micTimer;
+  bool _testing = false;
+  double _level = 0;
+  String? _micError;
+
+  @override
+  void dispose() {
+    _stopMicTest();
+    super.dispose();
+  }
+
+  /// Mikrofonu açar, yerel bağlantıdan ses seviyesini okur (canlı ölçüm)
+  Future<void> _startMicTest() async {
+    setState(() => _micError = null);
+    try {
+      _micStream = await navigator.mediaDevices.getUserMedia({
+        'audio': {
+          'noiseSuppression': _s.callNoiseSuppression,
+          'echoCancellation': true,
+          'autoGainControl': true,
+        },
+        'video': false,
+      });
+      _micPc = await createPeerConnection({'iceServers': []});
+      for (final t in _micStream!.getAudioTracks()) {
+        await _micPc!.addTrack(t, _micStream!);
+      }
+      final offer = await _micPc!.createOffer({});
+      await _micPc!.setLocalDescription(offer);
+      _micTimer = Timer.periodic(const Duration(milliseconds: 120), (_) => _readMicLevel());
+      if (mounted) setState(() => _testing = true);
+    } catch (e) {
+      await _stopMicTest();
+      if (mounted) setState(() => _micError = 'Mikrofon açılamadı. İzinleri kontrol edin.');
+    }
+  }
+
+  Future<void> _readMicLevel() async {
+    final pc = _micPc;
+    if (pc == null) return;
+    try {
+      final reports = await pc.getStats();
+      var lv = 0.0;
+      for (final r in reports) {
+        if (r.type == 'media-source' && r.values['kind'] == 'audio') {
+          final v = (r.values['audioLevel'] as num?)?.toDouble() ?? 0;
+          if (v > lv) lv = v;
+        }
+      }
+      if (mounted) setState(() => _level = lv);
+    } catch (_) {}
+  }
+
+  Future<void> _stopMicTest() async {
+    _micTimer?.cancel();
+    _micTimer = null;
+    try {
+      for (final t in _micStream?.getTracks() ?? const <MediaStreamTrack>[]) {
+        await t.stop();
+      }
+      await _micStream?.dispose();
+      await _micPc?.close();
+    } catch (_) {}
+    _micStream = null;
+    _micPc = null;
+    if (mounted) {
+      setState(() {
+        _testing = false;
+        _level = 0;
+      });
+    }
+  }
+
+  Widget _micTest(AppColors c) {
+    final pct = (_level * 100).clamp(0, 100).round();
+    return Padding(
+      padding: const EdgeInsets.all(AppSpace.s16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text('Mikrofon testi',
+                    style: TextStyle(color: c.textPrimary, fontSize: AppFont.f15, fontWeight: FontWeight.w600)),
+              ),
+              TextButton(
+                onPressed: _testing ? _stopMicTest : _startMicTest,
+                child: Text(_testing ? 'Durdur' : 'Başlat',
+                    style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: _testing ? _level.clamp(0.0, 1.0) : 0,
+              minHeight: 10,
+              backgroundColor: c.surfaceVariant,
+              color: _level > 0.7 ? c.danger : c.online,
+            ),
+          ),
+          const SizedBox(height: AppSpace.s6),
+          Text(
+            _micError ??
+                (_testing
+                    ? 'Konuşun, çubuk hareket etmeli. Ses seviyesi: %$pct'
+                    : 'Mikrofonunuzun çalışıp çalışmadığını buradan kontrol edin.'),
+            style: TextStyle(
+              color: _micError != null ? c.danger : c.textSecondary,
+              fontSize: AppFont.f12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _set(void Function() change) async {
     await _s.update(change);
@@ -56,6 +181,9 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
                 _switch(c, 'Arama titreşimi', 'Gelen aramada titret',
                     _s.notifCallVibrate, (v) => _s.notifCallVibrate = v),
               ]),
+              const SizedBox(height: AppSpace.s24),
+              _header(c, 'Mikrofon'),
+              _card(c, [_micTest(c)]),
               const SizedBox(height: AppSpace.s24),
               _header(c, 'Görüşme'),
               _card(c, [
