@@ -18,6 +18,7 @@ import '../core/design_tokens.dart';
 import '../core/theme.dart';
 import '../services/meet_service.dart';
 import '../widgets/app_loader.dart';
+import '../widgets/floating_audio_controls.dart';
 
 const int kGroupMaxParticipants = 8;
 
@@ -90,6 +91,8 @@ class _GroupCallPageState extends State<GroupCallPage> {
   final RTCVideoRenderer _screenView = RTCVideoRenderer();
   int? _pingMs;
   bool _noiseSuppression = AppSettings.instance.callNoiseSuppression;
+  bool _floatingVisible = true;
+  double _volume = 1.0;
   final Map<String, _PeerStats> _stats = {};
 
   @override
@@ -554,6 +557,18 @@ class _GroupCallPageState extends State<GroupCallPage> {
     );
   }
 
+  /// Tüm uzak katılımcıların ses seviyesini ayarlar (yüzen kontrol)
+  Future<void> _setVolume(double v) async {
+    setState(() => _volume = v);
+    for (final p in _peers.values) {
+      for (final t in p.renderer.srcObject?.getAudioTracks() ?? const <MediaStreamTrack>[]) {
+        try {
+          await Helper.setVolume(v, t);
+        } catch (_) {}
+      }
+    }
+  }
+
   // ---------- Kontroller ----------
 
   void _toggleMute() {
@@ -681,7 +696,9 @@ class _GroupCallPageState extends State<GroupCallPage> {
       },
       child: Scaffold(
         backgroundColor: c.background,
-        body: SafeArea(
+        body: Stack(
+          children: [
+          SafeArea(
           child: Column(
             children: [
               Padding(
@@ -728,6 +745,9 @@ class _GroupCallPageState extends State<GroupCallPage> {
                           const SizedBox(width: AppSpace.s12),
                           _ctrl(c, Icons.bar_chart_rounded, _showStats),
                           const SizedBox(width: AppSpace.s12),
+                          _ctrl(c, Icons.tune_rounded, () => setState(() => _floatingVisible = !_floatingVisible),
+                              active: _floatingVisible),
+                          const SizedBox(width: AppSpace.s12),
                           _ctrl(
                             c,
                             _cameraOn ? (_cameraOff ? Icons.videocam_off : Icons.videocam) : Icons.videocam_outlined,
@@ -751,6 +771,20 @@ class _GroupCallPageState extends State<GroupCallPage> {
               ),
             ],
           ),
+        ),
+          if (_ready && _floatingVisible)
+            Positioned(
+              right: 12,
+              bottom: 110,
+              child: FloatingAudioControls(
+                muted: _muted,
+                onToggleMute: _toggleMute,
+                volume: _volume,
+                onVolume: _setVolume,
+                onHide: () => setState(() => _floatingVisible = false),
+              ),
+            ),
+          ],
         ),
       ),
     );
