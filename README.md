@@ -43,7 +43,7 @@ Gettic'i farklı kılan birkaç şey:
 
 | Cihaz | Nasıl alınır |
 |---|---|
-| **Android** ( ve üzeri) | APK dosyası, ARMv8a için üretilmiştir. |
+| **Android** (8.0 ve üzeri) | APK dosyası, ARMv8a için üretilmiştir. |
 | **Windows** (10 ve 11) | `gettic-setup.exe` kurulum dosyası. Türkçe kurulum sihirbazı, ek bir program gerekmez. |
 | **Linux** (64 bit) | AppImage ya da .deb paketi |
 | iOS, web, macOS | Desteği kesildi. (Web geri gelebilir) |
