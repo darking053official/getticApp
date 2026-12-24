@@ -55,6 +55,8 @@ class AppSettings extends ChangeNotifier {
   bool autoLoadVideos = false;
   bool autoLoadAudio = true;
   bool autoLoadFiles = false;
+  // ---- Görüşme sesi ----
+  bool callNoiseSuppression = true; // Grup/1:1 görüşmede gürültü engelleme varsayılanı
 
   // ---- Güvenlik ----
   int autoLockMinutes = 2; // 0 = kapalı
@@ -138,6 +140,7 @@ class AppSettings extends ChangeNotifier {
     autoLoadVideos = false;
     autoLoadAudio = true;
     autoLoadFiles = false;
+    callNoiseSuppression = true;
     autoLockMinutes = 2;
     boldText = false;
     highContrast = false;
@@ -167,6 +170,7 @@ class AppSettings extends ChangeNotifier {
         'autoLoadVideos': autoLoadVideos,
         'autoLoadAudio': autoLoadAudio,
         'autoLoadFiles': autoLoadFiles,
+        'callNoiseSuppression': callNoiseSuppression,
         'autoLockMinutes': autoLockMinutes,
         'boldText': boldText,
         'highContrast': highContrast,
@@ -201,6 +205,7 @@ class AppSettings extends ChangeNotifier {
     autoLoadVideos = b('autoLoadVideos', autoLoadVideos);
     autoLoadAudio = b('autoLoadAudio', autoLoadAudio);
     autoLoadFiles = b('autoLoadFiles', autoLoadFiles);
+    callNoiseSuppression = b('callNoiseSuppression', callNoiseSuppression);
     autoLockMinutes = const [0, 1, 2, 5, 15].contains(lock) ? lock : autoLockMinutes;
     boldText = b('boldText', boldText);
     highContrast = b('highContrast', highContrast);
@@ -240,6 +245,7 @@ class AppSettings extends ChangeNotifier {
       autoLoadVideos = b('autoLoadVideos', autoLoadVideos);
       autoLoadAudio = b('autoLoadAudio', autoLoadAudio);
       autoLoadFiles = b('autoLoadFiles', autoLoadFiles);
+      callNoiseSuppression = b('callNoiseSuppression', callNoiseSuppression);
       autoLockMinutes = p.getInt('${_p}autoLockMinutes') ?? autoLockMinutes;
       boldText = b('boldText', boldText);
       highContrast = b('highContrast', highContrast);
@@ -275,6 +281,7 @@ class AppSettings extends ChangeNotifier {
       await p.setBool('${_p}autoLoadVideos', autoLoadVideos);
       await p.setBool('${_p}autoLoadAudio', autoLoadAudio);
       await p.setBool('${_p}autoLoadFiles', autoLoadFiles);
+      await p.setBool('${_p}callNoiseSuppression', callNoiseSuppression);
       await p.setInt('${_p}autoLockMinutes', autoLockMinutes);
       await p.setBool('${_p}boldText', boldText);
       await p.setBool('${_p}highContrast', highContrast);
