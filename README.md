@@ -43,10 +43,11 @@ Gettic'i farklı kılan birkaç şey:
 
 | Cihaz | Nasıl alınır |
 |---|---|
-| **Android** (7.0 ve üzeri) | APK dosyası, [download.html](https://gettic.com.tr/download.html) sayfasından |
+| **Android** ( ve üzeri) | APK dosyası, ARMv8a için üretilmiştir. |
 | **Windows** (10 ve 11) | `gettic-setup.exe` kurulum dosyası. Türkçe kurulum sihirbazı, ek bir program gerekmez. |
 | **Linux** (64 bit) | AppImage ya da .deb paketi |
 | iOS, web, macOS | Desteği kesildi. (Web geri gelebilir) |
+| İndirmek için | https://gettic.com.tr/download
 
 Windows'ta kurulum dosyası imzasız olduğu için Windows bir uyarı gösterebilir. "Ek bilgi" ve ardından "Yine de çalıştır" seçeneğiyle devam edebilirsiniz.
 
