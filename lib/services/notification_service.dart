@@ -39,7 +39,7 @@ class NotificationService {
 
   static const String _iconMessage = 'ic_stat_gettic';
   static const String _iconCall = 'ic_stat_gettic_meet';
-  static const Color _brand = AppBrand.c7C3AED;
+  static const Color _brand = AppBrand.c52525B;
 
   // Kanal kimlikleri (sunucuyla aynı kalıp)
   static String messageChannelId({required bool sound, required bool vibrate}) =>

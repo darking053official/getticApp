@@ -2600,8 +2600,4 @@ class _NavSpec {
   final IconData activeIcon;
   final int badge;
   const _NavSpec(this.label, this.icon, this.activeIcon, {this.badge = 0});
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> b06b8c8bae67862b6485b8c73926b4137529d487

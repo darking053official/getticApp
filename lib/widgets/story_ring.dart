@@ -1,4 +1,4 @@
-// ============================================================
+-// ============================================================
 // lib/widgets/story_ring.dart
 // (.txt olarak verildi. Projeye eklerken adını story_ring.dart yapın.)
 // Hikayesi olan kullanıcının avatarını renkli halka ile sarar.
@@ -64,7 +64,7 @@ class StoryRingAvatar extends StatelessWidget {
         if (info == null || info.items.isEmpty) return child;
 
         final ring = info.hasUnseen
-            ? const LinearGradient(
+            ? LinearGradient(
                 colors: [c.textPrimary, c.textSecondary, c.primary],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
