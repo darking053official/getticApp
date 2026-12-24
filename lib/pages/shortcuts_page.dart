@@ -128,7 +128,7 @@ class ShortcutsPage extends StatelessWidget {
               children: [
                 for (var i = 0; i < options.length; i++) ...[
                   if (i > 0)
-                    Text('veya', style: TextStyle(color: c.hint, fontSize: AppFont.f12)),
+                    Text('veya', style: TextStyle(color: c.textHint, fontSize: AppFont.f12)),
                   for (final k in options[i].split(' + ')) _key(c, k.trim()),
                 ],
               ],

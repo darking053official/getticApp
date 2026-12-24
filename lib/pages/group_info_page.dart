@@ -14,6 +14,8 @@ import '../services/media_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme.dart';
+import '../services/meet_service.dart';
+import '../widgets/app_toast.dart';
 import '../models/profile.dart';
 import 'profile_preview.dart';
 import '../services/storage_service.dart';
@@ -354,6 +356,22 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
     );
   }
 
+  /// Grup araması başlatır (sesli ya da görüntülü), en fazla 8 kişi
+  Future<void> _startGroupCall({required bool video}) async {
+    final me = _myId;
+    if (me == null) return;
+    final others = _members.where((m) => m.id != me).map((m) => m.id).toList();
+    if (others.isEmpty) {
+      AppToast.show(context, 'Aramak için grupta başka üye yok', isError: true);
+      return;
+    }
+    try {
+      await MeetService.instance.startGroupCall(memberIds: [me, ...others], video: video);
+    } catch (e) {
+      if (mounted) AppToast.show(context, 'Arama başlatılamadı: $e', isError: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -458,6 +476,23 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
                       style: TextStyle(
                           color: context.appColors.textSecondary, fontSize: AppFont.f14),
                     ),
+                  ),
+                  const SizedBox(height: AppSpace.s12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => _startGroupCall(video: false),
+                        icon: const Icon(Icons.call_outlined, size: 18),
+                        label: const Text('Sesli arama'),
+                      ),
+                      const SizedBox(width: AppSpace.s12),
+                      OutlinedButton.icon(
+                        onPressed: () => _startGroupCall(video: true),
+                        icon: const Icon(Icons.videocam_outlined, size: 18),
+                        label: const Text('Görüntülü'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: AppSpace.s20),
                   Padding(

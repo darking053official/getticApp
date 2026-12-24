@@ -29,7 +29,7 @@ import '../services/friend_service.dart';
 import '../core/design_tokens.dart';
 
 const List<int> kStoryColors = [
-  0xFF7C3AED, 0xFF2563EB, 0xFF0D9488, 0xFFDB2777, 0xFFEA580C, 0xFF16A34A, 0xFF1F2937,
+  0xFF52525B, 0xFF2563EB, 0xFF0D9488, 0xFFDB2777, 0xFFEA580C, 0xFF16A34A, 0xFF1F2937,
 ];
 /// Veritabanı int4 olduğu için renk 32-bit işaretli değer olarak saklanır
 int storyColorToDb(int argb) => argb >= 0x80000000 ? argb - 0x100000000 : argb;
@@ -602,7 +602,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
     required String? audioPath,
     required String? note,
     Map<String, dynamic>? music,
-  }) {
+  }) async {
     final r = await _sb.rpc('create_story', params: {
       'p_kind': kind,
       'p_body': body,

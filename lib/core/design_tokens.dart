@@ -130,14 +130,13 @@ class AppBrand {
   static const Color c4A1942 = Color(0xFF4A1942);
   static const Color c60A5FA = Color(0xFF60A5FA);
   static const Color c67E8F9 = Color(0xFF67E8F9);
-  static const Color c7C3AED = Color(0xFF7C3AED);
+  static const Color c52525B = Color(0xFF52525B);
   static const Color c86EFAC = Color(0xFF86EFAC);
-  static const Color c8B5CF6 = Color(0xFF8B5CF6);
   static const Color c92400E = Color(0xFF92400E);
   static const Color c93C5FD = Color(0xFF93C5FD);
   static const Color c94A3B8 = Color(0xFF94A3B8);
   static const Color cA855F7 = Color(0xFFA855F7);
-  static const Color cC4B5FD = Color(0xFFC4B5FD);
+  static const Color cA1A1AA = Color(0xFFA1A1AA);
   static const Color cD6B48A = Color(0xFFD6B48A);
   static const Color cDB2777 = Color(0xFFDB2777);
   static const Color cE81123 = Color(0xFFE81123);
