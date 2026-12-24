@@ -361,6 +361,19 @@ class _StoriesTabState extends State<StoriesTab> {
 // ============================================================
 // HİKAYE OLUŞTURMA: foto/video, müzik, not
 // ============================================================
+/// Masaüstü klavye kısayolları (hikaye oluşturma)
+class _PostIntent extends Intent {
+  const _PostIntent();
+}
+
+class _BackIntent extends Intent {
+  const _BackIntent();
+}
+
+class _PickIntent extends Intent {
+  const _PickIntent();
+}
+
 class StoryComposerPage extends StatefulWidget {
   const StoryComposerPage({super.key});
 
@@ -743,6 +756,36 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Masaüstünde: Ctrl+Enter paylaşır, Esc geri döner, Ctrl+O fotoğraf seçer
+    return Shortcuts(
+      shortcuts: isDesktopShell
+          ? const {
+              SingleActivator(LogicalKeyboardKey.enter, control: true): _PostIntent(),
+              SingleActivator(LogicalKeyboardKey.escape): _BackIntent(),
+              SingleActivator(LogicalKeyboardKey.keyO, control: true): _PickIntent(),
+            }
+          : const {},
+      child: Actions(
+        actions: {
+          _PostIntent: CallbackAction<_PostIntent>(onInvoke: (_) {
+            if (!_posting) _post();
+            return null;
+          }),
+          _BackIntent: CallbackAction<_BackIntent>(onInvoke: (_) {
+            Navigator.maybePop(context);
+            return null;
+          }),
+          _PickIntent: CallbackAction<_PickIntent>(onInvoke: (_) {
+            if (!_posting) _pickImages();
+            return null;
+          }),
+        },
+        child: _buildComposer(context),
+      ),
+    );
+  }
+
+  Widget _buildComposer(BuildContext context) {
     final c = context.appColors;
     final hasMedia = _drafts.isNotEmpty;
     return Scaffold(
@@ -762,7 +805,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
+          constraints: BoxConstraints(maxWidth: isDesktopShell ? 760 : 560),
           child: ListView(
         padding: const EdgeInsets.all(AppSpace.s16),
         children: [
@@ -830,7 +873,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
                     )),
               const Spacer(),
               IconButton(
-                tooltip: 'Fotoğraf ekle',
+                tooltip: isDesktopShell ? 'Fotoğraf ekle (Ctrl+O)' : 'Fotoğraf ekle',
                 onPressed: _posting ? null : _pickImages,
                 icon: Icon(Icons.image_outlined, color: c.primary),
               ),
