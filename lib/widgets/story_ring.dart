@@ -1,4 +1,4 @@
--// ============================================================
+// ============================================================
 // lib/widgets/story_ring.dart
 // (.txt olarak verildi. Projeye eklerken adını story_ring.dart yapın.)
 // Hikayesi olan kullanıcının avatarını renkli halka ile sarar.
