@@ -87,7 +87,14 @@ class NotificationService {
 
   /// Bildirim izni var mı? Yoksa gösterim denenmez (hata ve gereksiz çağrı olmasın).
   Future<bool> _allowed() async {
-    if (!_ready) return false;
+    // Servis henüz başlatılmadıysa önce başlat (kanallar olmadan gösterim çalışmaz)
+    if (!_ready) {
+      try {
+        await initialize();
+      } catch (_) {
+        return true; // başlatılamadıysa gösterimi dene, hata yakalanır
+      }
+    }
     try {
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
@@ -106,6 +113,14 @@ class NotificationService {
       return true;
     }
     return true;
+  }
+
+  /// Kullanıcıdan bildirim izni ister. İzin verildiyse true döner.
+  Future<bool> requestPermission() async {
+    try {
+      await _requestPermissions();
+    } catch (_) {}
+    return _allowed();
   }
 
   Future<void> _requestPermissions() async {

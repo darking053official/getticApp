@@ -26,7 +26,12 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
 
   // ---- Mikrofon testi ----
   MediaStream? _micStream;
-  RTCPeerConnection? _micPc;
+  RTCPeerConnection? _micPc;   // gönderen
+  RTCPeerConnection? _micPcRx; // alan (aynı uygulama içinde bağlı)
+  final List<RTCIceCandidate> _pendA = [];
+  final List<RTCIceCandidate> _pendB = [];
+  bool _aRemote = false;
+  bool _bRemote = false;
   Timer? _micTimer;
   bool _testing = false;
   double _level = 0;
@@ -38,7 +43,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     super.dispose();
   }
 
-  /// Mikrofonu açar, yerel bağlantıdan ses seviyesini okur (canlı ölçüm)
+  /// Mikrofonu açar; iki yerel bağlantı kurup alıcı tarafın ses seviyesini okur
   Future<void> _startMicTest() async {
     setState(() => _micError = null);
     try {
@@ -50,12 +55,52 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
         },
         'video': false,
       });
-      _micPc = await createPeerConnection({'iceServers': []});
+      final cfg = {'iceServers': <Map<String, dynamic>>[]};
+      _micPc = await createPeerConnection(cfg);
+      _micPcRx = await createPeerConnection(cfg);
+      _aRemote = false;
+      _bRemote = false;
+      _pendA.clear();
+      _pendB.clear();
+
+      _micPc!.onIceCandidate = (c) {
+        if (c.candidate == null) return;
+        if (_bRemote) {
+          _micPcRx?.addCandidate(c);
+        } else {
+          _pendB.add(c);
+        }
+      };
+      _micPcRx!.onIceCandidate = (c) {
+        if (c.candidate == null) return;
+        if (_aRemote) {
+          _micPc?.addCandidate(c);
+        } else {
+          _pendA.add(c);
+        }
+      };
+
       for (final t in _micStream!.getAudioTracks()) {
         await _micPc!.addTrack(t, _micStream!);
       }
       final offer = await _micPc!.createOffer({});
       await _micPc!.setLocalDescription(offer);
+      await _micPcRx!.setRemoteDescription(offer);
+      _bRemote = true;
+      for (final c in _pendB) {
+        await _micPcRx!.addCandidate(c);
+      }
+      _pendB.clear();
+
+      final answer = await _micPcRx!.createAnswer({});
+      await _micPcRx!.setLocalDescription(answer);
+      await _micPc!.setRemoteDescription(answer);
+      _aRemote = true;
+      for (final c in _pendA) {
+        await _micPc!.addCandidate(c);
+      }
+      _pendA.clear();
+
       _micTimer = Timer.periodic(const Duration(milliseconds: 120), (_) => _readMicLevel());
       if (mounted) setState(() => _testing = true);
     } catch (e) {
@@ -64,14 +109,15 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     }
   }
 
+  /// Alıcı tarafın gelen ses seviyesini okur
   Future<void> _readMicLevel() async {
-    final pc = _micPc;
+    final pc = _micPcRx;
     if (pc == null) return;
     try {
       final reports = await pc.getStats();
       var lv = 0.0;
       for (final r in reports) {
-        if (r.type == 'media-source' && r.values['kind'] == 'audio') {
+        if (r.type == 'inbound-rtp' && r.values['kind'] == 'audio') {
           final v = (r.values['audioLevel'] as num?)?.toDouble() ?? 0;
           if (v > lv) lv = v;
         }
@@ -89,9 +135,11 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
       }
       await _micStream?.dispose();
       await _micPc?.close();
+      await _micPcRx?.close();
     } catch (_) {}
     _micStream = null;
     _micPc = null;
+    _micPcRx = null;
     if (mounted) {
       setState(() {
         _testing = false;

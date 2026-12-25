@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/design_tokens.dart';
 import '../core/theme.dart';
 import '../services/board_store.dart';
+import '../services/notification_service.dart';
 
 const String kSetupDoneKey = 'setup_done_v1';
 
@@ -32,6 +33,7 @@ class _SetupPageState extends State<SetupPage> {
   final _pages = PageController();
   int _index = 0;
   bool _notifAsked = false;
+  bool _notifOk = true;
   bool _accepted = false;
 
   static const int _count = 3;
@@ -49,10 +51,21 @@ class _SetupPageState extends State<SetupPage> {
   }
 
   Future<void> _askNotifications() async {
-    if (Platform.isAndroid || Platform.isIOS) {
-      await OneSignal.Notifications.requestPermission(true);
+    var ok = true;
+    try {
+      if (Platform.isAndroid || Platform.isIOS) {
+        await OneSignal.Notifications.requestPermission(true);
+        ok = await NotificationService().requestPermission();
+      }
+    } catch (_) {
+      ok = false;
     }
-    if (mounted) setState(() => _notifAsked = true);
+    if (mounted) {
+      setState(() {
+        _notifAsked = true;
+        _notifOk = ok;
+      });
+    }
   }
 
   Future<void> _open(String url) async {
@@ -125,7 +138,16 @@ class _SetupPageState extends State<SetupPage> {
                 child: const Text('Bildirim izni ver'),
               )
             else
-              Text('Tamam', style: TextStyle(color: c.online, fontWeight: FontWeight.w700)),
+              Text(
+                _notifOk
+                    ? 'Tamam'
+                    : 'İzin verilmedi. Telefon ayarlarından Gettic için bildirimleri açabilirsiniz.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: _notifOk ? c.online : c.danger,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
           ],
         ),
       );

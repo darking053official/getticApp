@@ -805,12 +805,16 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: isDesktopShell ? 760 : 560),
-          child: ListView(
-        padding: const EdgeInsets.all(AppSpace.s16),
-        children: [
+          constraints: BoxConstraints(maxWidth: isDesktopShell ? 960 : 560),
+          child: LayoutBuilder(
+            builder: (ctx, box) {
+              final wide = isDesktopShell && box.maxWidth >= 640;
+              final preview = <Widget>[
           if (!hasMedia)
-            AspectRatio(
+            Center(
+              child: SizedBox(
+                width: isDesktopShell ? 300 : double.infinity,
+                child: AspectRatio(
               aspectRatio: 9 / 14,
               child: Container(
                 decoration: BoxDecoration(
@@ -835,6 +839,8 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
                   ),
                 ),
               ),
+                ),
+              ),
             )
           else ...[
             SizedBox(
@@ -853,6 +859,8 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
               onChanged: (_) => setState(() {}),
             ),
           ],
+              ];
+              final rest = <Widget>[
           const SizedBox(height: AppSpace.s14),
           Row(
             children: [
@@ -974,8 +982,33 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
             'video ve müzik en fazla 3 dk. Paylaşımda en fazla $kMaxStoryItems öğe.',
             style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12, height: 1.4),
           ),
-        ],
-      ),
+              ];
+              if (wide) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 340,
+                      child: ListView(
+                        padding: const EdgeInsets.all(AppSpace.s16),
+                        children: preview,
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.all(AppSpace.s16),
+                        children: rest,
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return ListView(
+                padding: const EdgeInsets.all(AppSpace.s16),
+                children: [...preview, ...rest],
+              );
+            },
+          ),
           ),
         ),
     );

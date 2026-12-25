@@ -519,10 +519,8 @@ class AppTheme {
       // Anahtar: kapalıyken ince kenarlıklı koyu zemin, açıkken vurgu rengi ve beyaz top
       switchTheme: SwitchThemeData(
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        thumbColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) return Colors.white;
-          return c.textSecondary;
-        }),
+        // Top her iki durumda beyaz; açıkken sağda, kapalıyken solda
+        thumbColor: MaterialStateProperty.all(Colors.white),
         trackColor: MaterialStateProperty.resolveWith((states) {
           if (states.contains(MaterialState.selected)) return c.primary;
           return c.surface;
