@@ -13,6 +13,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -215,7 +216,7 @@ class _SpinningIconState extends State<_SpinningIcon> with SingleTickerProviderS
   Widget build(BuildContext context) {
     return RotationTransition(
       turns: _ctl,
-      child: Icon(Icons.sync_rounded, size: 16, color: widget.color),
+      child: Icon(AppIcons.refreshCw, size: 16, color: widget.color),
     );
   }
 }
@@ -1110,7 +1111,7 @@ class _ChatListPageState extends State<ChatListPage>
             if (!isArchived)
               ListTile(
                 leading: Icon(
-                  isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+                  isPinned ? AppIcons.pin : AppIcons.pin,
                   color: c.primary,
                 ),
                 title: Text(
@@ -1122,7 +1123,7 @@ class _ChatListPageState extends State<ChatListPage>
                 },
               ),
             ListTile(
-              leading: Icon(Icons.notifications_off_outlined, color: c.textSecondary),
+              leading: Icon(AppIcons.bellOff, color: c.textSecondary),
               title: Text('Bildirimleri sessize al', style: TextStyle(color: c.textPrimary)),
               onTap: () async {
                 Navigator.pop(ctx);
@@ -1135,7 +1136,7 @@ class _ChatListPageState extends State<ChatListPage>
               },
             ),
             ListTile(
-              leading: Icon(Icons.notifications_active_outlined, color: c.textSecondary),
+              leading: Icon(AppIcons.bell, color: c.textSecondary),
               title: Text('Bildirimleri aç', style: TextStyle(color: c.textPrimary)),
               onTap: () async {
                 Navigator.pop(ctx);
@@ -1149,7 +1150,7 @@ class _ChatListPageState extends State<ChatListPage>
             ),
             if (unread > 0)
               ListTile(
-                leading: Icon(Icons.done_all, color: c.online),
+                leading: Icon(AppIcons.checkCheck, color: c.online),
                 title: Text('Okundu olarak işaretle',
                     style: TextStyle(color: c.textPrimary)),
                 onTap: () {
@@ -1159,7 +1160,7 @@ class _ChatListPageState extends State<ChatListPage>
               ),
             ListTile(
               leading: Icon(
-                _lockedIds.contains(id) ? Icons.lock_open : Icons.lock_outline,
+                _lockedIds.contains(id) ? AppIcons.lockOpen : AppIcons.lock,
                 color: c.primary,
               ),
               title: Text(
@@ -1174,7 +1175,7 @@ class _ChatListPageState extends State<ChatListPage>
             ),
             ListTile(
               leading: Icon(
-                isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
+                isArchived ? AppIcons.archiveRestore : AppIcons.archive,
                 color: Colors.orange,
               ),
               title: Text(isArchived ? 'Arşivden çıkar' : 'Arşivle',
@@ -1185,7 +1186,7 @@ class _ChatListPageState extends State<ChatListPage>
               },
             ),
             ListTile(
-              leading: Icon(Icons.delete_outline, color: c.danger),
+              leading: Icon(AppIcons.trash2, color: c.danger),
               title: Text('Sohbeti sil', style: TextStyle(color: c.danger)),
               onTap: () {
                 Navigator.pop(ctx);
@@ -1408,11 +1409,11 @@ class _ChatListPageState extends State<ChatListPage>
   Widget _buildSideRail(AppColors c) {
     final total = _unreadDirect + _unreadGroups;
     final items = <_NavSpec>[
-      _NavSpec('Sohbetler', Icons.chat_bubble_outline, Icons.chat_bubble, badge: total),
-      const _NavSpec('Durum', Icons.auto_stories_outlined, Icons.auto_stories),
-      const _NavSpec('Meet', Icons.videocam_outlined, Icons.videocam),
-      const _NavSpec('Arşiv', Icons.archive_outlined, Icons.archive),
-      const _NavSpec('Ayarlar', Icons.settings_outlined, Icons.settings),
+      _NavSpec('Sohbetler', AppIcons.messageCircle, AppIcons.messageCircle, badge: total),
+      const _NavSpec('Durum', AppIcons.bookOpen, AppIcons.bookOpen),
+      const _NavSpec('Meet', AppIcons.video, AppIcons.video),
+      const _NavSpec('Arşiv', AppIcons.archive, AppIcons.archive),
+      const _NavSpec('Ayarlar', AppIcons.settings, AppIcons.settings),
     ];
     return Container(
       width: 84,
@@ -1470,8 +1471,8 @@ class _ChatListPageState extends State<ChatListPage>
             );
             }),
             const Spacer(),
-            _railAppItem(c, 'assets/getticpass_logo.png', Icons.key_outlined, 'Pass', 5),
-            _railAppItem(c, 'assets/getticnotebook_logo.png', Icons.note_alt_outlined, 'Notebook', 6),
+            _railAppItem(c, 'assets/getticpass_logo.png', AppIcons.key, 'Pass', 5),
+            _railAppItem(c, 'assets/getticnotebook_logo.png', AppIcons.notebookPen, 'Notebook', 6),
             const SizedBox(height: AppSpace.s8),
           ],
         ),
@@ -1633,14 +1634,14 @@ class _ChatListPageState extends State<ChatListPage>
             child: Image.asset(
               'assets/logo.png',
               errorBuilder: (_, __, ___) =>
-                  Icon(Icons.message, color: c.primary),
+                  Icon(AppIcons.messageCircle, color: c.primary),
             ),
           ),
           const SizedBox(width: AppSpace.s12),
           if (!isWideLayout(context)) ...[
-            _appShortcut(c, 'assets/getticpass_logo.png', Icons.key_outlined, 'Gettic Pass', const PassVaultPage()),
+            _appShortcut(c, 'assets/getticpass_logo.png', AppIcons.key, 'Gettic Pass', const PassVaultPage()),
             const SizedBox(width: AppSpace.s8),
-            _appShortcut(c, 'assets/getticnotebook_logo.png', Icons.note_alt_outlined, 'Gettic Notebook', const NotebookPage()),
+            _appShortcut(c, 'assets/getticnotebook_logo.png', AppIcons.notebookPen, 'Gettic Notebook', const NotebookPage()),
             const SizedBox(width: AppSpace.s12),
           ],
           Text(
@@ -1655,7 +1656,7 @@ class _ChatListPageState extends State<ChatListPage>
           const Spacer(),
           IconButton(
             tooltip: 'Arkadaşlar',
-            icon: Icon(Icons.people_outline, color: c.textSecondary, size: 26),
+            icon: Icon(AppIcons.users, color: c.textSecondary, size: 26),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const FriendsPage()),
@@ -1663,12 +1664,12 @@ class _ChatListPageState extends State<ChatListPage>
           ),
           IconButton(
             tooltip: 'Ara',
-            icon: Icon(Icons.search, color: c.textSecondary, size: 26),
+            icon: Icon(AppIcons.search, color: c.textSecondary, size: 26),
             onPressed: () => _searchFocus.requestFocus(),
           ),
           IconButton(
             tooltip: 'Yeni sohbet',
-            icon: Icon(Icons.edit_square, color: c.textSecondary, size: 26),
+            icon: Icon(AppIcons.squarePen, color: c.textSecondary, size: 26),
             onPressed: _newChat,
           ),
         ],
@@ -1698,10 +1699,10 @@ class _ChatListPageState extends State<ChatListPage>
           decoration: InputDecoration(
             hintText: 'Sohbet veya kişi ara...',
             hintStyle: TextStyle(color: c.textHint, fontSize: AppFont.f14),
-            prefixIcon: Icon(Icons.search, color: c.textSecondary, size: 22),
+            prefixIcon: Icon(AppIcons.search, color: c.textSecondary, size: 22),
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
-                    icon: Icon(Icons.close, color: c.textSecondary, size: 18),
+                    icon: Icon(AppIcons.x, color: c.textSecondary, size: 18),
                     onPressed: () {
                       _searchController.clear();
                       setState(() {
@@ -1798,7 +1799,7 @@ class _ChatListPageState extends State<ChatListPage>
     if (_error != null && _all.isEmpty) {
       return _buildMessageState(
         c,
-        icon: Icons.cloud_off_outlined,
+        icon: AppIcons.cloudOff,
         title: 'Sohbetler yüklenemedi',
         subtitle: 'Bağlantını kontrol edip tekrar dene.',
         actionLabel: 'Tekrar dene',
@@ -1922,18 +1923,18 @@ class _ChatListPageState extends State<ChatListPage>
 
     if (searching) {
       return _buildMessageState(c,
-          icon: Icons.search_off,
+          icon: AppIcons.searchX,
           title: 'Sonuç bulunamadı',
           subtitle: '"${_query.trim()}" ile eşleşen sohbet yok.');
     }
     if (archive) {
       return _buildMessageState(c,
-          icon: Icons.archive_outlined,
+          icon: AppIcons.archive,
           title: 'Arşiv boş',
           subtitle: 'Bir sohbeti sola kaydırarak arşivleyebilirsin.');
     }
     return _buildMessageState(c,
-        icon: Icons.chat_bubble_outline,
+        icon: AppIcons.messageCircle,
         title: 'Henüz sohbetin yok',
         subtitle: 'Birini arayıp ilk mesajı sen gönder.',
         actionLabel: 'Yeni sohbet',
@@ -1945,16 +1946,16 @@ class _ChatListPageState extends State<ChatListPage>
     if (lastMsg == null || lastMsg['is_deleted'] == true) return null;
     switch (lastMsg['type']) {
       case 'image':
-        return Icons.photo_outlined;
+        return AppIcons.image;
       case 'video':
-        return Icons.videocam_outlined;
+        return AppIcons.video;
       case 'audio':
       case 'voice':
-        return Icons.mic_none;
+        return AppIcons.mic;
       case 'file':
-        return Icons.insert_drive_file_outlined;
+        return AppIcons.file;
       case 'gif':
-        return Icons.gif_box_outlined;
+        return AppIcons.image;
       default:
         return null;
     }
@@ -2060,13 +2061,13 @@ class _ChatListPageState extends State<ChatListPage>
             : DismissDirection.horizontal,
         background: _swipeBackground(c,
             color: c.primary,
-            icon: isPinned ? Icons.push_pin_outlined : Icons.push_pin,
+            icon: isPinned ? AppIcons.pin : AppIcons.pin,
             alignment: Alignment.centerLeft),
         secondaryBackground: _swipeBackground(c,
             color: Colors.orange,
             icon: isArchiveView
-                ? Icons.unarchive_outlined
-                : Icons.archive_outlined,
+                ? AppIcons.archiveRestore
+                : AppIcons.archive,
             alignment: Alignment.centerRight),
         confirmDismiss: (direction) async {
           if (direction == DismissDirection.startToEnd) {
@@ -2133,7 +2134,7 @@ class _ChatListPageState extends State<ChatListPage>
                         shape: BoxShape.circle,
                         border: Border.all(color: c.background, width: 2),
                       ),
-                      child: const Icon(Icons.push_pin,
+                      child: const Icon(AppIcons.pin,
                           size: 10, color: Colors.white),
                     ),
                   ),
@@ -2155,7 +2156,7 @@ class _ChatListPageState extends State<ChatListPage>
               child: Row(
                 children: [
                   if (_lockedIds.contains(id)) ...[
-                    Icon(Icons.lock, size: 14, color: subtitleColor),
+                    Icon(AppIcons.lock, size: 14, color: subtitleColor),
                     const SizedBox(width: AppSpace.s4),
                   ] else if (previewIcon != null) ...[
                     Icon(previewIcon, size: 16, color: subtitleColor),
@@ -2289,11 +2290,11 @@ class _ChatListPageState extends State<ChatListPage>
   Widget _buildBottomNav(AppColors c) {
     final total = _unreadDirect + _unreadGroups;
     final items = <_NavSpec>[
-      _NavSpec('Sohbetler', Icons.chat_bubble_outline, Icons.chat_bubble, badge: total),
-      const _NavSpec('Durum', Icons.auto_stories_outlined, Icons.auto_stories),
-      const _NavSpec('Meet', Icons.videocam_outlined, Icons.videocam),
-      const _NavSpec('Arşiv', Icons.archive_outlined, Icons.archive),
-      const _NavSpec('Ayarlar', Icons.settings_outlined, Icons.settings),
+      _NavSpec('Sohbetler', AppIcons.messageCircle, AppIcons.messageCircle, badge: total),
+      const _NavSpec('Durum', AppIcons.bookOpen, AppIcons.bookOpen),
+      const _NavSpec('Meet', AppIcons.video, AppIcons.video),
+      const _NavSpec('Arşiv', AppIcons.archive, AppIcons.archive),
+      const _NavSpec('Ayarlar', AppIcons.settings, AppIcons.settings),
     ];
 
     return SafeArea(
@@ -2498,12 +2499,12 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
               onTap: () => Navigator.pop(context, 'group'),
               leading: CircleAvatar(
                 backgroundColor: c.primary,
-                child: const Icon(Icons.group_add, color: Colors.white),
+                child: const Icon(AppIcons.userPlus, color: Colors.white),
               ),
               title: Text('Yeni grup',
                   style: TextStyle(
                       color: c.textPrimary, fontWeight: FontWeight.w600)),
-              trailing: Icon(Icons.chevron_right, color: c.textSecondary),
+              trailing: Icon(AppIcons.chevronRight, color: c.textSecondary),
             ),
             Divider(height: 1, color: c.border),
             Padding(
@@ -2514,7 +2515,7 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
                 onChanged: _onChanged,
                 decoration: const InputDecoration(
                   hintText: 'Kullanıcı adı ara...',
-                  prefixIcon: Icon(Icons.search),
+                  prefixIcon: Icon(AppIcons.search),
                 ),
               ),
             ),
@@ -2526,7 +2527,7 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
   }
 
   Widget _hint(AppColors c, String text,
-      {IconData icon = Icons.person_search_outlined}) {
+      {IconData icon = AppIcons.userSearch}) {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -2557,7 +2558,7 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
       return _hint(c, 'En az 2 harf yazarak kullanıcı ara');
     }
     if (_results.isEmpty) {
-      return _hint(c, 'Kullanıcı bulunamadı', icon: Icons.search_off);
+      return _hint(c, 'Kullanıcı bulunamadı', icon: AppIcons.searchX);
     }
 
     return ListView.builder(
@@ -2586,7 +2587,7 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   color: c.textPrimary, fontWeight: FontWeight.w600)),
-          trailing: Icon(Icons.chat_bubble_outline, color: c.primary, size: 20),
+          trailing: Icon(AppIcons.messageCircle, color: c.primary, size: 20),
         );
       },
     );

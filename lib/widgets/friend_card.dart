@@ -6,11 +6,13 @@
 // ============================================================
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/theme.dart';
 import '../pages/chat_room_page.dart';
 import '../models/profile.dart';
 import '../services/friend_service.dart';
+import '../core/design_tokens.dart';
 
 class FriendCard extends StatefulWidget {
   final String userId;
@@ -124,25 +126,25 @@ class _FriendCardState extends State<FriendCard> {
       case 'friends':
         return OutlinedButton.icon(
           onPressed: _busy ? null : _remove,
-          icon: Icon(Icons.how_to_reg, color: c.online),
+          icon: Icon(AppIcons.userCheck, color: c.online),
           label: Text('Arkadaşsınız', style: TextStyle(color: c.textPrimary)),
         );
       case 'pending_out':
         return OutlinedButton.icon(
           onPressed: null,
-          icon: Icon(Icons.schedule, color: c.textSecondary),
+          icon: Icon(AppIcons.clock, color: c.textSecondary),
           label: Text('İstek gönderildi', style: TextStyle(color: c.textSecondary)),
         );
       case 'pending_in':
         return ElevatedButton.icon(
           onPressed: widget.onOpenFriends,
-          icon: const Icon(Icons.inbox_outlined),
+          icon: const Icon(AppIcons.inbox),
           label: const Text('Gelen isteği yanıtla'),
         );
       default:
         return ElevatedButton.icon(
           onPressed: (_busy || widget.shortId == null) ? null : _add,
-          icon: const Icon(Icons.person_add_alt_1_outlined),
+          icon: const Icon(AppIcons.userPlus),
           label: const Text('Arkadaş ekle'),
         );
     }
@@ -153,7 +155,7 @@ class _FriendCardState extends State<FriendCard> {
     if (widget.isMe) return const SizedBox.shrink();
     final c = context.appColors;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.s16),
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(20),
@@ -163,25 +165,25 @@ class _FriendCardState extends State<FriendCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _friendButton(c),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.s16),
           Text('ORTAK GRUPLAR',
               style: TextStyle(
-                  color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.1)),
-          const SizedBox(height: 8),
+                  color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.1)),
+          const SizedBox(height: AppSpace.s8),
           if (_groups.isEmpty)
-            Text('Ortak grubunuz yok', style: TextStyle(color: c.textSecondary, fontSize: 14))
+            Text('Ortak grubunuz yok', style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14))
           else
             ..._groups.map((g) => ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
                     backgroundColor: c.primary,
-                    child: const Icon(Icons.groups, color: Colors.white, size: 20),
+                    child: const Icon(AppIcons.users, color: Colors.white, size: 20),
                   ),
                   title: Text((g['name'] ?? 'Grup').toString(),
                       style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
                   subtitle: Text('${g['member_count'] ?? 0} üye',
-                      style: TextStyle(color: c.textSecondary, fontSize: 13)),
-                  trailing: Icon(Icons.chevron_right, color: c.textSecondary),
+                      style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
+                  trailing: Icon(AppIcons.chevronRight, color: c.textSecondary),
                   onTap: () => _openGroup(g),
                 )),
         ],

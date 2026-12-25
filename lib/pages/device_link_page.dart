@@ -8,6 +8,7 @@
 
 import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
@@ -257,13 +258,13 @@ class _DeviceLinkPageState extends State<DeviceLinkPage> {
                 Clipboard.setData(ClipboardData(text: _payload!));
                 _snack('Bağlantı metni kopyalandı');
               },
-        icon: const Icon(Icons.copy, size: 18),
+        icon: const Icon(AppIcons.copy, size: 18),
         label: const Text('Metni kopyala'),
       ),
       const SizedBox(height: AppSpace.s16),
       OutlinedButton.icon(
         onPressed: _busy ? null : _restoreFromBackup,
-        icon: const Icon(Icons.restore, size: 18),
+        icon: const Icon(AppIcons.history, size: 18),
         label: const Text('Yedekten geri yükle'),
       ),
       const SizedBox(height: AppSpace.s16),
@@ -343,19 +344,19 @@ class _DeviceLinkPageState extends State<DeviceLinkPage> {
       const SizedBox(height: AppSpace.s12),
       OutlinedButton.icon(
         onPressed: _busy ? null : _refreshAllChats,
-        icon: const Icon(Icons.sync, size: 18),
+        icon: const Icon(AppIcons.refreshCw, size: 18),
         label: const Text('Tüm sohbetlerin anahtarlarını yenile'),
       ),
       const SizedBox(height: AppSpace.s12),
       OutlinedButton.icon(
         onPressed: _busy ? null : _checkKeys,
-        icon: const Icon(Icons.vpn_key_outlined, size: 18),
+        icon: const Icon(AppIcons.key, size: 18),
         label: const Text('Anahtarları kontrol et'),
       ),
       const SizedBox(height: AppSpace.s12),
       OutlinedButton.icon(
         onPressed: _busy ? null : _shareHistoryAll,
-        icon: const Icon(Icons.share_outlined, size: 18),
+        icon: const Icon(AppIcons.share2, size: 18),
         label: const Text('Geçmişi paylaş'),
       ),
     ];

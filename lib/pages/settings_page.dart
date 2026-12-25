@@ -15,6 +15,7 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'accessibility_page.dart';
 import '../services/account_service.dart';
 import 'blocked_users_page.dart';
@@ -468,7 +469,7 @@ class _SettingsPageState extends State<SettingsPage> {
             hintText: 'Dışa aktarılmış ayar metnini buraya yapıştır',
             suffixIcon: IconButton(
               tooltip: 'Panodan yapıştır',
-              icon: const Icon(Icons.content_paste),
+              icon: const Icon(AppIcons.clipboard),
               onPressed: () async {
                 final d = await Clipboard.getData(Clipboard.kTextPlain);
                 if (d?.text != null) ctrl.text = d!.text!;
@@ -843,7 +844,7 @@ class _SettingsPageState extends State<SettingsPage> {
       appBar: AppBar(
         leading: IconButton(
           tooltip: 'Geri',
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(AppIcons.arrowLeft),
           onPressed: _back,
         ),
         centerTitle: true,
@@ -877,11 +878,11 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 _section('Hesap', c),
                 _card(c, [
-                  _tile(c, Icons.circle_outlined, 'Durumum',
+                  _tile(c, AppIcons.circle, 'Durumum',
                       subtitle: _profile?.modeLabel ?? 'Aktif',
                       onTap: _pickMode),
                   _divider(c),
-                  _tile(c, Icons.alternate_email, 'E-posta adresi',
+                  _tile(c, AppIcons.atSign, 'E-posta adresi',
                       subtitle: _service.currentUser?.email ?? '',
                       onTap: _changeEmail),
                   _divider(c),
@@ -889,7 +890,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       subtitle: 'E-posta ile sıfırlama bağlantısı al',
                       onTap: _sendPasswordResetEmail),
                   _divider(c),
-                  _tile(c, Icons.person_outline, 'Profil bilgileri',
+                  _tile(c, AppIcons.user, 'Profil bilgileri',
                       subtitle: 'Kullanıcı adı, durum, avatar',
                       onTap: () => Navigator.push(
                             context,
@@ -926,7 +927,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               radius: 18,
                               backgroundColor: e.value,
                               child: _s.accentKey == e.key
-                                  ? const Icon(Icons.check,
+                                  ? const Icon(AppIcons.check,
                                       color: Colors.white, size: 18)
                                   : null,
                             ),
@@ -968,25 +969,25 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 _section('Gizlilik', c),
                 _card(c, [
-                  _switch(c, Icons.visibility_outlined, 'Çevrimiçi durumu göster',
+                  _switch(c, AppIcons.eye, 'Çevrimiçi durumu göster',
                       subtitle: 'Kapalıyken çevrimiçi görünmezsin',
                       value: _showOnline, onChanged: (v) {
                     setState(() => _showOnline = v);
                     _savePrivacy();
                   }),
                   _divider(c),
-                  _switch(c, Icons.access_time, 'Son görülmeyi göster',
+                  _switch(c, AppIcons.clock, 'Son görülmeyi göster',
                       value: _showLastSeen, onChanged: (v) {
                     setState(() => _showLastSeen = v);
                     _savePrivacy();
                   }),
                   _divider(c),
-                  _switch(c, Icons.done_all, 'Okundu bilgisi',
+                  _switch(c, AppIcons.checkCheck, 'Okundu bilgisi',
                       subtitle: 'Kapalıyken mesajlar okundu işaretlenmez',
                       value: _s.showReadReceipts,
                       onChanged: (v) => _s.update(() => _s.showReadReceipts = v)),
                   _divider(c),
-                  _switch(c, Icons.edit_outlined, 'Yazıyor göstergesi',
+                  _switch(c, AppIcons.pencil, 'Yazıyor göstergesi',
                       subtitle: 'Yazarken karşı tarafa göster',
                       value: _s.showTypingIndicator,
                       onChanged: (v) =>
@@ -995,7 +996,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 _section('Güvenlik', c),
                 _card(c, [
-                  _tile(c, Icons.backup_outlined, 'Anahtar yedeği',
+                  _tile(c, AppIcons.cloudUpload, 'Anahtar yedeği',
                       subtitle: 'Yedek parolası belirleyin ya da yedeği güncelleyin',
                       onTap: () => showBackupSetupDialog(context)),
                   _divider(c),
@@ -1007,31 +1008,31 @@ class _SettingsPageState extends State<SettingsPage> {
                             MaterialPageRoute(builder: (_) => const AdminPage()))),
                     _divider(c),
                   ],
-                  _tile(c, Icons.restore, 'Yedekten geri yükle',
+                  _tile(c, AppIcons.history, 'Yedekten geri yükle',
                       subtitle: 'Yedek parolanızla sohbet anahtarlarını bu cihaza alın',
                       onTap: () => showBackupRestoreDialog(context)),
                   _divider(c),
-                  _tile(c, Icons.lock_outline, 'Uygulama kilidi',
+                  _tile(c, AppIcons.lock, 'Uygulama kilidi',
                       subtitle: AppLock.instance.enabled
                           ? 'Açık (30 sn arka planda kalınca PIN sorulur)'
                           : 'Kapalı',
                       onTap: _busy ? null : _toggleAppLock),
                   _divider(c),
-                  _tile(c, Icons.key_outlined, 'Parola Kasası şifresi',
+                  _tile(c, AppIcons.key, 'Parola Kasası şifresi',
                       subtitle: 'Parola kasasını açan şifre',
                       onTap: _busy
                           ? null
                           : () => _changeProductPassword(
                               PassCloud.instance, 'Parola Kasası')),
                   _divider(c),
-                  _tile(c, Icons.menu_book_outlined, 'Defter şifresi',
+                  _tile(c, AppIcons.bookOpen, 'Defter şifresi',
                       subtitle: 'Notebook\'u açan şifre',
                       onTap: _busy
                           ? null
                           : () => _changeProductPassword(
                               NotebookCloud.instance, 'Defter')),
                   _divider(c),
-                  _tile(c, Icons.timer_outlined, 'Otomatik kilit',
+                  _tile(c, AppIcons.timer, 'Otomatik kilit',
                       subtitle: 'Uygulama bu süre arka planda kalınca kasa kilitlenir: '
                           '${_lockOptions[_s.autoLockMinutes] ?? ''}',
                       onTap: () => _pick<int>(
@@ -1042,7 +1043,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 _s.update(() => _s.autoLockMinutes = v),
                           )),
                   _divider(c),
-                  _tile(c, Icons.lock_outline, 'Kasayı şimdi kilitle',
+                  _tile(c, AppIcons.lock, 'Kasayı şimdi kilitle',
                       onTap: _lockVaultNow),
                   _divider(c),
                 ]),
@@ -1050,7 +1051,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 if (!isDesktopShell) ...[
                   _section('Giriş', c),
                   _card(c, [
-                    _tile(c, Icons.qr_code_scanner, 'QR ile giriş onayla',
+                    _tile(c, AppIcons.scanQrCode, 'QR ile giriş onayla',
                         subtitle: 'Bilgisayardaki QR kodunu tarayarak oturum açın',
                         onTap: () => Navigator.push(context,
                             MaterialPageRoute(builder: (_) => const QrScanPage()))),
@@ -1059,7 +1060,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ],
                 _section('Ses', c),
                 _card(c, [
-                  _tile(c, Icons.graphic_eq, 'Ses ayarları',
+                  _tile(c, AppIcons.audioWaveform, 'Ses ayarları',
                       subtitle: 'Bildirim sesleri, titreşim ve görüşme',
                       onTap: () => Navigator.push(context,
                           MaterialPageRoute(builder: (_) => const AudioSettingsPage()))),
@@ -1070,40 +1071,40 @@ class _SettingsPageState extends State<SettingsPage> {
                 _card(c, [
                   const NotificationPrivacyTile(),
                   _divider(c),
-                  _switch(c, Icons.notifications_off_outlined,
+                  _switch(c, AppIcons.bellOff,
                       'Tüm bildirimleri sessize al',
                       subtitle: 'Açıkken sana mesaj bildirimi gelmez',
                       value: _muteAll,
                       onChanged: _setMuteAll),
                   _divider(c),
-                  _switch(c, Icons.notifications_active_outlined,
+                  _switch(c, AppIcons.bell,
                       'Uygulama içi bildirimler',
                       subtitle: 'Kapalıyken uygulama açıkken bildirim gelmez',
                       value: _s.inAppNotifications,
                       onChanged: (v) =>
                           _s.update(() => _s.inAppNotifications = v)),
                   _divider(c),
-                  _switch(c, Icons.music_note_outlined, 'Arama zil sesi',
+                  _switch(c, AppIcons.music, 'Arama zil sesi',
                       subtitle: 'Gelen aramada zil sesi çalsın',
                       value: _s.notifCallSound,
                       onChanged: (v) => _s.update(() => _s.notifCallSound = v)),
                   _divider(c),
-                  _switch(c, Icons.vibration, 'Arama titreşimi',
+                  _switch(c, AppIcons.vibrate, 'Arama titreşimi',
                       subtitle: 'Gelen aramada titreşim olsun',
                       value: _s.notifCallVibrate,
                       onChanged: (v) => _s.update(() => _s.notifCallVibrate = v)),
                   _divider(c),
-                  _switch(c, Icons.notifications_none, 'Mesaj sesi',
+                  _switch(c, AppIcons.bell, 'Mesaj sesi',
                       subtitle: 'Yeni mesajda ses çalsın',
                       value: _s.notifMessageSound,
                       onChanged: (v) => _s.update(() => _s.notifMessageSound = v)),
                   _divider(c),
-                  _switch(c, Icons.phone_android_outlined, 'Mesaj titreşimi',
+                  _switch(c, AppIcons.smartphone, 'Mesaj titreşimi',
                       subtitle: 'Yeni mesajda titreşim olsun',
                       value: _s.notifMessageVibrate,
                       onChanged: (v) => _s.update(() => _s.notifMessageVibrate = v)),
                   _divider(c),
-                  _switch(c, Icons.visibility_outlined, 'Mesaj önizlemesi',
+                  _switch(c, AppIcons.eye, 'Mesaj önizlemesi',
                       subtitle: 'Uçtan uca şifreleme nedeniyle bildirimde içerik gösterilmez ("Yeni mesaj" yazar)',
                       value: _s.notifMessagePreview,
                       onChanged: (v) => _s.update(() => _s.notifMessagePreview = v)),
@@ -1111,7 +1112,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 _section('Tanılama', c),
                 _card(c, [
-                  _switch(c, Icons.bug_report_outlined, 'Ayrıntılı log',
+                  _switch(c, AppIcons.bug, 'Ayrıntılı log',
                       subtitle: 'Görüşme ve bildirim olaylarını kaydeder, görüşme ekranında gösterir',
                       value: _s.detailedLog,
                       onChanged: (v) => _s.update(() => _s.detailedLog = v)),
@@ -1119,10 +1120,10 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 _section('Görünüm', c),
                 _card(c, [
-                  _tile(c, Icons.palette_outlined, 'Tema',
+                  _tile(c, AppIcons.palette, 'Tema',
                       subtitle: 'AMOLED karanlık', onTap: null),
                   _divider(c),
-                  _tile(c, Icons.text_fields, 'Yazı boyutu',
+                  _tile(c, AppIcons.type, 'Yazı boyutu',
                       subtitle: '${(_s.fontScale * 100).round()}%',
                       onTap: _showFontDialog),
                   _divider(c),
@@ -1130,7 +1131,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       subtitle: 'Yeni sürüm varsa indirip kurabilirsiniz',
                       onTap: _checkUpdates),
                   _divider(c),
-                  _tile(c, Icons.accessibility_new, 'Erişilebilirlik',
+                  _tile(c, AppIcons.accessibility, 'Erişilebilirlik',
                       subtitle: 'Yazı, kontrast ve hareket',
                       onTap: () => Navigator.push(context,
                           MaterialPageRoute(builder: (_) => const AccessibilityPage()))),
@@ -1138,68 +1139,68 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 _section('Medya ve depolama', c),
                 _card(c, [
-                  _switch(c, Icons.photo_outlined, 'Fotoğrafları otomatik yükle',
+                  _switch(c, AppIcons.image, 'Fotoğrafları otomatik yükle',
                       value: _s.autoLoadPhotos,
                       onChanged: (v) => _s.update(() => _s.autoLoadPhotos = v)),
                   _divider(c),
-                  _switch(c, Icons.videocam_outlined, 'Videoları otomatik yükle',
+                  _switch(c, AppIcons.video, 'Videoları otomatik yükle',
                       value: _s.autoLoadVideos,
                       onChanged: (v) => _s.update(() => _s.autoLoadVideos = v)),
                   _divider(c),
-                  _switch(c, Icons.mic_none, 'Sesli mesajları otomatik yükle',
+                  _switch(c, AppIcons.mic, 'Sesli mesajları otomatik yükle',
                       value: _s.autoLoadAudio,
                       onChanged: (v) => _s.update(() => _s.autoLoadAudio = v)),
                   _divider(c),
-                  _switch(c, Icons.insert_drive_file_outlined,
+                  _switch(c, AppIcons.file,
                       'Dosyaları otomatik yükle',
                       value: _s.autoLoadFiles,
                       onChanged: (v) => _s.update(() => _s.autoLoadFiles = v)),
                   _divider(c),
-                  _tile(c, Icons.cleaning_services_outlined, 'Önbelleği temizle',
+                  _tile(c, AppIcons.sparkles, 'Önbelleği temizle',
                       subtitle: _formatBytes(_cacheBytes), onTap: _clearCache),
                 ]),
 
                 _section('Veri', c),
                 _card(c, [
-                  _tile(c, Icons.lock_outline, 'Şifreli dışa aktar',
+                  _tile(c, AppIcons.lock, 'Şifreli dışa aktar',
                       subtitle: 'Profil, mesajlar ve ayarlar. Kasa şifresinden ayrı şifre ister.',
                       onTap: _busy ? null : _exportEncrypted),
                   _divider(c),
-                  _tile(c, Icons.copy_outlined, 'Ayarları dışa aktar',
+                  _tile(c, AppIcons.copy, 'Ayarları dışa aktar',
                       subtitle: 'Yalnızca tercihler, şifre içermez',
                       onTap: _exportSettings),
                   _divider(c),
-                  _tile(c, Icons.paste_outlined, 'Ayarları içe aktar',
+                  _tile(c, AppIcons.clipboard, 'Ayarları içe aktar',
                       subtitle: 'Dışa aktarılmış ayar metnini yapıştır',
                       onTap: _importSettings),
                   _divider(c),
-                  _tile(c, Icons.restart_alt, 'Ayarları sıfırla',
+                  _tile(c, AppIcons.rotateCcw, 'Ayarları sıfırla',
                       subtitle: 'Tercihleri varsayılana döndürür',
                       titleColor: c.danger, onTap: _resetSettings),
                 ]),
 
                 _section('Yardım ve destek', c),
                 _card(c, [
-                  _tile(c, Icons.email_outlined, 'Bize ulaşın',
+                  _tile(c, AppIcons.mail, 'Bize ulaşın',
                       subtitle: 'support@gettic.com.tr',
                       onTap: () => _openMail(
                           subject: 'Gettic destek',
                           body: '')),
                   _divider(c),
-                  _tile(c, Icons.bug_report_outlined, 'Hata bildir',
+                  _tile(c, AppIcons.bug, 'Hata bildir',
                       subtitle: 'E-posta ile hata bildirin',
                       onTap: () => _openMail(
                           subject: 'Hata bildirimi',
                           body:
                               'Uygulama: ${AppConstants.appName} v${AppConstants.appVersion}\nKullanıcı: ${_profile?.username ?? '-'}\n\nHata açıklaması:\n')),
                   _divider(c),
-                  _tile(c, Icons.lightbulb_outline, 'Özellik iste',
+                  _tile(c, AppIcons.lightbulb, 'Özellik iste',
                       subtitle: 'E-posta ile öneri gönderin',
                       onTap: () => _openMail(
                           subject: 'Özellik isteği',
                           body: 'İstediğim özellik: ')),
                   _divider(c),
-                  _tile(c, Icons.share_outlined, 'Arkadaşlarını davet et',
+                  _tile(c, AppIcons.share2, 'Arkadaşlarını davet et',
                       subtitle: 'Uygulama bağlantısını kopyala',
                       onTap: () => _copy(
                           'Gettic - Gizlilik odaklı mesajlaşma. İndir: https://gettic.com.tr/download.html',
@@ -1208,17 +1209,17 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 _section('Hakkında', c),
                 _card(c, [
-                  _tile(c, Icons.info_outline, 'Gettic hakkında',
+                  _tile(c, AppIcons.info, 'Gettic hakkında',
                       subtitle: 'v${AppConstants.appVersion}', onTap: _showAbout),
                   _divider(c),
-                  _tile(c, Icons.article_outlined, 'Açık kaynak lisansları',
+                  _tile(c, AppIcons.newspaper, 'Açık kaynak lisansları',
                       onTap: _showLicenses),
                 ]),
 
                 _section('Gizlilik', c),
                 _card(c, [
                   if (isDesktopShell) ...[
-                    _tile(c, Icons.keyboard_outlined, 'Klavye kısayolları',
+                    _tile(c, AppIcons.keyboard, 'Klavye kısayolları',
                         subtitle: 'Tüm kısayolların tablosu',
                         onTap: () => Navigator.push(context,
                             MaterialPageRoute(builder: (_) => const ShortcutsPage()))),
@@ -1229,7 +1230,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       onTap: () => Navigator.push(context,
                           MaterialPageRoute(builder: (_) => const SessionsPage()))),
                   _divider(c),
-                  _tile(c, Icons.block, 'Engellenenler',
+                  _tile(c, AppIcons.ban, 'Engellenenler',
                       subtitle: 'Engellediğiniz kişiler ve engeli kaldırma',
                       onTap: () => Navigator.push(context,
                           MaterialPageRoute(builder: (_) => const BlockedUsersPage()))),
@@ -1237,9 +1238,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 _section('Tehlikeli bölge', c, color: c.danger),
                 _card(c, [
-                  _tile(c, Icons.logout, 'Çıkış yap', onTap: _signOut),
+                  _tile(c, AppIcons.logOut, 'Çıkış yap', onTap: _signOut),
                   _divider(c),
-                  _tile(c, Icons.delete_forever_outlined, 'Hesabımı sil',
+                  _tile(c, AppIcons.trash2, 'Hesabımı sil',
                       subtitle: 'Bu işlem geri alınamaz',
                       iconColor: c.danger,
                       titleColor: c.danger,
@@ -1325,7 +1326,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right, color: c.textSecondary),
+                Icon(AppIcons.chevronRight, color: c.textSecondary),
               ],
             ),
           ),
@@ -1433,7 +1434,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 subtitle: Text(opt[2] as String,
                     style: TextStyle(color: ctx.appColors.textSecondary, fontSize: AppFont.f12)),
                 trailing: current == opt[0]
-                    ? Icon(Icons.check, color: ctx.appColors.primary)
+                    ? Icon(AppIcons.check, color: ctx.appColors.primary)
                     : null,
                 onTap: () => Navigator.pop(ctx, opt[0] as String),
               ),
@@ -1594,7 +1595,7 @@ class _SettingsPageState extends State<SettingsPage> {
               overflow: TextOverflow.ellipsis)
           : null,
       trailing: (enabled && trailing)
-          ? Icon(Icons.chevron_right_rounded, color: c.textHint, size: 22)
+          ? Icon(AppIcons.chevronRight, color: c.textHint, size: 22)
           : null,
       onTap: onTap,
     );

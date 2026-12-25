@@ -5,6 +5,7 @@
 // ============================================================
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/design_tokens.dart';
 import '../core/theme.dart';
@@ -58,26 +59,26 @@ class _FloatingAudioControlsState extends State<FloatingAudioControls> {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.drag_indicator, size: 16, color: c.textHint),
+                    Icon(AppIcons.gripVertical, size: 16, color: c.textHint),
                     const SizedBox(width: AppSpace.s4),
                     IconButton(
                       tooltip: widget.muted ? 'Sesi aç' : 'Sessize al',
                       visualDensity: VisualDensity.compact,
                       onPressed: widget.onToggleMute,
-                      icon: Icon(widget.muted ? Icons.mic_off : Icons.mic,
+                      icon: Icon(widget.muted ? AppIcons.micOff : AppIcons.mic,
                           color: widget.muted ? c.danger : c.textPrimary),
                     ),
                     IconButton(
                       tooltip: _expanded ? 'Daralt' : 'Genişlet',
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() => _expanded = !_expanded),
-                      icon: Icon(_expanded ? Icons.expand_more : Icons.volume_up_outlined, color: c.textSecondary),
+                      icon: Icon(_expanded ? AppIcons.chevronDown : AppIcons.volume2, color: c.textSecondary),
                     ),
                     IconButton(
                       tooltip: 'Gizle',
                       visualDensity: VisualDensity.compact,
                       onPressed: widget.onHide,
-                      icon: Icon(Icons.close, size: 18, color: c.textSecondary),
+                      icon: Icon(AppIcons.x, size: 18, color: c.textSecondary),
                     ),
                   ],
                 ),
@@ -86,7 +87,7 @@ class _FloatingAudioControlsState extends State<FloatingAudioControls> {
                     width: 200,
                     child: Row(
                       children: [
-                        Icon(Icons.volume_down, size: 18, color: c.textSecondary),
+                        Icon(AppIcons.volume1, size: 18, color: c.textSecondary),
                         Expanded(
                           child: Slider(
                             value: widget.volume.clamp(0.0, 1.5),

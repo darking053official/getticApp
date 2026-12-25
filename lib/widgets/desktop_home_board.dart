@@ -15,6 +15,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -160,7 +161,7 @@ class _DesktopHomeBoardState extends State<DesktopHomeBoard> {
                 IconButton(
                   tooltip: 'Widget ekle / kaldır',
                   onPressed: _openPicker,
-                  icon: Icon(Icons.widgets_outlined, color: c.textSecondary),
+                  icon: Icon(AppIcons.layoutGrid, color: c.textSecondary),
                 ),
               ],
             ),
@@ -394,7 +395,7 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
     AppToast.show(
       context,
       'Hatırlatıcı kuruldu: ${DateFormat('d MMMM, HH:mm', 'tr_TR').format(at)}',
-      icon: Icons.alarm_on,
+      icon: AppIcons.alarmClockCheck,
     );
   }
 
@@ -421,12 +422,12 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
                   tooltip: 'Hatırlatıcı ekle',
                   visualDensity: VisualDensity.compact,
                   onPressed: _add,
-                  icon: Icon(Icons.add_circle_outline, color: c.primary),
+                  icon: Icon(AppIcons.circlePlus, color: c.primary),
                 ),
               ],
             ),
             if (items.isEmpty)
-              _emptyHint(c, Icons.alarm_off_outlined, 'Yaklaşan hatırlatıcı yok'),
+              _emptyHint(c, AppIcons.alarmClockOff, 'Yaklaşan hatırlatıcı yok'),
             for (final e in items)
               Container(
                 margin: const EdgeInsets.only(bottom: AppSpace.s8),
@@ -437,7 +438,7 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.alarm, color: c.primary, size: 18),
+                    Icon(AppIcons.alarmClock, color: c.primary, size: 18),
                     const SizedBox(width: AppSpace.s10),
                     Expanded(
                       child: Column(
@@ -456,7 +457,7 @@ class _RemindersWidgetState extends State<_RemindersWidget> {
                       tooltip: 'Sil',
                       visualDensity: VisualDensity.compact,
                       onPressed: () => ReminderService.instance.remove(e),
-                      icon: Icon(Icons.close, color: c.textSecondary, size: 18),
+                      icon: Icon(AppIcons.x, color: c.textSecondary, size: 18),
                     ),
                   ],
                 ),
@@ -610,7 +611,7 @@ class _TodoWidgetState extends State<_TodoWidget> {
                 ),
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.close, size: 18, color: c.textSecondary),
+                  icon: Icon(AppIcons.x, size: 18, color: c.textSecondary),
                   onPressed: () {
                     setState(() => _items.remove(e));
                     _save();
@@ -621,7 +622,7 @@ class _TodoWidgetState extends State<_TodoWidget> {
         if (_items.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: AppSpace.s6),
-            child: _emptyHint(c, Icons.inbox_outlined, 'Görev yok.'),
+            child: _emptyHint(c, AppIcons.inbox, 'Görev yok.'),
           ),
       ],
     );
@@ -685,7 +686,7 @@ class _RecentChatsWidgetState extends State<_RecentChatsWidget> {
         if (_loading)
           const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: AppLoader()))
         else if (_items.isEmpty)
-          _emptyHint(c, Icons.inbox_outlined, 'Henüz sohbet yok.')
+          _emptyHint(c, AppIcons.inbox, 'Henüz sohbet yok.')
         else
           SizedBox(
             height: 150,
@@ -772,7 +773,7 @@ class _RequestsWidgetState extends State<_RequestsWidget> {
         if (_loading)
           const Padding(padding: EdgeInsets.all(AppSpace.s8), child: Center(child: AppLoader()))
         else if (_items.isEmpty)
-          _emptyHint(c, Icons.inbox_outlined, 'Bekleyen istek yok.')
+          _emptyHint(c, AppIcons.inbox, 'Bekleyen istek yok.')
         else
           ..._items.take(5).map((r) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
@@ -788,13 +789,13 @@ class _RequestsWidgetState extends State<_RequestsWidget> {
                       visualDensity: VisualDensity.compact,
                       tooltip: 'Reddet',
                       onPressed: () => _respond(r['request_id'].toString(), false),
-                      icon: Icon(Icons.close, color: c.danger, size: 18),
+                      icon: Icon(AppIcons.x, color: c.danger, size: 18),
                     ),
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       tooltip: 'Kabul et',
                       onPressed: () => _respond(r['request_id'].toString(), true),
-                      icon: Icon(Icons.check, color: c.online, size: 18),
+                      icon: Icon(AppIcons.check, color: c.online, size: 18),
                     ),
                   ],
                 ),
@@ -884,7 +885,7 @@ Widget _miniAvatar(AppColors c, String? url) {
     backgroundColor: c.primary,
     backgroundImage: (url != null && url.isNotEmpty) ? CachedNetworkImageProvider(url) : null,
     child: (url == null || url.isEmpty)
-        ? const Icon(Icons.person, size: 16, color: Colors.white)
+        ? const Icon(AppIcons.user, size: 16, color: Colors.white)
         : null,
   );
 }

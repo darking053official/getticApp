@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/gestures.dart';
 import 'legal_pages.dart';
 import 'package:flutter/services.dart';
@@ -18,7 +19,7 @@ import 'qr_login_pc_page.dart';
 const String _kRememberEmail = 'auth_remember_email';
 
 // ============================================================
-// GİRİŞ DENEME SINIRI (arayüz seviye
+// GİRİŞ DENEME SINIRI (arayüz seviyesi)
 // Hatalı girişlerde bekleme süresi uygular. E-posta, SHA-256 ile
 // özetlenerek saklanır; düz metin e-posta tutulmaz.
 // Not: Sunucu tarafında zaten hız sınırı vardır; bu yalnızca ek bir katmandır.
@@ -153,7 +154,7 @@ class _VerifyEmailDialogState extends State<_VerifyEmailDialog> {
               color: c.primary.withOpacity(0.12),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(Icons.mark_email_read_outlined,
+            child: Icon(AppIcons.mailCheck,
                 color: c.primary, size: 24),
           ),
           const SizedBox(width: AppSpace.s12),
@@ -669,9 +670,9 @@ class _AuthPageState extends State<AuthPage> {
   /// Solda tanıtım: logo, başlık ve öne çıkan özellikler (yalnızca PC)
   Widget _buildShowcase(AppColors c) {
     const items = [
-      (Icons.lock_outline, 'Uçtan uca şifreleme', 'Mesajlar cihazda şifrelenir, sunucu içeriği okuyamaz.'),
-      (Icons.devices_outlined, 'Tüm cihazlarınızda', 'Telefon ve bilgisayarda aynı sohbetler. QR ile hızlı giriş.'),
-      (Icons.groups_outlined, 'Gruplar ve görüşmeler', 'Grup sohbetleri, sesli ve görüntülü aramalar.'),
+      (AppIcons.lock, 'Uçtan uca şifreleme', 'Mesajlar cihazda şifrelenir, sunucu içeriği okuyamaz.'),
+      (AppIcons.smartphone, 'Tüm cihazlarınızda', 'Telefon ve bilgisayarda aynı sohbetler. QR ile hızlı giriş.'),
+      (AppIcons.users, 'Gruplar ve görüşmeler', 'Grup sohbetleri, sesli ve görüntülü aramalar.'),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -681,7 +682,7 @@ class _AuthPageState extends State<AuthPage> {
           'assets/logo.png',
           width: 64,
           height: 64,
-          errorBuilder: (_, __, ___) => Icon(Icons.message_rounded, color: c.primary, size: 52),
+          errorBuilder: (_, __, ___) => Icon(AppIcons.messageCircle, color: c.primary, size: 52),
         ),
         const SizedBox(height: AppSpace.s20),
         Text(
@@ -745,7 +746,7 @@ class _AuthPageState extends State<AuthPage> {
       width: double.infinity,
       height: 48,
       child: OutlinedButton.icon(
-        icon: Icon(Icons.qr_code_2, color: c.primary),
+        icon: Icon(AppIcons.qrCode, color: c.primary),
         label: Text(
           'Telefondan QR ile giriş',
           style: TextStyle(color: c.primary, fontWeight: FontWeight.w600),
@@ -772,7 +773,7 @@ class _AuthPageState extends State<AuthPage> {
           width: 72,
           height: 72,
           errorBuilder: (_, __, ___) =>
-              Icon(Icons.message_rounded, color: c.primary, size: 56),
+              Icon(AppIcons.messageCircle, color: c.primary, size: 56),
         ),
         const SizedBox(height: AppSpace.s14),
         Text(
@@ -1040,7 +1041,7 @@ class _AuthPageState extends State<AuthPage> {
       );
     } else if (_usernameController.text.trim().length >= 3) {
       suffix = Icon(
-        _usernameAvailable ? Icons.check_circle : Icons.cancel,
+        _usernameAvailable ? AppIcons.circleCheck : AppIcons.circleX,
         color: _usernameAvailable ? c.online : c.danger,
         size: 20,
       );
@@ -1059,7 +1060,7 @@ class _AuthPageState extends State<AuthPage> {
       decoration: InputDecoration(
         hintText: 'Kullanıcı adı',
         counterText: '',
-        prefixIcon: Icon(Icons.person_outline, color: c.textSecondary),
+        prefixIcon: Icon(AppIcons.user, color: c.textSecondary),
         suffixIcon: suffix,
       ),
       validator: (v) {
@@ -1093,7 +1094,7 @@ class _AuthPageState extends State<AuthPage> {
       },
       decoration: InputDecoration(
         hintText: 'E-posta adresi',
-        prefixIcon: Icon(Icons.email_outlined, color: c.textSecondary),
+        prefixIcon: Icon(AppIcons.mail, color: c.textSecondary),
       ),
       validator: AppUtils.validateEmail,
     );
@@ -1115,13 +1116,13 @@ class _AuthPageState extends State<AuthPage> {
       onChanged: !_isLogin ? _onPasswordChanged : null,
       decoration: InputDecoration(
         hintText: 'Şifre',
-        prefixIcon: Icon(Icons.lock_outline, color: c.textSecondary),
+        prefixIcon: Icon(AppIcons.lock, color: c.textSecondary),
         suffixIcon: IconButton(
           tooltip: _obscurePassword ? 'Şifreyi göster' : 'Şifreyi gizle',
           icon: Icon(
             _obscurePassword
-                ? Icons.visibility_off_outlined
-                : Icons.visibility_outlined,
+                ? AppIcons.eyeOff
+                : AppIcons.eye,
             color: c.textSecondary,
             size: 20,
           ),
@@ -1155,12 +1156,12 @@ class _AuthPageState extends State<AuthPage> {
       style: TextStyle(color: c.textPrimary),
       decoration: InputDecoration(
         hintText: 'Şifre tekrar',
-        prefixIcon: Icon(Icons.lock_reset_outlined, color: c.textSecondary),
+        prefixIcon: Icon(AppIcons.lock, color: c.textSecondary),
         suffixIcon: IconButton(
           icon: Icon(
             _obscureConfirm
-                ? Icons.visibility_off_outlined
-                : Icons.visibility_outlined,
+                ? AppIcons.eyeOff
+                : AppIcons.eye,
             color: c.textSecondary,
             size: 20,
           ),
@@ -1224,7 +1225,7 @@ class _AuthPageState extends State<AuthPage> {
         const SizedBox(height: AppSpace.s8),
         Row(
           children: [
-            Icon(Icons.shield_outlined, size: 14, color: color),
+            Icon(AppIcons.shield, size: 14, color: color),
             const SizedBox(width: AppSpace.s6),
             Text(
               'Şifre gücü: ${r.label}',
@@ -1244,8 +1245,8 @@ class _AuthPageState extends State<AuthPage> {
                 children: [
                   Icon(
                     req.value
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked,
+                        ? AppIcons.circleCheck
+                        : AppIcons.circle,
                     size: 14,
                     color: req.value ? c.online : c.textHint,
                   ),
@@ -1266,7 +1267,7 @@ class _AuthPageState extends State<AuthPage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline, size: 14, color: Colors.amber.shade700),
+              Icon(AppIcons.info, size: 14, color: Colors.amber.shade700),
               const SizedBox(width: AppSpace.s6),
               Expanded(
                 child: Text(
@@ -1293,7 +1294,7 @@ class _AuthPageState extends State<AuthPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.error_outline, color: c.danger, size: 18),
+          Icon(AppIcons.circleAlert, color: c.danger, size: 18),
           const SizedBox(width: AppSpace.s8),
           Expanded(
             child: Text(
@@ -1345,7 +1346,7 @@ class _AuthPageState extends State<AuthPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (locked) ...[
-                            const Icon(Icons.lock_clock,
+                            const Icon(AppIcons.lock,
                                 color: Colors.white, size: 18),
                             const SizedBox(width: AppSpace.s8),
                           ],
@@ -1447,7 +1448,7 @@ class _AuthPageState extends State<AuthPage> {
                       width: 22,
                       height: 22,
                       errorBuilder: (_, __, ___) => Icon(
-                        label == 'Google' ? Icons.g_mobiledata : Icons.code,
+                        label == 'Google' ? AppIcons.globe : AppIcons.code,
                         color: c.textPrimary,
                         size: 22,
                       ),

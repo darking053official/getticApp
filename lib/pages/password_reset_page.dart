@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme.dart';
@@ -161,7 +162,7 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
                   color: c.primary.withOpacity(0.12),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.mark_email_read_outlined,
+                child: Icon(AppIcons.mailCheck,
                     color: c.primary, size: 34),
               ),
             ),
@@ -199,8 +200,8 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
                 labelText: 'Yeni şifre',
                 suffixIcon: IconButton(
                   icon: Icon(_showPass
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined),
+                      ? AppIcons.eyeOff
+                      : AppIcons.eye),
                   onPressed: () => setState(() => _showPass = !_showPass),
                 ),
               ),
@@ -223,7 +224,7 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.error_outline, color: c.danger, size: 20),
+                    Icon(AppIcons.circleAlert, color: c.danger, size: 20),
                     const SizedBox(width: AppSpace.s8),
                     Expanded(
                       child: Text(

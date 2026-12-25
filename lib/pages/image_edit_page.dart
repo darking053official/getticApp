@@ -10,10 +10,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
 import '../core/theme.dart';
+import '../core/design_tokens.dart';
 
 class ImageEditPage extends StatefulWidget {
   final File source;
@@ -67,7 +69,7 @@ class _ImageEditPageState extends State<ImageEditPage> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s10),
         decoration: BoxDecoration(
           color: active ? c.primary.withOpacity(0.2) : c.surfaceVariant,
           borderRadius: BorderRadius.circular(12),
@@ -77,8 +79,8 @@ class _ImageEditPageState extends State<ImageEditPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, color: active ? c.primary : c.textSecondary, size: 22),
-            const SizedBox(height: 4),
-            Text(label, style: TextStyle(color: c.textSecondary, fontSize: 11)),
+            const SizedBox(height: AppSpace.s4),
+            Text(label, style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11)),
           ],
         ),
       ),
@@ -126,10 +128,10 @@ class _ImageEditPageState extends State<ImageEditPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _tool(c, Icons.rotate_right, 'Döndür', () => setState(() => _quarterTurns = (_quarterTurns + 1) % 4)),
-                    _tool(c, Icons.flip, 'Çevir', () => setState(() => _flip = !_flip), active: _flip),
+                    _tool(c, AppIcons.rotateCw, 'Döndür', () => setState(() => _quarterTurns = (_quarterTurns + 1) % 4)),
+                    _tool(c, AppIcons.flipHorizontal, 'Çevir', () => setState(() => _flip = !_flip), active: _flip),
                     _tool(c, Icons.filter_b_and_w, 'Siyah-beyaz', () => setState(() => _gray = !_gray), active: _gray),
-                    _tool(c, Icons.restart_alt, 'Sıfırla', () => setState(() {
+                    _tool(c, AppIcons.rotateCcw, 'Sıfırla', () => setState(() {
                           _quarterTurns = 0;
                           _flip = false;
                           _gray = false;
@@ -138,9 +140,9 @@ class _ImageEditPageState extends State<ImageEditPage> {
                         })),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.s8),
                 Row(children: [
-                  Text('Parlaklık', style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                  Text('Parlaklık', style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
                   Expanded(
                     child: Slider(
                       value: _brightness,
@@ -152,7 +154,7 @@ class _ImageEditPageState extends State<ImageEditPage> {
                   ),
                 ]),
                 Row(children: [
-                  Text('Kontrast', style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                  Text('Kontrast', style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
                   Expanded(
                     child: Slider(
                       value: _contrast,

@@ -13,6 +13,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
@@ -610,7 +611,7 @@ class _MeetCallPageState extends State<MeetCallPage> {
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
-                icon: const Icon(Icons.copy, size: 16, color: Colors.white),
+                icon: const Icon(AppIcons.copy, size: 16, color: Colors.white),
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: MeetLog.text));
                   _snack('Log kopyalandı');
@@ -619,7 +620,7 @@ class _MeetCallPageState extends State<MeetCallPage> {
               const SizedBox(width: AppSpace.s12),
               GestureDetector(
                 onTap: () => setState(() => _logOpen = !_logOpen),
-                child: Icon(_logOpen ? Icons.expand_less : Icons.expand_more,
+                child: Icon(_logOpen ? AppIcons.chevronUp : AppIcons.chevronDown,
                     size: 18, color: Colors.white),
               ),
             ],
@@ -893,21 +894,21 @@ class _MeetCallPageState extends State<MeetCallPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _circle(
-                    icon: _muted ? Icons.mic_off : Icons.mic,
+                    icon: _muted ? AppIcons.micOff : AppIcons.mic,
                     onTap: _toggleMute,
                     color: _muted ? Colors.white24 : Colors.white12,
                   ),
                   const SizedBox(width: AppSpace.s18),
                   if (widget.video)
                     _circle(
-                      icon: _cameraOff ? Icons.videocam_off : Icons.videocam,
+                      icon: _cameraOff ? AppIcons.videoOff : AppIcons.video,
                       onTap: _toggleCamera,
                       color: _cameraOff ? Colors.white24 : Colors.white12,
                     ),
                   const SizedBox(width: AppSpace.s18),
                   if (Platform.isAndroid) ...[
                     _circle(
-                      icon: _speakerOn ? Icons.volume_up : Icons.hearing,
+                      icon: _speakerOn ? AppIcons.volume2 : AppIcons.ear,
                       onTap: _toggleSpeaker,
                       color: Colors.white12,
                     ),
@@ -915,7 +916,7 @@ class _MeetCallPageState extends State<MeetCallPage> {
                   ],
                   if (widget.video && Platform.isAndroid) ...[
                     _circle(
-                      icon: Icons.cameraswitch,
+                      icon: AppIcons.switchCamera,
                       onTap: _switchCamera,
                       color: Colors.white12,
                     ),
@@ -923,14 +924,14 @@ class _MeetCallPageState extends State<MeetCallPage> {
                   ],
                   if (_screenShareSupported) ...[
                     _circle(
-                      icon: _sharing ? Icons.stop_screen_share : Icons.screen_share,
+                      icon: _sharing ? AppIcons.screenShareOff : AppIcons.screenShare,
                       onTap: _toggleScreenShare,
                       color: _sharing ? c.primary : Colors.white12,
                     ),
                     const SizedBox(width: AppSpace.s18),
                   ],
                   _circle(
-                    icon: Icons.call_end,
+                    icon: AppIcons.phoneOff,
                     onTap: _hangUp,
                     color: c.danger,
                   ),

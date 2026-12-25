@@ -8,6 +8,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -127,7 +128,7 @@ class _SetupPageState extends State<SetupPage> {
 
   Widget _permissions(AppColors c) => _page(
         c,
-        icon: Icons.notifications_active_outlined,
+        icon: AppIcons.bell,
         title: 'Bildirimler',
         body: 'Yeni mesajlardan haberdar olmak için bildirim izni verin. İstediğiniz zaman Ayarlar\'dan değiştirebilirsiniz.',
         extra: Column(
@@ -154,7 +155,7 @@ class _SetupPageState extends State<SetupPage> {
 
   Widget _privacy(AppColors c) => _page(
         c,
-        icon: Icons.verified_user_outlined,
+        icon: AppIcons.shieldCheck,
         title: 'Gizlilik',
         body: 'Gizlilik politikası ve kullanım şartlarını okuyup kabul etmeniz gerekiyor.',
         extra: Column(

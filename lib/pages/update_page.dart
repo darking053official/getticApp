@@ -82,7 +82,7 @@ class _UpdatePageState extends State<UpdatePage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(Icons.system_update_alt_rounded, size: 72, color: c.primary),
+                    Icon(AppIcons.download, size: 72, color: c.primary),
                     const SizedBox(height: AppSpace.s20),
                     Text(
                       'Yeni sürüm hazır',

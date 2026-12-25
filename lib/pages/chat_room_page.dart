@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -784,7 +785,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     shape: BoxShape.circle,
                     border: Border.all(color: c.border),
                   ),
-                  child: Icon(Icons.add_rounded, color: c.primary, size: 22),
+                  child: Icon(AppIcons.plus, color: c.primary, size: 22),
                 ),
               ),
             );
@@ -873,7 +874,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       height: size,
       fit: BoxFit.contain,
       placeholder: (_, __) => SizedBox(width: size, height: size),
-      errorWidget: (_, __, ___) => Icon(Icons.broken_image_outlined, size: size * 0.5),
+      errorWidget: (_, __, ___) => Icon(AppIcons.imageOff, size: size * 0.5),
     );
   }
 
@@ -1105,7 +1106,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 ),
               ),
               ListTile(
-                leading: Icon(Icons.timer_outlined, color: context.appColors.primary),
+                leading: Icon(AppIcons.timer, color: context.appColors.primary),
                 title: Text('Kaybolan mesajlar',
                     style: TextStyle(color: context.appColors.textPrimary)),
                 subtitle: Text(_disappearLabel(_disappear),
@@ -1128,7 +1129,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                                   style: TextStyle(
                                       color: context.appColors.textPrimary)),
                               trailing: _disappear == opt.value
-                                  ? Icon(Icons.check,
+                                  ? Icon(AppIcons.check,
                                       color: context.appColors.primary)
                                   : null,
                               onTap: () => Navigator.pop(c2, opt.value),
@@ -1152,7 +1153,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 },
               ),
               SwitchListTile(
-                secondary: Icon(Icons.notifications_off_outlined,
+                secondary: Icon(AppIcons.bellOff,
                     color: context.appColors.primary),
                 activeColor: context.appColors.primary,
                 title: Text('Sessize al',
@@ -1172,7 +1173,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 },
               ),
               SwitchListTile(
-                secondary: Icon(Icons.visibility_outlined, color: context.appColors.primary),
+                secondary: Icon(AppIcons.eye, color: context.appColors.primary),
                 activeColor: context.appColors.primary,
                 title: Text('Okundu bilgisi',
                     style: TextStyle(color: context.appColors.textPrimary)),
@@ -1191,7 +1192,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 },
               ),
               ListTile(
-                leading: Icon(Icons.wallpaper, color: context.appColors.primary),
+                leading: Icon(AppIcons.image, color: context.appColors.primary),
                 title: Text('Sohbet arka planı',
                     style: TextStyle(color: context.appColors.textPrimary)),
                 onTap: () async {
@@ -1200,7 +1201,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 },
               ),
               ListTile(
-                leading: Icon(Icons.palette_outlined, color: context.appColors.primary),
+                leading: Icon(AppIcons.palette, color: context.appColors.primary),
                 title: Text('Hazır arka planlar',
                     style: TextStyle(color: context.appColors.textPrimary)),
                 onTap: () {
@@ -1210,7 +1211,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               ),
               if (_wallpaper != null)
                 ListTile(
-                  leading: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                  leading: const Icon(AppIcons.trash2, color: Colors.redAccent),
                   title: const Text('Arka planı kaldır',
                       style: TextStyle(color: Colors.redAccent)),
                   onTap: () {
@@ -1357,7 +1358,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
           child: Row(
             children: [
-              Icon(Icons.push_pin, size: 16, color: context.appColors.primary),
+              Icon(AppIcons.pin, size: 16, color: context.appColors.primary),
               const SizedBox(width: AppSpace.s8),
               Expanded(
                 child: Text(
@@ -1370,7 +1371,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               ),
               IconButton(
                 tooltip: 'Sabitlemeyi kaldır',
-                icon: Icon(Icons.close,
+                icon: Icon(AppIcons.x,
                     size: 18, color: context.appColors.textSecondary),
                 onPressed: () => _setPinned(null),
               ),
@@ -1429,7 +1430,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                   : (c['other_user']?['username'] ?? 'Sohbet').toString();
               return ListTile(
                 leading: Icon(
-                    isGroup ? Icons.groups : Icons.person,
+                    isGroup ? AppIcons.users : AppIcons.user,
                     color: context.appColors.primary),
                 title: Text(name,
                     style: TextStyle(color: context.appColors.textPrimary)),
@@ -1526,7 +1527,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     style: TextStyle(color: c.textPrimary),
                     decoration: InputDecoration(
                       hintText: 'Mesajlarda ara...',
-                      prefixIcon: Icon(Icons.search, color: c.textSecondary),
+                      prefixIcon: Icon(AppIcons.search, color: c.textSecondary),
                     ),
                     onChanged: (_) => setS(() {}),
                   ),
@@ -1535,7 +1536,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     children: [
                       TextButton.icon(
                         onPressed: busy ? null : deepSearch,
-                        icon: Icon(Icons.history, color: c.primary, size: 18),
+                        icon: Icon(AppIcons.history, color: c.primary, size: 18),
                         label: Text(
                           busy ? 'Geçmiş taranıyor...' : 'Geçmişte ara',
                           style: TextStyle(color: c.primary),
@@ -2174,29 +2175,29 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 runSpacing: 14,
                 children: [
                   if (Platform.isAndroid || Platform.isIOS)
-                    _attachOption(Icons.photo_camera, 'Kamera', Colors.teal,
+                    _attachOption(AppIcons.camera, 'Kamera', Colors.teal,
                         () {
                       Navigator.pop(ctx);
                       _pickImage(fromCamera: true);
                     }),
-                  _attachOption(Icons.image, 'Fotoğraf', Colors.blueGrey, () {
+                  _attachOption(AppIcons.image, 'Fotoğraf', Colors.blueGrey, () {
                     Navigator.pop(ctx);
                     _pickImage();
                   }),
-                  _attachOption(Icons.videocam, 'Video', Colors.blue, () {
+                  _attachOption(AppIcons.video, 'Video', Colors.blue, () {
                     Navigator.pop(ctx);
                     _pickVideo();
                   }),
                   _attachOption(
-                      Icons.insert_drive_file, 'Dosya', Colors.orange, () {
+                      AppIcons.file, 'Dosya', Colors.orange, () {
                     Navigator.pop(ctx);
                     _pickFile();
                   }),
-                  _attachOption(Icons.audiotrack, 'Ses', Colors.green, () {
+                  _attachOption(AppIcons.music, 'Ses', Colors.green, () {
                     Navigator.pop(ctx);
                     _pickAudioFile();
                   }),
-                  _attachOption(Icons.gif_box, 'GIF', Colors.pink, () {
+                  _attachOption(AppIcons.image, 'GIF', Colors.pink, () {
                     Navigator.pop(ctx);
                     _showGifSearch();
                   }),
@@ -2721,7 +2722,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                       .toList()
                     ..add(IconButton(
                       tooltip: 'Tüm tepkiler',
-                      icon: Icon(Icons.add_reaction_outlined,
+                      icon: Icon(AppIcons.smilePlus,
                           color: context.appColors.primary),
                       onPressed: () {
                         Navigator.pop(ctx);
@@ -2731,7 +2732,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 ),
               const SizedBox(height: AppSpace.s8),
               ListTile(
-                leading: Icon(Icons.reply, color: context.appColors.primary),
+                leading: Icon(AppIcons.reply, color: context.appColors.primary),
                 title: Text('Yanıtla',
                     style: TextStyle(color: context.appColors.textPrimary)),
                 onTap: () {
@@ -2740,7 +2741,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 },
               ),
               ListTile(
-                leading: Icon(Icons.forward, color: context.appColors.primary),
+                leading: Icon(AppIcons.forward, color: context.appColors.primary),
                 title: Text('İlet',
                     style: TextStyle(color: context.appColors.textPrimary)),
                 onTap: () {
@@ -2751,8 +2752,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               ListTile(
                 leading: Icon(
                     _pinnedId == msg.id.toString()
-                        ? Icons.push_pin
-                        : Icons.push_pin_outlined,
+                        ? AppIcons.pin
+                        : AppIcons.pin,
                     color: context.appColors.primary),
                 title: Text(
                     _pinnedId == msg.id.toString()
@@ -2768,7 +2769,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               ),
               if (msg.type == 'text')
                 ListTile(
-                  leading: Icon(Icons.copy, color: context.appColors.primary),
+                  leading: Icon(AppIcons.copy, color: context.appColors.primary),
                   title: Text('Kopyala',
                       style: TextStyle(color: context.appColors.textPrimary)),
                   onTap: () {
@@ -2780,7 +2781,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
               if (isMine) ...[
                 if (msg.type == 'text')
                   ListTile(
-                    leading: const Icon(Icons.edit_outlined,
+                    leading: const Icon(AppIcons.pencil,
                         color: Colors.orange),
                     title: const Text('Düzenle',
                         style: TextStyle(color: Colors.orange)),
@@ -2790,7 +2791,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     },
                   ),
                 ListTile(
-                  leading: const Icon(Icons.delete_outline,
+                  leading: const Icon(AppIcons.trash2,
                       color: Colors.redAccent),
                   title: const Text('Sil',
                       style: TextStyle(color: Colors.redAccent)),
@@ -2992,12 +2993,12 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       actions: [
         IconButton(
           tooltip: 'Sohbet ayarları',
-          icon: Icon(Icons.more_vert, color: context.appColors.textSecondary),
+          icon: Icon(AppIcons.ellipsisVertical, color: context.appColors.textSecondary),
           onPressed: _showRoomSettings,
         ),
         IconButton(
           tooltip: 'Mesajlarda ara',
-          icon: Icon(Icons.search, color: context.appColors.textSecondary),
+          icon: Icon(AppIcons.search, color: context.appColors.textSecondary),
           onPressed: _showSearchSheet,
         ),
       ],
@@ -3073,7 +3074,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.waving_hand_outlined,
+            Icon(AppIcons.sparkles,
                 size: 56, color: context.appColors.primary.withOpacity(0.6)),
             const SizedBox(height: AppSpace.s16),
             Text(
@@ -3120,7 +3121,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
             right: 0,
             child: Center(
               child: ActionChip(
-                avatar: Icon(Icons.arrow_upward, size: 16, color: context.appColors.primary),
+                avatar: Icon(AppIcons.arrowUp, size: 16, color: context.appColors.primary),
                 label: Text('Yeni mesajlara git',
                     style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.w600)),
                 backgroundColor: context.appColors.surface,
@@ -3140,7 +3141,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 heroTag: 'chat_scroll_bottom_${widget.conversationId}',
                 backgroundColor: context.appColors.surface,
                 onPressed: () => _scrollToBottom(),
-                child: Icon(Icons.keyboard_arrow_down,
+                child: Icon(AppIcons.chevronDown,
                     color: context.appColors.primary),
               ),
             ),
@@ -3329,7 +3330,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.forward,
+                      Icon(AppIcons.forward,
                           size: 12,
                           color: isMine ? _ownTextColor.withOpacity(0.7) : context.appColors.textSecondary),
                       const SizedBox(width: AppSpace.s4),
@@ -3369,8 +3370,8 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                             : null,
                         child: Icon(
                           _pend[msg.id.toString()]!.failed
-                              ? Icons.error_outline
-                              : Icons.access_time,
+                              ? AppIcons.circleAlert
+                              : AppIcons.clock,
                           size: 14,
                           color: _pend[msg.id.toString()]!.failed
                               ? Colors.redAccent
@@ -3381,7 +3382,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                     if (isMine && !msg.isDeleted && !widget.isGroup && _pend[msg.id.toString()] == null) ...[
                       const SizedBox(width: AppSpace.s4),
                       Icon(
-                        read ? Icons.done_all : Icons.done,
+                        read ? AppIcons.checkCheck : AppIcons.check,
                         size: 14,
                         color: read ? Colors.lightBlueAccent : metaColor,
                       ),
@@ -3654,7 +3655,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.image_not_supported_outlined, color: Colors.white54, size: 28),
+            Icon(AppIcons.imageOff, color: Colors.white54, size: 28),
             SizedBox(height: AppSpace.s6),
             Text('Medya yüklenemedi',
                 style: TextStyle(color: Colors.white54, fontSize: AppFont.f12)),
@@ -3769,7 +3770,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           borderRadius: AppR.r12,
         ),
         child: const Center(
-          child: Icon(Icons.play_circle_fill, color: Colors.white, size: 52),
+          child: Icon(AppIcons.circlePlay, color: Colors.white, size: 52),
         ),
       ),
     );
@@ -3866,33 +3867,33 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   ({IconData icon, Color color}) _fileSpec(String ext) {
     switch (ext) {
       case 'pdf':
-        return (icon: Icons.picture_as_pdf_outlined, color: AppBrand.cEF4444);
+        return (icon: AppIcons.fileText, color: AppBrand.cEF4444);
       case 'zip':
       case 'rar':
       case '7z':
       case 'tar':
       case 'gz':
-        return (icon: Icons.folder_zip_outlined, color: AppBrand.cF59E0B);
+        return (icon: AppIcons.fileArchive, color: AppBrand.cF59E0B);
       case 'doc':
       case 'docx':
-        return (icon: Icons.description_outlined, color: AppBrand.c3B82F6);
+        return (icon: AppIcons.fileText, color: AppBrand.c3B82F6);
       case 'xls':
       case 'xlsx':
       case 'csv':
-        return (icon: Icons.table_chart_outlined, color: AppBrand.c22C55E);
+        return (icon: AppIcons.table, color: AppBrand.c22C55E);
       case 'ppt':
       case 'pptx':
-        return (icon: Icons.slideshow_outlined, color: AppBrand.cF97316);
+        return (icon: AppIcons.presentation, color: AppBrand.cF97316);
       case 'mp3':
       case 'wav':
       case 'm4a':
       case 'ogg':
-        return (icon: Icons.audio_file_outlined, color: AppBrand.cA855F7);
+        return (icon: AppIcons.fileAudio, color: AppBrand.cA855F7);
       case 'txt':
       case 'md':
-        return (icon: Icons.article_outlined, color: AppBrand.c94A3B8);
+        return (icon: AppIcons.newspaper, color: AppBrand.c94A3B8);
       default:
-        return (icon: Icons.insert_drive_file_outlined, color: AppBrand.c94A3B8);
+        return (icon: AppIcons.file, color: AppBrand.c94A3B8);
     }
   }
 
@@ -3959,7 +3960,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
             ),
           ),
           IconButton(
-            icon: Icon(Icons.close, color: context.appColors.textSecondary),
+            icon: Icon(AppIcons.x, color: context.appColors.textSecondary),
             onPressed: () => setState(() => _replyTo = null),
           ),
         ],
@@ -3985,7 +3986,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _pillIcon(c, Icons.add_circle_outline_rounded, _isUploading ? null : _showAttachmentMenu),
+              _pillIcon(c, AppIcons.circlePlus, _isUploading ? null : _showAttachmentMenu),
               Expanded(
                 child: Shortcuts(
                   shortcuts: isDesktopShell
@@ -4101,7 +4102,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 ),
               _pillIcon(
                 c,
-                _showEmoji ? Icons.keyboard_alt_outlined : Icons.emoji_emotions_outlined,
+                _showEmoji ? AppIcons.keyboard : AppIcons.smile,
                 _toggleEmoji,
                 tooltip: 'Emoji ve çıkartmalar',
               ),
@@ -4121,7 +4122,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                         width: 40,
                         height: 40,
                         child: Icon(
-                          hasText ? Icons.send_rounded : Icons.mic_none_rounded,
+                          hasText ? AppIcons.send : AppIcons.mic,
                           color: Colors.white,
                           size: 19,
                         ),
@@ -4185,10 +4186,10 @@ class _ChatRoomPageState extends State<ChatRoomPage>
           child: Row(
             children: [
               IconButton(
-                icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                icon: const Icon(AppIcons.trash2, color: Colors.redAccent),
                 onPressed: () => _stopRecording(send: false),
               ),
-              const Icon(Icons.fiber_manual_record,
+              const Icon(AppIcons.circle,
                   color: Colors.redAccent, size: 14),
               const SizedBox(width: AppSpace.s8),
               Text(
@@ -4205,7 +4206,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
                 backgroundColor: context.appColors.primary,
                 radius: 22,
                 child: IconButton(
-                  icon: const Icon(Icons.send, color: Colors.white, size: 20),
+                  icon: const Icon(AppIcons.send, color: Colors.white, size: 20),
                   onPressed: () => _stopRecording(),
                 ),
               ),
@@ -4279,7 +4280,7 @@ class _SwipeToReplyState extends State<_SwipeToReply> {
             child: Center(
               child: Opacity(
                 opacity: (_dx / _trigger).clamp(0.0, 1.0).toDouble(),
-                child: Icon(Icons.reply, color: context.appColors.primary),
+                child: Icon(AppIcons.reply, color: context.appColors.primary),
               ),
             ),
           ),
@@ -4436,8 +4437,8 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
                 constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                 icon: Icon(
                   _failed
-                      ? Icons.error_outline
-                      : (showPause ? Icons.pause : Icons.play_arrow),
+                      ? AppIcons.circleAlert
+                      : (showPause ? AppIcons.pause : AppIcons.play),
                   color: widget.color,
                   size: 28,
                 ),
@@ -4554,7 +4555,7 @@ class _ImageViewerPage extends StatelessWidget {
                   placeholder: (_, __) =>
                       CircularProgressIndicator(color: context.appColors.primary),
                   errorWidget: (_, __, ___) => const Icon(
-                      Icons.broken_image_outlined,
+                      AppIcons.imageOff,
                       color: Colors.white54,
                       size: 48),
                 )
@@ -4684,8 +4685,8 @@ class _VideoPlayerPageState extends State<_VideoPlayerPage> {
                   iconSize: 64,
                   color: Colors.white,
                   icon: Icon(showPause
-                      ? Icons.pause_circle_filled
-                      : Icons.play_circle_filled),
+                      ? AppIcons.circlePause
+                      : AppIcons.circlePlay),
                   onPressed: _togglePlay,
                 ),
                 const Spacer(),
@@ -4931,7 +4932,7 @@ class _GifSearchSheetState extends State<_GifSearchSheet> {
                   hintText: 'GIF ara...',
                   hintStyle: TextStyle(color: context.appColors.textSecondary),
                   prefixIcon:
-                      Icon(Icons.search, color: context.appColors.textSecondary),
+                      Icon(AppIcons.search, color: context.appColors.textSecondary),
                   filled: true,
                   fillColor: context.appColors.background,
                   contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
@@ -5005,7 +5006,7 @@ class _GifSearchSheetState extends State<_GifSearchSheet> {
                   Container(color: Colors.black.withOpacity(0.2)),
               errorWidget: (_, __, ___) => Container(
                 color: Colors.black.withOpacity(0.2),
-                child: const Icon(Icons.broken_image_outlined,
+                child: const Icon(AppIcons.imageOff,
                     color: Colors.white54),
               ),
             ),
@@ -5269,16 +5270,16 @@ class _StickerSpec {
 }
 
 const List<_StickerSpec> kStickers = [
-  _StickerSpec('heart', Icons.favorite_rounded, [AppBrand.cF472B6, AppBrand.cEF4444]),
-  _StickerSpec('star', Icons.star_rounded, [AppBrand.cFDE68A, AppBrand.cF59E0B]),
-  _StickerSpec('thumbs', Icons.thumb_up_rounded, [AppBrand.c60A5FA, AppBrand.c2563EB]),
-  _StickerSpec('fire', Icons.local_fire_department_rounded, [AppBrand.cFB923C, AppBrand.cEF4444]),
-  _StickerSpec('party', Icons.celebration_rounded, [AppBrand.cA1A1AA, AppBrand.c52525B]),
-  _StickerSpec('smile', Icons.sentiment_very_satisfied_rounded, [AppBrand.cFDE68A, AppBrand.cF59E0B]),
-  _StickerSpec('cake', Icons.cake_rounded, [AppBrand.cFBCFE8, AppBrand.cDB2777]),
-  _StickerSpec('rocket', Icons.rocket_launch_rounded, [AppBrand.c93C5FD, AppBrand.c1D4ED8]),
-  _StickerSpec('coffee', Icons.coffee_rounded, [AppBrand.cD6B48A, AppBrand.c92400E]),
-  _StickerSpec('music', Icons.music_note_rounded, [AppBrand.c86EFAC, AppBrand.c15803D]),
-  _StickerSpec('sun', Icons.wb_sunny_rounded, [AppBrand.cFDE68A, AppBrand.cEA580C]),
-  _StickerSpec('bolt', Icons.bolt_rounded, [AppBrand.c67E8F9, AppBrand.c0891B2]),
+  _StickerSpec('heart', AppIcons.heart, [AppBrand.cF472B6, AppBrand.cEF4444]),
+  _StickerSpec('star', AppIcons.star, [AppBrand.cFDE68A, AppBrand.cF59E0B]),
+  _StickerSpec('thumbs', AppIcons.thumbsUp, [AppBrand.c60A5FA, AppBrand.c2563EB]),
+  _StickerSpec('fire', AppIcons.flame, [AppBrand.cFB923C, AppBrand.cEF4444]),
+  _StickerSpec('party', AppIcons.partyPopper, [AppBrand.cA1A1AA, AppBrand.c52525B]),
+  _StickerSpec('smile', AppIcons.smile, [AppBrand.cFDE68A, AppBrand.cF59E0B]),
+  _StickerSpec('cake', AppIcons.cake, [AppBrand.cFBCFE8, AppBrand.cDB2777]),
+  _StickerSpec('rocket', AppIcons.rocket, [AppBrand.c93C5FD, AppBrand.c1D4ED8]),
+  _StickerSpec('coffee', AppIcons.coffee, [AppBrand.cD6B48A, AppBrand.c92400E]),
+  _StickerSpec('music', AppIcons.music, [AppBrand.c86EFAC, AppBrand.c15803D]),
+  _StickerSpec('sun', AppIcons.sun, [AppBrand.cFDE68A, AppBrand.cEA580C]),
+  _StickerSpec('bolt', AppIcons.zap, [AppBrand.c67E8F9, AppBrand.c0891B2]),
 ];

@@ -18,6 +18,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/security.dart';
 import '../core/theme.dart';
@@ -25,6 +26,7 @@ import '../services/cloud_pass.dart';
 import '../services/web_crypto.dart';
 import '../services/secure_screen.dart';
 import 'vault_gate.dart';
+import '../core/design_tokens.dart';
 
 const String _kPassLogo = 'assets/getticpass_logo.png';
 
@@ -412,13 +414,13 @@ class _PassBodyState extends State<_PassBody> {
             Row(
               children: [
                 Image.asset(_kPassLogo, width: 36, height: 36),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.s10),
                 Expanded(
                   child: Text(
                     'Gettic Pass',
                     style: TextStyle(
                       color: c.textPrimary,
-                      fontSize: 20,
+                      fontSize: AppFont.f20,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -429,37 +431,37 @@ class _PassBodyState extends State<_PassBody> {
                     onPressed: () => _add(),
                     style: ElevatedButton.styleFrom(
                       minimumSize: const Size(0, 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
                     ),
                     child: const Text('+ Yeni'),
                   ),
                 ),
                 IconButton(
                   tooltip: 'Kasayı kilitle',
-                  icon: Icon(Icons.lock_outline, color: c.textSecondary),
+                  icon: Icon(AppIcons.lock, color: c.textSecondary),
                   onPressed: () => PassCloud.instance.lock(),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
             Row(
               children: [
                 _stat('Toplam', live.length, c.primary),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.s10),
                 _stat('Favori', favCount, c.primary),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.s10),
                 _stat('Zayıf', weakCount, weakCount > 0 ? c.danger : c.primary),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
             TextField(
               onChanged: (v) => setState(() => _query = v),
               decoration: const InputDecoration(
                 hintText: 'Ara...',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(AppIcons.search),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.s10),
             _dropdown<_Filter>(
               value: _filter,
               items: const {
@@ -469,7 +471,7 @@ class _PassBodyState extends State<_PassBody> {
               },
               onChanged: (v) => setState(() => _filter = v),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.s10),
             _dropdown<bool>(
               value: _favoritesFirst,
               items: const {
@@ -478,7 +480,7 @@ class _PassBodyState extends State<_PassBody> {
               },
               onChanged: (v) => setState(() => _favoritesFirst = v),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.s14),
             if (visible.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 40),
@@ -494,7 +496,7 @@ class _PassBodyState extends State<_PassBody> {
             else
               for (final e in visible)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: AppSpace.s12),
                   child: _EntryCard(
                     key: ValueKey(e.id),
                     entry: e,
@@ -518,7 +520,7 @@ class _PassBodyState extends State<_PassBody> {
     final c = context.appColors;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s14),
         decoration: BoxDecoration(
           color: c.surface,
           borderRadius: BorderRadius.circular(14),
@@ -530,13 +532,13 @@ class _PassBodyState extends State<_PassBody> {
               '$value',
               style: TextStyle(
                 color: color,
-                fontSize: 22,
+                fontSize: AppFont.f22,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpace.s2),
             Text(label,
-                style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
           ],
         ),
       ),
@@ -550,7 +552,7 @@ class _PassBodyState extends State<_PassBody> {
   }) {
     final c = context.appColors;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14),
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(12),
@@ -640,10 +642,10 @@ class _EntryCardState extends State<_EntryCard> {
     final c = context.appColors;
     final e = widget.entry;
     final initial = e.title.isEmpty ? '?' : e.title[0].toUpperCase();
-    final mono = const TextStyle(fontFamily: 'monospace', fontSize: 14);
+    final mono = const TextStyle(fontFamily: 'monospace', fontSize: AppFont.f14);
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.s16),
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(16),
@@ -666,9 +668,9 @@ class _EntryCardState extends State<_EntryCard> {
                     style: TextStyle(
                         color: c.primary,
                         fontWeight: FontWeight.w700,
-                        fontSize: 16)),
+                        fontSize: AppFont.f16)),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.s12),
               Expanded(
                 child: Text(
                   e.title.isEmpty ? 'Başlıksız' : e.title,
@@ -677,27 +679,27 @@ class _EntryCardState extends State<_EntryCard> {
                   style: TextStyle(
                     color: c.textPrimary,
                     fontWeight: FontWeight.w700,
-                    fontSize: 16,
+                    fontSize: AppFont.f16,
                   ),
                 ),
               ),
               if (widget.weak)
                 Container(
-                  margin: const EdgeInsets.only(right: 4),
+                  margin: const EdgeInsets.only(right: AppSpace.s4),
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      const EdgeInsets.symmetric(horizontal: AppSpace.s8, vertical: 3),
                   decoration: BoxDecoration(
                     border: Border.all(color: c.danger),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text('Zayıf',
-                      style: TextStyle(color: c.danger, fontSize: 11)),
+                      style: TextStyle(color: c.danger, fontSize: AppFont.f11)),
                 ),
               IconButton(
                 tooltip: e.favorite ? 'Favoriden çıkar' : 'Favoriye ekle',
                 visualDensity: VisualDensity.compact,
                 icon: Icon(
-                  e.favorite ? Icons.star : Icons.star_border,
+                  e.favorite ? AppIcons.star : AppIcons.star,
                   color: e.favorite ? Colors.amber : c.textHint,
                 ),
                 onPressed: widget.onToggleFavorite,
@@ -705,13 +707,13 @@ class _EntryCardState extends State<_EntryCard> {
             ],
           ),
           if (e.url.trim().isNotEmpty) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.s6),
             Text(e.url,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: c.textHint, fontSize: 12)),
+                style: TextStyle(color: c.textHint, fontSize: AppFont.f12)),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           _row(
             'Kullanıcı',
             Text(
@@ -736,7 +738,7 @@ class _EntryCardState extends State<_EntryCard> {
                 TextButton(
                   style: TextButton.styleFrom(
                     minimumSize: const Size(0, 30),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8),
                   ),
                   onPressed: () =>
                       setState(() => _showPassword = !_showPassword),
@@ -781,7 +783,7 @@ class _EntryCardState extends State<_EntryCard> {
                   TextButton(
                     style: TextButton.styleFrom(
                       minimumSize: const Size(0, 30),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8),
                     ),
                     onPressed: widget.onCopyCode,
                     child: const Text('Kopyala'),
@@ -796,20 +798,20 @@ class _EntryCardState extends State<_EntryCard> {
                 e.notes,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: c.textSecondary, fontSize: 13),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13),
               ),
             ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.s10),
           Divider(color: c.border, height: 1),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.s10),
           Row(
             children: [
               _action('Kullanıcı', widget.onCopyUser),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.s8),
               _action('Şifre', widget.onCopyPassword),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.s8),
               _action('Düzenle', widget.onEdit),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.s8),
               _action('Sil', widget.onDelete, danger: true),
             ],
           ),
@@ -821,14 +823,14 @@ class _EntryCardState extends State<_EntryCard> {
   Widget _row(String label, Widget value) {
     final c = context.appColors;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpace.s8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SizedBox(
             width: 78,
             child: Text(label,
-                style: TextStyle(color: c.textSecondary, fontSize: 13)),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
           ),
           Expanded(child: value),
         ],
@@ -843,11 +845,11 @@ class _EntryCardState extends State<_EntryCard> {
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 36),
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
           side: BorderSide(color: c.border),
           foregroundColor: danger ? c.danger : c.textSecondary,
         ),
-        child: Text(label, style: const TextStyle(fontSize: 12)),
+        child: Text(label, style: const TextStyle(fontSize: AppFont.f12)),
       ),
     );
   }
@@ -964,16 +966,16 @@ class _EntryEditorState extends State<_EntryEditor> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
             Text(
               widget.entry == null ? 'Yeni kayıt' : 'Kaydı düzenle',
               style: TextStyle(
                 color: c.textPrimary,
-                fontSize: 18,
+                fontSize: AppFont.f18,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
             TextField(
               controller: _title,
               textCapitalization: TextCapitalization.sentences,
@@ -981,7 +983,7 @@ class _EntryEditorState extends State<_EntryEditor> {
                   const InputDecoration(hintText: 'Başlık (ör. Instagram)'),
               onChanged: (_) => _recalc(),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             TextField(
               controller: _user,
               autocorrect: false,
@@ -990,7 +992,7 @@ class _EntryEditorState extends State<_EntryEditor> {
                   hintText: 'Kullanıcı adı veya e-posta'),
               onChanged: (_) => _recalc(),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             TextField(
               controller: _pass,
               obscureText: _obscure,
@@ -1005,14 +1007,14 @@ class _EntryEditorState extends State<_EntryEditor> {
                   children: [
                     IconButton(
                       tooltip: 'Güçlü parola üret',
-                      icon: const Icon(Icons.autorenew),
+                      icon: const Icon(AppIcons.refreshCw),
                       onPressed: _generate,
                     ),
                     IconButton(
                       tooltip: _obscure ? 'Göster' : 'Gizle',
                       icon: Icon(_obscure
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined),
+                          ? AppIcons.eyeOff
+                          : AppIcons.eye),
                       onPressed: () => setState(() => _obscure = !_obscure),
                     ),
                   ],
@@ -1020,10 +1022,10 @@ class _EntryEditorState extends State<_EntryEditor> {
               ),
             ),
             if (_pass.text.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.s8),
               _StrengthBar(report: _report),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             TextField(
               controller: _url,
               keyboardType: TextInputType.url,
@@ -1031,7 +1033,7 @@ class _EntryEditorState extends State<_EntryEditor> {
               decoration:
                   const InputDecoration(hintText: 'Site adresi (isteğe bağlı)'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             TextField(
               controller: _totp,
               autocorrect: false,
@@ -1039,10 +1041,10 @@ class _EntryEditorState extends State<_EntryEditor> {
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
                 hintText: '2FA gizli anahtarı (isteğe bağlı)',
-                prefixIcon: Icon(Icons.pin_outlined),
+                prefixIcon: Icon(AppIcons.pin),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             TextField(
               controller: _notes,
               maxLines: 3,
@@ -1050,10 +1052,10 @@ class _EntryEditorState extends State<_EntryEditor> {
                   const InputDecoration(hintText: 'Not (isteğe bağlı)'),
             ),
             if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(_error!, style: TextStyle(color: c.danger, fontSize: 13)),
+              const SizedBox(height: AppSpace.s10),
+              Text(_error!, style: TextStyle(color: c.danger, fontSize: AppFont.f13)),
             ],
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpace.s18),
             SizedBox(
               height: 50,
               child: ElevatedButton(
@@ -1102,12 +1104,12 @@ class _StrengthBar extends StatelessWidget {
             );
           }),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.s6),
         Text(
           hint == null
               ? 'Parola gücü: ${report.label}'
               : 'Parola gücü: ${report.label} • $hint',
-          style: TextStyle(color: color, fontSize: 12),
+          style: TextStyle(color: color, fontSize: AppFont.f12),
         ),
       ],
     );

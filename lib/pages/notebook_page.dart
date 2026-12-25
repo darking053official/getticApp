@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'dart:math' show Random;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -360,7 +361,7 @@ class _NotebookBodyState extends State<_NotebookBody> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: const InputDecoration(
                   hintText: 'Notlarda ara...',
-                  prefixIcon: Icon(Icons.search),
+                  prefixIcon: Icon(AppIcons.search),
                 ),
               ),
             ),
@@ -501,7 +502,7 @@ class _NotebookBodyState extends State<_NotebookBody> {
                     tooltip: n.pinned ? 'Sabitlemeyi kaldır' : 'Sabitle',
                     visualDensity: VisualDensity.compact,
                     icon: Icon(
-                      n.pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                      n.pinned ? AppIcons.pin : AppIcons.pin,
                       color: n.pinned ? c.primary : c.textHint,
                       size: 20,
                     ),
@@ -644,14 +645,14 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
           title: Text(widget.note == null ? 'Yeni not' : 'Not'),
           leading: IconButton(
             tooltip: 'Kaydet ve çık',
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(AppIcons.arrowLeft),
             onPressed: _finish,
           ),
           actions: [
             IconButton(
               tooltip: _pinned ? 'Sabitlemeyi kaldır' : 'Sabitle',
               icon: Icon(
-                _pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                _pinned ? AppIcons.pin : AppIcons.pin,
                 color: _pinned ? c.primary : null,
               ),
               onPressed: () => setState(() {
@@ -662,7 +663,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
             if (widget.note != null)
               IconButton(
                 tooltip: 'Sil',
-                icon: const Icon(Icons.delete_outline),
+                icon: const Icon(AppIcons.trash2),
                 onPressed: _askDelete,
               ),
           ],
@@ -694,7 +695,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                 style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14),
                 decoration: InputDecoration(
                   hintText: 'Klasör (isteğe bağlı)',
-                  prefixIcon: Icon(Icons.folder_outlined,
+                  prefixIcon: Icon(AppIcons.folder,
                       color: c.textSecondary, size: 18),
                   filled: false,
                   border: InputBorder.none,

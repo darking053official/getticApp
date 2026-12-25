@@ -1,12 +1,15 @@
 ﻿// ============================================================
 // lib/pages/accessibility_page.dart
+// (.txt olarak verildi. Projeye eklerken adını accessibility_page.dart yapın.)
 // Erişilebilirlik ayarları: yazı boyutu, kalın yazı, yüksek kontrast, hareketi azalt.
+// Ayarlar hesaba bağlı saklanır (AppSettings).
 // ============================================================
 
 import 'package:flutter/material.dart';
 
 import '../core/app_settings.dart';
 import '../core/theme.dart';
+import '../core/design_tokens.dart';
 
 class AccessibilityPage extends StatelessWidget {
   const AccessibilityPage({super.key});
@@ -27,7 +30,7 @@ class AccessibilityPage extends StatelessWidget {
             elevation: 0,
           ),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.s16),
             children: [
               _label(c, 'YAZI BOYUTU'),
               Container(
@@ -57,7 +60,7 @@ class AccessibilityPage extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       child: Text(
                         'Bu bir örnek mesajdır. Yazı boyutunu buradan ayarlayabilirsiniz.',
-                        style: TextStyle(color: c.textPrimary, fontSize: 16 * s.fontScale, height: 1.4),
+                        style: TextStyle(color: c.textPrimary, fontSize: AppFont.f16 * s.fontScale, height: 1.4),
                       ),
                     ),
                   ],
@@ -73,7 +76,7 @@ class AccessibilityPage extends StatelessWidget {
                       activeColor: c.primary,
                       title: Text('Kalın yazı', style: TextStyle(color: c.textPrimary)),
                       subtitle: Text('Metinleri daha belirgin gösterir',
-                          style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
                       value: s.boldText,
                       onChanged: (v) => s.update(() => s.boldText = v),
                     ),
@@ -82,7 +85,7 @@ class AccessibilityPage extends StatelessWidget {
                       activeColor: c.primary,
                       title: Text('Yüksek kontrast', style: TextStyle(color: c.textPrimary)),
                       subtitle: Text('Metin ve arka plan arasındaki farkı artırır',
-                          style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
                       value: s.highContrast,
                       onChanged: (v) => s.update(() => s.highContrast = v),
                     ),
@@ -91,19 +94,19 @@ class AccessibilityPage extends StatelessWidget {
                       activeColor: c.primary,
                       title: Text('Hareketi azalt', style: TextStyle(color: c.textPrimary)),
                       subtitle: Text('Geçiş ve animasyonları kısaltır ya da kapatır',
-                          style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                          style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
                       value: s.reduceMotion,
                       onChanged: (v) => s.update(() => s.reduceMotion = v),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.s16),
               Text(
                 'Bu ayarlar hesabınıza bağlıdır ve tüm cihazlarınızda uygulanır.',
-                style: TextStyle(color: c.textSecondary, fontSize: 12, height: 1.4),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12, height: 1.4),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.s12),
               Center(
                 child: TextButton(
                   onPressed: () => s.update(() {
@@ -123,9 +126,9 @@ class AccessibilityPage extends StatelessWidget {
   }
 
   Widget _label(AppColors c, String t) => Padding(
-        padding: const EdgeInsets.only(left: 4, bottom: 8),
+        padding: const EdgeInsets.only(left: AppSpace.s4, bottom: AppSpace.s8),
         child: Text(t,
-            style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.1)),
+            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11, fontWeight: FontWeight.w700, letterSpacing: 1.1)),
       );
 
   BoxDecoration _box(AppColors c) => BoxDecoration(

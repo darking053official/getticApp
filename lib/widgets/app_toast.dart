@@ -6,8 +6,10 @@
 // ============================================================
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/theme.dart';
+import '../core/design_tokens.dart';
 
 class AppToast {
   AppToast._();
@@ -49,16 +51,16 @@ class AppToast {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  icon ?? (isError ? Icons.error_outline : Icons.check_circle_outline),
+                  icon ?? (isError ? AppIcons.circleAlert : AppIcons.circleCheck),
                   size: 18,
                   color: accent,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.s12),
               Expanded(
                 child: Text(
                   message,
-                  style: TextStyle(color: c.textPrimary, fontSize: 14, height: 1.3),
+                  style: TextStyle(color: c.textPrimary, fontSize: AppFont.f14, height: 1.3),
                 ),
               ),
             ],

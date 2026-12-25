@@ -9,6 +9,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../core/theme.dart';
@@ -85,7 +86,7 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
             'assets/logo.png',
             width: 18,
             height: 18,
-            errorBuilder: (_, __, ___) => Icon(Icons.chat_bubble, size: 16, color: c.primary),
+            errorBuilder: (_, __, ___) => Icon(AppIcons.messageCircle, size: 16, color: c.primary),
           ),
           const SizedBox(width: AppSpace.s8),
           Text(
@@ -103,19 +104,19 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
             ),
           ),
           _WinButton(
-            icon: Icons.remove,
+            icon: AppIcons.minus,
             tooltip: 'Küçült',
             onTap: () => windowManager.minimize(),
             c: c,
           ),
           _WinButton(
-            icon: _maximized ? Icons.filter_none : Icons.crop_square,
+            icon: _maximized ? AppIcons.copy : AppIcons.square,
             tooltip: _maximized ? 'Geri al' : 'Büyüt',
             onTap: _toggleMaximize,
             c: c,
           ),
           _WinButton(
-            icon: Icons.close,
+            icon: AppIcons.x,
             tooltip: 'Kapat',
             danger: true,
             onTap: _closeWindow,

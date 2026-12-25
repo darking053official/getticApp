@@ -9,6 +9,7 @@
 
 import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/security.dart';
@@ -220,6 +221,15 @@ class _LockViewState extends State<_LockView> {
 
     return Scaffold(
       backgroundColor: c.background,
+      appBar: AppBar(
+        backgroundColor: c.background,
+        elevation: 0,
+        leading: IconButton(
+          tooltip: 'Geri',
+          icon: const Icon(AppIcons.arrowLeft),
+          onPressed: () => Navigator.maybePop(context),
+        ),
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -242,7 +252,7 @@ class _LockViewState extends State<_LockView> {
                       child: Image.asset(
                         widget.logoAsset,
                         errorBuilder: (_, __, ___) =>
-                            Icon(Icons.lock_outline, color: c.primary, size: 40),
+                            Icon(AppIcons.lock, color: c.primary, size: 40),
                       ),
                     ),
                   ),
@@ -274,11 +284,11 @@ class _LockViewState extends State<_LockView> {
                     onSubmitted: (_) => _submit(),
                     decoration: InputDecoration(
                       hintText: 'Şifre',
-                      prefixIcon: const Icon(Icons.key_outlined),
+                      prefixIcon: const Icon(AppIcons.key),
                       suffixIcon: IconButton(
                         icon: Icon(_obscure
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined),
+                            ? AppIcons.eyeOff
+                            : AppIcons.eye),
                         onPressed: () => setState(() => _obscure = !_obscure),
                       ),
                     ),
@@ -292,7 +302,7 @@ class _LockViewState extends State<_LockView> {
                       enableSuggestions: false,
                       decoration: const InputDecoration(
                         hintText: 'Şifreyi tekrar gir',
-                        prefixIcon: Icon(Icons.key_outlined),
+                        prefixIcon: Icon(AppIcons.key),
                       ),
                       onSubmitted: (_) => _submit(),
                     ),

@@ -19,6 +19,7 @@ import 'video_trim_page.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import '../services/media_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -257,7 +258,7 @@ class _StoriesTabState extends State<StoriesTab> {
                         padding: const EdgeInsets.only(top: 40),
                         child: Column(
                           children: [
-                            Icon(Icons.auto_stories_outlined, size: 56, color: c.textSecondary),
+                            Icon(AppIcons.bookOpen, size: 56, color: c.textSecondary),
                             const SizedBox(height: AppSpace.s12),
                             Text('Henüz arkadaş hikayesi yok',
                                 style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
@@ -343,7 +344,7 @@ class _StoriesTabState extends State<StoriesTab> {
                         shape: BoxShape.circle,
                         border: Border.all(color: c.background, width: 2),
                       ),
-                      child: const Icon(Icons.add, size: 14, color: Colors.white),
+                      child: const Icon(AppIcons.plus, size: 14, color: Colors.white),
                     ),
                   ),
               ],
@@ -718,7 +719,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.play_circle_fill, color: c.primary, size: 38),
+                      Icon(AppIcons.circlePlay, color: c.primary, size: 38),
                       const SizedBox(height: AppSpace.s4),
                       Text(_mmss(d.durationMs ?? 0), style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
                     ],
@@ -734,7 +735,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
               child: Container(
                 padding: const EdgeInsets.all(3),
                 decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                child: const Icon(Icons.edit, size: 14, color: Colors.white),
+                child: const Icon(AppIcons.pencil, size: 14, color: Colors.white),
               ),
             ),
           ),
@@ -746,7 +747,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
             child: Container(
               padding: const EdgeInsets.all(3),
               decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-              child: const Icon(Icons.close, size: 14, color: Colors.white),
+              child: const Icon(AppIcons.x, size: 14, color: Colors.white),
             ),
           ),
         ),
@@ -883,17 +884,17 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
               IconButton(
                 tooltip: isDesktopShell ? 'Fotoğraf ekle (Ctrl+O)' : 'Fotoğraf ekle',
                 onPressed: _posting ? null : _pickImages,
-                icon: Icon(Icons.image_outlined, color: c.primary),
+                icon: Icon(AppIcons.image, color: c.primary),
               ),
               IconButton(
                 tooltip: 'Video ekle (en fazla 3 dk, 15 MB)',
                 onPressed: _posting ? null : _pickVideo,
-                icon: Icon(Icons.videocam_outlined, color: c.primary),
+                icon: Icon(AppIcons.video, color: c.primary),
               ),
               IconButton(
                 tooltip: 'Müzik ekle (en fazla 3 dk, 15 MB)',
                 onPressed: _posting ? null : _pickMusic,
-                icon: Icon(Icons.music_note_outlined, color: c.primary),
+                icon: Icon(AppIcons.music, color: c.primary),
               ),
             ],
           ),
@@ -908,7 +909,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.music_note, color: c.primary, size: 20),
+                  Icon(AppIcons.music, color: c.primary, size: 20),
                   const SizedBox(width: AppSpace.s8),
                   Expanded(
                     child: Column(
@@ -926,7 +927,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
                   IconButton(
                     tooltip: 'Parçayı kaldır',
                     onPressed: _posting ? null : () => setState(() => _track = null),
-                    icon: Icon(Icons.close, color: c.textSecondary, size: 18),
+                    icon: Icon(AppIcons.x, color: c.textSecondary, size: 18),
                   ),
                 ],
               ),
@@ -938,7 +939,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
             decoration: InputDecoration(
               hintText: 'Not ekle (en fazla $kMaxNoteChars karakter)',
               counterText: '',
-              prefixIcon: Icon(Icons.sticky_note_2_outlined, color: c.textSecondary),
+              prefixIcon: Icon(AppIcons.stickyNote, color: c.textSecondary),
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -973,7 +974,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
           if (_custom)
             TextButton.icon(
               onPressed: _pickAudience,
-              icon: Icon(Icons.edit_outlined, color: c.primary),
+              icon: Icon(AppIcons.pencil, color: c.primary),
               label: Text('Kişileri düzenle', style: TextStyle(color: c.primary)),
             ),
           const SizedBox(height: AppSpace.s10),
@@ -1310,7 +1311,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
     }
     if (_isVideo) {
       if (_videoFailed) {
-        return const Center(child: Icon(Icons.error_outline, color: Colors.white70, size: 48));
+        return const Center(child: Icon(AppIcons.circleAlert, color: Colors.white70, size: 48));
       }
       if (!_videoReady || _video == null) {
         return const Center(child: AppLoader());
@@ -1404,7 +1405,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                   right: AppSpace.s14,
                   child: Row(
                     children: [
-                      const Icon(Icons.music_note, color: Colors.white, size: 16),
+                      const Icon(AppIcons.music, color: Colors.white, size: 16),
                       const SizedBox(width: AppSpace.s4),
                       Expanded(
                         child: Text(
@@ -1470,14 +1471,14 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                     if (widget.isMine) ...[
                       TextButton.icon(
                         onPressed: _showViewers,
-                        icon: const Icon(Icons.visibility_outlined, color: Colors.white),
+                        icon: const Icon(AppIcons.eye, color: Colors.white),
                         label: Text('${cur['views'] ?? 0}', style: const TextStyle(color: Colors.white)),
                       ),
-                      IconButton(onPressed: _delete, icon: Icon(Icons.delete_outline, color: c.danger)),
+                      IconButton(onPressed: _delete, icon: Icon(AppIcons.trash2, color: c.danger)),
                     ],
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close, color: Colors.white),
+                      icon: const Icon(AppIcons.x, color: Colors.white),
                     ),
                   ],
                 ),
@@ -1789,7 +1790,7 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                 style: TextStyle(color: c.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Müzik ara',
-                  prefixIcon: Icon(Icons.search, color: c.textSecondary),
+                  prefixIcon: Icon(AppIcons.search, color: c.textSecondary),
                 ),
               ),
             ),
@@ -1814,7 +1815,7 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                                 final ok = t['_ok'] == true;
                                 return ListTile(
                                   leading: IconButton(
-                                    icon: Icon(playing ? Icons.stop_circle_outlined : Icons.play_circle_outline,
+                                    icon: Icon(playing ? AppIcons.circleStop : AppIcons.circlePlay,
                                         color: c.primary, size: 32),
                                     onPressed: () => _togglePreview(t),
                                   ),
@@ -1831,7 +1832,7 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12),
                                   ),
-                                  trailing: Icon(ok ? Icons.chevron_right : Icons.block,
+                                  trailing: Icon(ok ? AppIcons.chevronRight : AppIcons.ban,
                                       color: ok ? c.primary : c.textSecondary),
                                   onTap: ok
                                       ? () => _choose(t)

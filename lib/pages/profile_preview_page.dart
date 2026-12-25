@@ -7,6 +7,7 @@
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/theme.dart';
 import '../models/profile.dart';
@@ -212,7 +213,7 @@ class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
               top: 40,
               right: AppSpace.s20,
               child: IconButton(
-                icon: const Icon(Icons.close, color: Colors.white, size: 30),
+                icon: const Icon(AppIcons.x, color: Colors.white, size: 30),
                 onPressed: () => Navigator.pop(ctx),
               ),
             ),
@@ -320,7 +321,7 @@ class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
                     height: 52,
                     child: ElevatedButton.icon(
                       onPressed: (_blocked || _busy) ? null : _openChat,
-                      icon: const Icon(Icons.chat_bubble_outline),
+                      icon: const Icon(AppIcons.messageCircle),
                       label: const Text('Mesaj gönder'),
                     ),
                   ),
@@ -337,7 +338,7 @@ class _ProfilePreviewPageState extends State<ProfilePreviewPage> {
                       children: [
                         ListTile(
                           enabled: !_busy,
-                          leading: Icon(Icons.block, color: _blocked ? c.primary : Colors.orange),
+                          leading: Icon(AppIcons.ban, color: _blocked ? c.primary : Colors.orange),
                           title: Text(_blocked ? 'Engeli kaldır' : 'Kullanıcıyı engelle',
                               style: TextStyle(color: c.textPrimary)),
                           subtitle: Text(

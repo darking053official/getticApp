@@ -10,6 +10,7 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../services/media_picker.dart';
 
 import '../core/theme.dart';
@@ -215,7 +216,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
               backgroundColor: context.appColors.surface,
               backgroundImage: _avatar != null ? FileImage(_avatar!) : null,
               child: _avatar == null
-                  ? Icon(Icons.camera_alt, color: context.appColors.textSecondary)
+                  ? Icon(AppIcons.camera, color: context.appColors.textSecondary)
                   : null,
             ),
           ),
@@ -269,7 +270,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
             backgroundColor: context.appColors.surface,
             side: BorderSide(color: context.appColors.border),
             deleteIcon:
-                Icon(Icons.close, size: 16, color: context.appColors.textSecondary),
+                Icon(AppIcons.x, size: 16, color: context.appColors.textSecondary),
             onDeleted: _creating ? null : () => _toggle(u),
           );
         }).toList(),
@@ -286,7 +287,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
         style: TextStyle(color: context.appColors.textPrimary),
         decoration: InputDecoration(
           hintText: 'Kullanıcı ara (en az 2 harf)',
-          prefixIcon: Icon(Icons.search, color: context.appColors.textSecondary),
+          prefixIcon: Icon(AppIcons.search, color: context.appColors.textSecondary),
         ),
         onChanged: _onSearchChanged,
       ),
@@ -329,7 +330,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
           title: Text(u.username,
               style: TextStyle(color: context.appColors.textPrimary)),
           trailing: Icon(
-            isOn ? Icons.check_circle : Icons.add_circle_outline,
+            isOn ? AppIcons.circleCheck : AppIcons.circlePlus,
             color: isOn ? context.appColors.primary : context.appColors.textSecondary,
           ),
           onTap: () => _toggle(u),

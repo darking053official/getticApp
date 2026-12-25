@@ -10,6 +10,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -740,30 +741,30 @@ class _GroupCallPageState extends State<GroupCallPage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          _ctrl(c, _muted ? Icons.mic_off : Icons.mic, _toggleMute, active: _muted),
+                          _ctrl(c, _muted ? AppIcons.micOff : AppIcons.mic, _toggleMute, active: _muted),
                           const SizedBox(width: AppSpace.s12),
-                          _ctrl(c, Icons.graphic_eq, _toggleNoise, active: _noiseSuppression),
+                          _ctrl(c, AppIcons.audioWaveform, _toggleNoise, active: _noiseSuppression),
                           const SizedBox(width: AppSpace.s12),
-                          _ctrl(c, Icons.bar_chart_rounded, _showStats),
+                          _ctrl(c, AppIcons.chartNoAxesCombined, _showStats),
                           const SizedBox(width: AppSpace.s12),
-                          _ctrl(c, Icons.tune_rounded, () => setState(() => _floatingVisible = !_floatingVisible),
+                          _ctrl(c, AppIcons.slidersHorizontal, () => setState(() => _floatingVisible = !_floatingVisible),
                               active: _floatingVisible),
                           const SizedBox(width: AppSpace.s12),
                           _ctrl(
                             c,
-                            _cameraOn ? (_cameraOff ? Icons.videocam_off : Icons.videocam) : Icons.videocam_outlined,
+                            _cameraOn ? (_cameraOff ? AppIcons.videoOff : AppIcons.video) : AppIcons.video,
                             _toggleCamera,
                             active: _cameraOn && _cameraOff,
                           ),
                           const SizedBox(width: AppSpace.s12),
                           _ctrl(
                             c,
-                            _screenStream != null ? Icons.stop_screen_share : Icons.screen_share,
+                            _screenStream != null ? AppIcons.screenShareOff : AppIcons.screenShare,
                             _toggleScreen,
                             active: _screenStream != null,
                           ),
                           const SizedBox(width: AppSpace.s12),
-                          _ctrl(c, Icons.call_end, _hangUp, danger: true),
+                          _ctrl(c, AppIcons.phoneOff, _hangUp, danger: true),
                         ],
                       ),
                     ),
@@ -854,7 +855,7 @@ class _GroupCallPageState extends State<GroupCallPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (muted)
-                    const Icon(Icons.mic_off, size: 12, color: Colors.white),
+                    const Icon(AppIcons.micOff, size: 12, color: Colors.white),
                   if (muted) const SizedBox(width: 4),
                   Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
                 ],

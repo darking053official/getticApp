@@ -7,6 +7,7 @@
 
 import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -66,9 +67,9 @@ class _SessionsPageState extends State<SessionsPage> {
   IconData _deviceIcon(String? ua) {
     final s = (ua ?? '').toLowerCase();
     if (s.contains('android') || s.contains('iphone') || s.contains('ios')) {
-      return Icons.smartphone_outlined;
+      return AppIcons.smartphone;
     }
-    return Icons.computer_outlined;
+    return AppIcons.monitor;
   }
 
   Future<bool> _confirm(String text) async {
@@ -133,7 +134,7 @@ class _SessionsPageState extends State<SessionsPage> {
         backgroundColor: c.background,
         elevation: 0,
         actions: [
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+          IconButton(onPressed: _load, icon: const Icon(AppIcons.refreshCw)),
         ],
       ),
       body: _loading
@@ -204,7 +205,7 @@ class _SessionsPageState extends State<SessionsPage> {
                     const SizedBox(height: AppSpace.s8),
                     OutlinedButton.icon(
                       onPressed: _revokeOthers,
-                      icon: Icon(Icons.logout, color: c.danger),
+                      icon: Icon(AppIcons.logOut, color: c.danger),
                       label: Text('Diğer tüm oturumları kapat', style: TextStyle(color: c.danger)),
                     ),
                   ],

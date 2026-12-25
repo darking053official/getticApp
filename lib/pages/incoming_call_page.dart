@@ -5,8 +5,10 @@
 // ============================================================
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/theme.dart';
+import '../core/design_tokens.dart';
 
 class IncomingCallPage extends StatelessWidget {
   final String fromName;
@@ -41,13 +43,13 @@ class IncomingCallPage extends StatelessWidget {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s32, vertical: AppSpace.s24),
             child: Column(
               children: [
                 const SizedBox(height: 48),
                 Text(
                   video ? 'Görüntülü arama' : 'Sesli arama',
-                  style: TextStyle(color: c.textSecondary, fontSize: 14),
+                  style: TextStyle(color: c.textSecondary, fontSize: AppFont.f14),
                 ),
                 const Spacer(),
                 CircleAvatar(
@@ -61,7 +63,7 @@ class IncomingCallPage extends StatelessWidget {
                         fontWeight: FontWeight.w600),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpace.s24),
                 Text(
                   fromName,
                   textAlign: TextAlign.center,
@@ -70,7 +72,7 @@ class IncomingCallPage extends StatelessWidget {
                       fontSize: 26,
                       fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.s8),
                 Text(
                   'arıyor',
                   style: TextStyle(color: c.textSecondary, fontSize: 15),
@@ -80,20 +82,20 @@ class IncomingCallPage extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     _actionButton(
-                      icon: Icons.call_end,
+                      icon: AppIcons.phoneOff,
                       label: 'Reddet',
                       color: c.danger,
                       onTap: onDecline,
                     ),
                     _actionButton(
-                      icon: video ? Icons.videocam : Icons.call,
+                      icon: video ? AppIcons.video : AppIcons.phone,
                       label: 'Cevapla',
                       color: c.online,
                       onTap: onAccept,
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpace.s24),
               ],
             ),
           ),
@@ -124,8 +126,8 @@ class IncomingCallPage extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 14)),
+        const SizedBox(height: AppSpace.s10),
+        Text(label, style: const TextStyle(color: Colors.white70, fontSize: AppFont.f14)),
       ],
     );
   }

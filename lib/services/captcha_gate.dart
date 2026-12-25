@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../core/theme.dart';
+import '../core/design_tokens.dart';
 
 const String kTurnstileSiteKey = '0x4AAAAAAFS3vgW1pXHXHKOn';
 
@@ -103,16 +104,16 @@ class _CaptchaSheetState extends State<_CaptchaSheet> {
         height: 360,
         child: Column(
           children: [
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             Text(
               'Güvenlik doğrulaması',
               style: TextStyle(
                 color: context.appColors.textPrimary,
-                fontSize: 16,
+                fontSize: AppFont.f16,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             Expanded(child: WebViewWidget(controller: _controller)),
           ],
         ),

@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme.dart';
 import 'web_crypto.dart';
+import '../core/design_tokens.dart';
 
 class ChatLock {
   ChatLock._();
@@ -30,6 +31,10 @@ class ChatLock {
 
   /// Bu oturumda PIN ile açılmış sohbetler (uygulama arka plana gidince temizlenir).
   final Set<String> _sessionUnlocked = {};
+
+  /// Uygulama arka plana gidince zaman damgası. Bu süre içinde dönülürse PIN tekrar sorulmaz.
+  DateTime? _pausedAt;
+  static const Duration _grace = Duration(minutes: 5);
 
   // ---------- Kilitli sohbet listesi ----------
 
@@ -92,12 +97,23 @@ class ChatLock {
   // ---------- Oturum ----------
 
   /// Uygulama arka plana gidince çağrılır: bir sonraki açılışta PIN yeniden sorulur.
-  void lockSession() => _sessionUnlocked.clear();
+  void lockSession() => _pausedAt = DateTime.now();
+
+  /// Arka plandan dönüldüğünde: süre aşıldıysa açık oturumları kapatır.
+  void _expireIfIdle() {
+    final p = _pausedAt;
+    if (p == null) return;
+    if (DateTime.now().difference(p) >= _grace) {
+      _sessionUnlocked.clear();
+    }
+    _pausedAt = null;
+  }
 
   /// Sohbet kilitli değilse ya da bu oturumda açıldıysa true.
   /// Kilitliyse PIN sorar; doğruysa true döner.
   Future<bool> ensureUnlocked(BuildContext context, String convId) async {
     if (!await isLocked(convId)) return true;
+    _expireIfIdle();
     if (_sessionUnlocked.contains(convId)) return true;
     final ok = await askPin(context);
     if (ok) _sessionUnlocked.add(convId);
@@ -227,9 +243,9 @@ class _PinDialogState extends State<_PinDialog> {
             ),
           if (_error != null)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.only(top: AppSpace.s6),
               child: Text(_error!,
-                  style: TextStyle(color: c.danger, fontSize: 13)),
+                  style: TextStyle(color: c.danger, fontSize: AppFont.f13)),
             ),
         ],
       ),
