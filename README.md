@@ -5,7 +5,7 @@
 <h1 align="center">Gettic - <q>Gizlilik önce gelir.</q></h1>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.8-blue">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-blue">
 </p>
 
 **Gettic**, mesajlarınızın gizli kaldığı, Türkçe bir mesajlaşma uygulamasıdır. Arkadaşlarınızla yazışırken, grup sohbetleri kurarken, fotoğraf ve video paylaşırken, sesli ve görüntülü görüşme yaparken mesajlarınızın içeriğini yalnızca siz ve karşı taraf görebilir. Gettic'in sunucuları mesajlarınızın içeriğini okuyamaz.
