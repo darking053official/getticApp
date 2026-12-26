@@ -9,6 +9,8 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -19,14 +21,15 @@ import '../models/profile.dart';
 import '../services/media_picker.dart';
 import '../services/supabase_service.dart';
 import '../widgets/app_toast.dart';
+import '../core/data_providers.dart';
 
-class ProfilePage extends StatefulWidget {
+class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
   @override
-  State<ProfilePage> createState() => _ProfilePageState();
+  ConsumerState<ProfilePage> createState() => _ProfilePageState();
 }
 
-class _ProfilePageState extends State<ProfilePage> {
+class _ProfilePageState extends ConsumerState<ProfilePage> {
   final _service = SupabaseService();
   final _usernameController = TextEditingController();
   final _statusController = TextEditingController();
@@ -67,7 +70,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _load() async {
     try {
-      final p = await _service.getMyProfile();
+      // Profil veri sağlayıcıdan (data_providers.dart) yenilenir
+      final p = await ref.refresh(myProfileProvider.future);
       final muted = await _loadMuteAll();
       if (!mounted) return;
       setState(() {
@@ -147,18 +151,18 @@ class _ProfilePageState extends State<ProfilePage> {
                 style: TextStyle(color: c.textPrimary, fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 12),
             ListTile(
-              leading: Icon(Icons.photo_library_outlined, color: c.primary),
+              leading: Icon(AppIcons.images, color: c.primary),
               title: Text('Galeriden seç', style: TextStyle(color: c.textPrimary)),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
             ListTile(
-              leading: Icon(Icons.camera_alt_outlined, color: c.primary),
+              leading: Icon(AppIcons.camera, color: c.primary),
               title: Text('Kamera ile çek', style: TextStyle(color: c.textPrimary)),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             if (_profile?.avatarUrl != null)
               ListTile(
-                leading: Icon(Icons.delete_outline, color: c.danger),
+                leading: Icon(AppIcons.trash2, color: c.danger),
                 title: Text('Fotoğrafı kaldır', style: TextStyle(color: c.danger)),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -262,7 +266,7 @@ class _ProfilePageState extends State<ProfilePage> {
               right: 20,
               child: IconButton(
                 tooltip: 'Kapat',
-                icon: const Icon(Icons.close, color: Colors.white, size: 30),
+                icon: const Icon(AppIcons.x, color: Colors.white, size: 30),
                 onPressed: () => Navigator.pop(ctx),
               ),
             ),
@@ -425,19 +429,19 @@ class _ProfilePageState extends State<ProfilePage> {
                   _card(c, [
                     _textField(c,
                         controller: _usernameController,
-                        icon: Icons.alternate_email,
+                        icon: AppIcons.atSign,
                         label: 'Kullanıcı adı',
                         hint: 'kullanici_adi'),
                     _divider(c),
                     _textField(c,
                         controller: _statusController,
-                        icon: Icons.mood_outlined,
+                        icon: AppIcons.smile,
                         label: 'Durum',
                         hint: 'Örn: Kod yazıyorum...'),
                     _divider(c),
                     _textField(c,
                         controller: _bioController,
-                        icon: Icons.info_outline,
+                        icon: AppIcons.info,
                         label: 'Hakkımda',
                         hint: 'Kendinden bahset...',
                         maxLines: 3),
@@ -447,21 +451,21 @@ class _ProfilePageState extends State<ProfilePage> {
                   _sectionHeader('Gizlilik ve bildirimler', c),
                   _card(c, [
                     _switchTile(c,
-                        icon: Icons.visibility_outlined,
+                        icon: AppIcons.eye,
                         title: 'Çevrimiçi durumumu göster',
                         subtitle: 'Kapalıyken çevrimiçi görünmezsin',
                         value: _showOnline,
                         onChanged: (v) => setState(() => _showOnline = v)),
                     _divider(c),
                     _switchTile(c,
-                        icon: Icons.access_time,
+                        icon: AppIcons.clock,
                         title: 'Son görülmemi göster',
                         subtitle: 'Son görülme zamanın gizlenir',
                         value: _showLastSeen,
                         onChanged: (v) => setState(() => _showLastSeen = v)),
                     _divider(c),
                     _switchTile(c,
-                        icon: Icons.done_all,
+                        icon: AppIcons.checkCheck,
                         title: 'Okundu bilgisi',
                         subtitle: 'Kapalıyken mesajlar okundu işaretlenmez',
                         value: AppSettings.instance.showReadReceipts,
@@ -472,7 +476,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         }),
                     _divider(c),
                     _switchTile(c,
-                        icon: Icons.notifications_off_outlined,
+                        icon: AppIcons.bellOff,
                         title: 'Tüm bildirimleri sessize al',
                         subtitle: 'Açıkken sana bildirim gelmez',
                         value: _muteAll,
@@ -486,7 +490,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       padding: const EdgeInsets.all(16),
                       child: Row(
                         children: [
-                          Icon(Icons.calendar_today_outlined, color: c.textSecondary, size: 20),
+                          Icon(AppIcons.calendar, color: c.textSecondary, size: 20),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -545,13 +549,13 @@ class _ProfilePageState extends State<ProfilePage> {
       elevation: 0,
       leading: IconButton(
         tooltip: 'Geri',
-        icon: Icon(Icons.arrow_back, color: c.textPrimary),
+        icon: Icon(AppIcons.arrowLeft, color: c.textPrimary),
         onPressed: () => Navigator.maybePop(context),
       ),
       actions: [
         IconButton(
           tooltip: 'Profili paylaş',
-          icon: Icon(Icons.share_outlined, color: c.textPrimary),
+          icon: Icon(AppIcons.share2, color: c.textPrimary),
           onPressed: _shareProfile,
         ),
       ],
@@ -626,7 +630,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                     height: 16,
                                     child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                                   )
-                                : const Icon(Icons.camera_alt, size: 20, color: Colors.white),
+                                : const Icon(AppIcons.camera, size: 20, color: Colors.white),
                           ),
                         ),
                       ),
@@ -702,11 +706,11 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
       child: Row(
         children: [
-          _statItem(c, '$_totalConversations', 'Sohbet', Icons.chat_bubble_outline),
+          _statItem(c, '$_totalConversations', 'Sohbet', AppIcons.messageCircle),
           _statDivider(c),
-          _statItem(c, '$_totalMessages', 'Mesaj', Icons.message_outlined),
+          _statItem(c, '$_totalMessages', 'Mesaj', AppIcons.messageCircle),
           _statDivider(c),
-          _statItem(c, '${_memberDays()}', 'Gün', Icons.calendar_today_outlined),
+          _statItem(c, '${_memberDays()}', 'Gün', AppIcons.calendar),
         ],
       ),
     );

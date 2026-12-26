@@ -7,20 +7,22 @@
 import '../widgets/app_loader.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/data_providers.dart';
 
 import '../core/theme.dart';
 import '../services/safety_service.dart';
 import '../core/design_tokens.dart';
 
-class BlockedUsersPage extends StatefulWidget {
+class BlockedUsersPage extends ConsumerStatefulWidget {
   const BlockedUsersPage({super.key});
 
   @override
-  State<BlockedUsersPage> createState() => _BlockedUsersPageState();
+  ConsumerState<BlockedUsersPage> createState() => _BlockedUsersPageState();
 }
 
-class _BlockedUsersPageState extends State<BlockedUsersPage> {
+class _BlockedUsersPageState extends ConsumerState<BlockedUsersPage> {
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
   String? _error;
@@ -37,10 +39,8 @@ class _BlockedUsersPageState extends State<BlockedUsersPage> {
       _error = null;
     });
     try {
-      final res = await Supabase.instance.client.rpc('my_blocked_users');
-      final list = (res as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
+      // Liste veri sağlayıcıdan yenilenir
+      final list = await ref.refresh(blockedUsersProvider.future);
       if (mounted) setState(() {
         _items = list;
         _loading = false;

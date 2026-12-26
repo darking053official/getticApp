@@ -7,21 +7,23 @@
 
 import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/data_providers.dart';
 
 import '../core/theme.dart';
 import '../core/design_tokens.dart';
 
-class SessionsPage extends StatefulWidget {
+class SessionsPage extends ConsumerStatefulWidget {
   const SessionsPage({super.key});
 
   @override
-  State<SessionsPage> createState() => _SessionsPageState();
+  ConsumerState<SessionsPage> createState() => _SessionsPageState();
 }
 
-class _SessionsPageState extends State<SessionsPage> {
+class _SessionsPageState extends ConsumerState<SessionsPage> {
   List<Map<String, dynamic>> _sessions = [];
   bool _loading = true;
   String? _error;
@@ -38,10 +40,11 @@ class _SessionsPageState extends State<SessionsPage> {
       _error = null;
     });
     try {
-      final rows = await Supabase.instance.client.rpc('my_sessions') as List;
+      // Oturum listesi veri sağlayıcıdan yenilenir
+      final rows = await ref.refresh(mySessionsProvider.future);
       if (!mounted) return;
       setState(() {
-        _sessions = rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _sessions = rows;
         _loading = false;
       });
     } catch (e) {

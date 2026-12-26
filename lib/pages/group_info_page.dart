@@ -10,11 +10,13 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../services/media_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme.dart';
+import '../core/data_providers.dart';
 import '../services/meet_service.dart';
 import '../models/profile.dart';
 import 'profile_preview.dart';
@@ -26,7 +28,7 @@ import '../widgets/app_toast.dart';
 const String kGroupLeft = '__left__';
 const String _kMediaBucket = 'chat-media';
 
-class GroupInfoPage extends StatefulWidget {
+class GroupInfoPage extends ConsumerStatefulWidget {
   final String conversationId;
   final String groupName;
   final String? createdBy;
@@ -39,10 +41,10 @@ class GroupInfoPage extends StatefulWidget {
   });
 
   @override
-  State<GroupInfoPage> createState() => _GroupInfoPageState();
+  ConsumerState<GroupInfoPage> createState() => _GroupInfoPageState();
 }
 
-class _GroupInfoPageState extends State<GroupInfoPage> {
+class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
   final _service = SupabaseService();
   final _storage = StorageService();
   late final TextEditingController _nameController =
@@ -74,7 +76,7 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
   Future<void> _loadAll() async {
     try {
       final info = await _service.getGroupInfo(widget.conversationId);
-      final members = await _service.getGroupMembers(widget.conversationId);
+      final members = await ref.refresh(groupMembersProvider(widget.conversationId).future);
       String? avatar;
       final path = info?['group_avatar_url']?.toString();
       if (path != null && path.isNotEmpty) {
@@ -187,7 +189,7 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
   }
 
   Future<void> _reloadMembers() async {
-    final members = await _service.getGroupMembers(widget.conversationId);
+    final members = await ref.refresh(groupMembersProvider(widget.conversationId).future);
     if (mounted) setState(() => _members = members);
   }
 
@@ -326,7 +328,7 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: Icon(Icons.admin_panel_settings_outlined,
+              leading: Icon(AppIcons.shieldCheck,
                   color: context.appColors.primary),
               title: Text('Yönetici yap',
                   style: TextStyle(color: context.appColors.textPrimary)),

@@ -6,24 +6,26 @@
 
 import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme.dart';
 import '../services/friend_service.dart';
+import '../core/data_providers.dart';
 import '../services/safety_service.dart';
 import '../services/supabase_service.dart';
 import '../models/profile.dart';
 import '../core/design_tokens.dart';
 
-class FriendsPage extends StatefulWidget {
+class FriendsPage extends ConsumerStatefulWidget {
   final int initialTab;
   const FriendsPage({super.key, this.initialTab = 0});
 
   @override
-  State<FriendsPage> createState() => _FriendsPageState();
+  ConsumerState<FriendsPage> createState() => _FriendsPageState();
 }
 
-class _FriendsPageState extends State<FriendsPage> with SingleTickerProviderStateMixin {
+class _FriendsPageState extends ConsumerState<FriendsPage> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 3, vsync: this, initialIndex: widget.initialTab);
   final _service = SupabaseService();
   final _shortCtl = TextEditingController();
@@ -37,6 +39,8 @@ class _FriendsPageState extends State<FriendsPage> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
+    // Arkadaşlık tablosu canlı dinlenir (data_providers.dart)
+    ref.read(friendsRealtimeProvider);
     _loadAll();
   }
 
@@ -51,13 +55,13 @@ class _FriendsPageState extends State<FriendsPage> with SingleTickerProviderStat
   Future<void> _loadAll() async {
     setState(() => _loading = true);
     try {
-      final f = await FriendService.instance.friends();
-      final enriched = await _withProfiles(f);
-      final i = await FriendService.instance.incoming();
+      // Veri sağlayıcılardan (data_providers.dart) yenilenir
+      final friends = await ref.refresh(myFriendsProvider.future);
+      final incoming = await ref.refresh(incomingRequestsProvider.future);
       if (!mounted) return;
       setState(() {
-        _friends = enriched;
-        _incoming = i;
+        _friends = friends;
+        _incoming = incoming;
         _loading = false;
       });
     } catch (e) {

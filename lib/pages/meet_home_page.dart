@@ -9,8 +9,11 @@
 
 import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/data_providers.dart';
 
 import '../core/theme.dart';
 import '../services/meet_service.dart';
@@ -19,14 +22,14 @@ import '../core/design_tokens.dart';
 
 const String _kMeetLogo = 'assets/getticmeet_logo.png';
 
-class MeetHomePage extends StatefulWidget {
+class MeetHomePage extends ConsumerStatefulWidget {
   const MeetHomePage({super.key});
 
   @override
-  State<MeetHomePage> createState() => _MeetHomePageState();
+  ConsumerState<MeetHomePage> createState() => _MeetHomePageState();
 }
 
-class _MeetHomePageState extends State<MeetHomePage> {
+class _MeetHomePageState extends ConsumerState<MeetHomePage> {
   final SupabaseService _service = SupabaseService();
   SupabaseClient get _sb => Supabase.instance.client;
 
@@ -54,13 +57,8 @@ class _MeetHomePageState extends State<MeetHomePage> {
 
     try {
       // Son aramalar
-      final rows = await _sb
-          .from('meet_invites')
-          .select()
-          .or('from_id.eq.$me,to_id.eq.$me')
-          .order('created_at', ascending: false)
-          .limit(50);
-      final history = List<Map<String, dynamic>>.from(rows);
+      // Son aramalar veri sağlayıcıdan yenilenir
+      final history = await ref.refresh(callHistoryProvider.future);
 
       // Geçmişte olup kişiler listesinde olmayan karşı tarafların adlarını getir
       final unknown = <String>{};
@@ -132,7 +130,7 @@ class _MeetHomePageState extends State<MeetHomePage> {
         title: Row(
           children: [
             Image.asset(_kMeetLogo, width: 28, height: 28,
-                errorBuilder: (_, __, ___) => Icon(Icons.videocam, color: c.primary)),
+                errorBuilder: (_, __, ___) => Icon(AppIcons.video, color: c.primary)),
             const SizedBox(width: AppSpace.s10),
             const Text('Gettic Meet'),
           ],
@@ -158,7 +156,7 @@ class _MeetHomePageState extends State<MeetHomePage> {
                         onChanged: (v) => setState(() => _query = v.trim()),
                         decoration: const InputDecoration(
                           hintText: 'Kişi veya arama ara',
-                          prefixIcon: Icon(Icons.search),
+                          prefixIcon: Icon(AppIcons.search),
                         ),
                       ),
                       const SizedBox(height: AppSpace.s16),
@@ -230,7 +228,7 @@ class _MeetHomePageState extends State<MeetHomePage> {
       ),
       child: ListTile(
         leading: Icon(
-          outgoing ? Icons.call_made : Icons.call_received,
+          outgoing ? AppIcons.phoneOutgoing : AppIcons.phoneIncoming,
           color: statusColor,
         ),
         title: Text(_nameOf(otherId),
@@ -241,7 +239,7 @@ class _MeetHomePageState extends State<MeetHomePage> {
         ),
         trailing: IconButton(
           tooltip: 'Tekrar ara',
-          icon: Icon(video ? Icons.videocam_outlined : Icons.call_outlined, color: c.primary),
+          icon: Icon(video ? AppIcons.video : AppIcons.phone, color: c.primary),
           onPressed: () => _call(otherId, video: video),
         ),
       ),

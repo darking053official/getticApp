@@ -15,6 +15,7 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'accessibility_page.dart';
 import '../services/account_service.dart';
@@ -29,6 +30,7 @@ import '../core/app_settings.dart';
 import '../core/constants.dart';
 import '../core/security.dart';
 import '../core/theme.dart';
+import '../core/data_providers.dart';
 import '../core/design_tokens.dart';
 import '../services/update_service.dart';
 import '../widgets/desktop_title_bar.dart';
@@ -54,7 +56,7 @@ import 'profile_page.dart';
 
 const String _kExportPrefix = 'GETTIC-EXPORT-1:';
 
-class SettingsPage extends StatefulWidget {
+class SettingsPage extends ConsumerStatefulWidget {
   /// Sekme olarak gösterildiğinde geri tuşu bu callback'i çağırır.
   /// Push ile açıldığında boş bırakılır.
   final VoidCallback? onBack;
@@ -62,10 +64,10 @@ class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, this.onBack});
 
   @override
-  State<SettingsPage> createState() => _SettingsPageState();
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> {
+class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _service = SupabaseService();
   final AppSettings _s = AppSettings.instance;
 
@@ -125,7 +127,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _loadProfile() async {
     try {
-      final p = await _service.getMyProfile();
+      // Profil veri sağlayıcıdan yenilenir
+      final p = await ref.refresh(myProfileProvider.future);
       if (!mounted) return;
       setState(() {
         _profile = p;
@@ -886,7 +889,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       subtitle: _service.currentUser?.email ?? '',
                       onTap: _changeEmail),
                   _divider(c),
-                  _tile(c, Icons.lock_reset, 'Hesap şifresini sıfırla',
+                  _tile(c, AppIcons.lock, 'Hesap şifresini sıfırla',
                       subtitle: 'E-posta ile sıfırlama bağlantısı al',
                       onTap: _sendPasswordResetEmail),
                   _divider(c),
@@ -1001,7 +1004,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       onTap: () => showBackupSetupDialog(context)),
                   _divider(c),
                   if (_profile?.role == 'admin') ...[
-                    _tile(c, Icons.admin_panel_settings_outlined, 'Yönetici paneli',
+                    _tile(c, AppIcons.shieldCheck, 'Yönetici paneli',
                         subtitle: 'Kullanıcı ara, banla, ban kaldır',
                         onTap: () => Navigator.push(
                             context,
@@ -1127,7 +1130,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       subtitle: '${(_s.fontScale * 100).round()}%',
                       onTap: _showFontDialog),
                   _divider(c),
-                  _tile(c, Icons.system_update_alt, 'Güncellemeleri kontrol et',
+                  _tile(c, AppIcons.download, 'Güncellemeleri kontrol et',
                       subtitle: 'Yeni sürüm varsa indirip kurabilirsiniz',
                       onTap: _checkUpdates),
                   _divider(c),
@@ -1225,7 +1228,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             MaterialPageRoute(builder: (_) => const ShortcutsPage()))),
                     _divider(c),
                   ],
-                  _tile(c, Icons.devices_outlined, 'Açık oturumlar',
+                  _tile(c, AppIcons.smartphone, 'Açık oturumlar',
                       subtitle: 'Hesabınıza bağlı cihazları görün ve kapatın',
                       onTap: () => Navigator.push(context,
                           MaterialPageRoute(builder: (_) => const SessionsPage()))),

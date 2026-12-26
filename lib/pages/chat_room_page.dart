@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -31,6 +32,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_state.dart';
 import '../core/theme.dart';
+import '../core/data_providers.dart';
 import '../core/design_tokens.dart';
 import '../models/message.dart';
 import '../models/profile.dart';
@@ -342,7 +344,7 @@ Future<void> openMailTo(BuildContext context, String email) async {
   }
 }
 
-class ChatRoomPage extends StatefulWidget {
+class ChatRoomPage extends ConsumerStatefulWidget {
   final String conversationId;
   /// Birebir sohbette karşı kullanıcı. Grupta grup adını taşıyan yer tutucu.
   final Profile otherUser;
@@ -359,10 +361,10 @@ class ChatRoomPage extends StatefulWidget {
   });
 
   @override
-  State<ChatRoomPage> createState() => _ChatRoomPageState();
+  ConsumerState<ChatRoomPage> createState() => _ChatRoomPageState();
 }
 
-class _ChatRoomPageState extends State<ChatRoomPage>
+class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
     with WidgetsBindingObserver {
   // ---- Sabitler ----
   static const int _maxUploadBytes = 25 * 1024 * 1024; // 25 MB
@@ -381,12 +383,20 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   final AudioRecorder _audioRecorder = AudioRecorder();
 
   List<Message> _messages = [];
-  StreamSubscription<List<Message>>? _messagesSubscription;
+  ProviderSubscription<AsyncValue<List<Message>>>? _messagesSub;
   RealtimeChannel? _typingChannel;
   RealtimeChannel? _readChannel;
 
   Timer? _typingTimer;
   Timer? _typingDebounce;
+  // Ses kaydı durumu sağlayıcıda (data_providers.dart); aşağıdakiler ona köprü
+  bool get _isRecording => ref.read(recordingProvider).isRecording;
+  set _isRecording(bool v) => ref.read(recordingProvider.notifier).setRecording(v);
+  bool get _isStoppingRecording => ref.read(recordingProvider).isStopping;
+  set _isStoppingRecording(bool v) => ref.read(recordingProvider.notifier).setStopping(v);
+  int get _recordSeconds => ref.read(recordingProvider).seconds;
+  set _recordSeconds(int v) => ref.read(recordingProvider.notifier).setSeconds(v);
+
   Timer? _recordTimer;
   Timer? _markReadDebounce;
   Timer? _readPoll;
@@ -409,15 +419,12 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   bool _showScrollToBottom = false;
   bool _isLoading = true;
   bool _isUploading = false;
-  bool _isRecording = false;
-  bool _isStoppingRecording = false;
   bool _firstLoad = true;
   // Okunmamış ayırıcı
   DateTime? _myLastReadAt;
   bool _lastReadFetched = false;
   bool _unreadJumpHidden = false;
   final GlobalKey _unreadKey = GlobalKey();
-  int _recordSeconds = 0;
   final List<double> _waveBars = [];
   Timer? _waveTimer;
 
@@ -1649,44 +1656,54 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   }
 
   void _subscribeToMessages() {
-    _messagesSubscription =
-        _service.streamMessages(widget.conversationId).listen(
-      (msgs) {
-        if (!mounted) return;
-
-        final myId = _service.currentUser?.id;
-        final wasNearBottom = _isNearBottom();
-        final oldLastId = _messages.isNotEmpty ? _messages.last.id : null;
-        final hasNewLast = msgs.isNotEmpty && msgs.last.id != oldLastId;
-        final lastIsMine = msgs.isNotEmpty && msgs.last.senderId == myId;
-        final lastIsFromOther = msgs.isNotEmpty && !lastIsMine;
-
-        setState(() {
-          _messages = _mergePending(msgs);
-          _isLoading = false;
-          if (hasNewLast && lastIsFromOther) {
-            _isOtherTyping = false;
-            if (!wasNearBottom) _newWhileAway++;
-          }
-        });
-
-        if (_firstLoad) {
-          _firstLoad = false;
-          _settleThenShow();
-        } else if (hasNewLast && (wasNearBottom || lastIsMine)) {
-          _scrollToBottom(animated: false);
-        }
-
-        LocalCache.saveMessages(widget.conversationId, msgs);
-        _markIncomingAsRead(msgs, myId);
-        if (hasNewLast) _loadReactions();
-      },
-      onError: (e) {
-        if (!mounted) return;
-        setState(() => _isLoading = false);
-        _showSnack('Mesajlar yüklenemedi: $e', isError: true);
+    // Mesajlar veri sağlayıcıdan (data_providers.dart) canlı olarak gelir
+    _messagesSub = ref.listenManual<AsyncValue<List<Message>>>(
+      messagesStreamProvider(widget.conversationId),
+      (prev, next) {
+        next.when(
+          data: _onMessages,
+          loading: () {},
+          error: (e, _) {
+            if (!mounted) return;
+            setState(() => _isLoading = false);
+            _showSnack('Mesajlar yüklenemedi: $e', isError: true);
+          },
+        );
       },
     );
+  }
+
+  /// Canlı mesaj güncellemesi: liste, kaydırma ve okundu bilgisi
+  void _onMessages(List<Message> msgs) {
+    if (!mounted) return;
+    if (!mounted) return;
+
+    final myId = _service.currentUser?.id;
+    final wasNearBottom = _isNearBottom();
+    final oldLastId = _messages.isNotEmpty ? _messages.last.id : null;
+    final hasNewLast = msgs.isNotEmpty && msgs.last.id != oldLastId;
+    final lastIsMine = msgs.isNotEmpty && msgs.last.senderId == myId;
+    final lastIsFromOther = msgs.isNotEmpty && !lastIsMine;
+
+    setState(() {
+      _messages = _mergePending(msgs);
+      _isLoading = false;
+      if (hasNewLast && lastIsFromOther) {
+        _isOtherTyping = false;
+        if (!wasNearBottom) _newWhileAway++;
+      }
+    });
+
+    if (_firstLoad) {
+      _firstLoad = false;
+      _settleThenShow();
+    } else if (hasNewLast && (wasNearBottom || lastIsMine)) {
+      _scrollToBottom(animated: false);
+    }
+
+    LocalCache.saveMessages(widget.conversationId, msgs);
+    _markIncomingAsRead(msgs, myId);
+    if (hasNewLast) _loadReactions();
   }
 
   /// Gelen mesaj varsa sohbeti okundu olarak işaretler (en fazla 1 sn'de bir).
@@ -2958,7 +2975,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       _audioRecorder.dispose();
     }
 
-    _messagesSubscription?.cancel();
+    _messagesSub?.close();
     _typingChannel?.unsubscribe();
     _readChannel?.unsubscribe();
     _reactChannel?.unsubscribe();
@@ -2975,6 +2992,7 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   // ==========================================
   @override
   Widget build(BuildContext context) {
+    ref.watch(recordingProvider); // ses kaydı değişince ekranı yenile
     return Scaffold(
       backgroundColor: context.appColors.background,
       resizeToAvoidBottomInset: true,

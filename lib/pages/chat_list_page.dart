@@ -13,6 +13,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +21,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_state.dart';
 import '../core/theme.dart';
+import '../core/data_providers.dart';
 import '../core/design_tokens.dart';
 import '../core/utils.dart';
 import '../models/profile.dart';
@@ -63,11 +65,11 @@ class ChatListCache {
   String? userId;
 }
 
-class ChatListPage extends StatefulWidget {
+class ChatListPage extends ConsumerStatefulWidget {
   const ChatListPage({super.key});
 
   @override
-  State<ChatListPage> createState() => _ChatListPageState();
+  ConsumerState<ChatListPage> createState() => _ChatListPageState();
 }
 
 /// Masaüstü klavye kısayolları
@@ -220,7 +222,7 @@ class _SpinningIconState extends State<_SpinningIcon> with SingleTickerProviderS
   }
 }
 
-class _ChatListPageState extends State<ChatListPage>
+class _ChatListPageState extends ConsumerState<ChatListPage>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   final _service = SupabaseService();
   final _searchController = TextEditingController();
@@ -734,7 +736,8 @@ class _ChatListPageState extends State<ChatListPage>
     }
 
     try {
-      final data = await _service.getMyConversationsWithUnread();
+      // Veri sağlayıcıdan (data_providers.dart) yenilenir; önbellek ve kuyruk mantığı aynı
+      final data = await ref.refresh(chatConversationsProvider.future);
       _lastReloadAt = DateTime.now();
       if (!mounted) return;
 

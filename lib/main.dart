@@ -30,6 +30,7 @@ import 'package:window_manager/window_manager.dart';
 import 'widgets/desktop_title_bar.dart';
 
 import 'core/app_settings.dart';
+import 'core/data_providers.dart';
 import 'core/app_state.dart';
 import 'core/constants.dart';
 import 'core/security.dart';
@@ -208,12 +209,13 @@ Future<void> _initBackground() async {
 // ==========================================
 // UYGULAMA KÖKÜ
 // ==========================================
-class GetticApp extends StatelessWidget {
+class GetticApp extends ConsumerWidget {
   const GetticApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final s = AppSettings.instance;
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Ayarlar veri sağlayıcıdan izlenir (data_providers.dart)
+    final s = ref.watch(appSettingsProvider);
 
     return ListenableBuilder(
       listenable: s,

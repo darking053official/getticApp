@@ -19,6 +19,7 @@ import 'video_trim_page.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import '../services/media_picker.dart';
@@ -27,6 +28,7 @@ import 'package:video_player/video_player.dart';
 
 import '../core/theme.dart';
 import '../services/friend_service.dart';
+import '../core/data_providers.dart';
 import '../core/design_tokens.dart';
 
 const List<int> kStoryColors = [
@@ -69,14 +71,14 @@ String _timeAgoOf(dynamic iso) {
   return '${d.inHours} sa önce';
 }
 
-class StoriesTab extends StatefulWidget {
+class StoriesTab extends ConsumerStatefulWidget {
   const StoriesTab({super.key});
 
   @override
-  State<StoriesTab> createState() => _StoriesTabState();
+  ConsumerState<StoriesTab> createState() => _StoriesTabState();
 }
 
-class _StoriesTabState extends State<StoriesTab> {
+class _StoriesTabState extends ConsumerState<StoriesTab> {
   final _sb = Supabase.instance.client;
   List<Map<String, dynamic>> _feed = [];
   List<Map<String, dynamic>> _mine = [];
@@ -86,6 +88,8 @@ class _StoriesTabState extends State<StoriesTab> {
   @override
   void initState() {
     super.initState();
+    // Hikaye tablosu canlı dinlenir (data_providers.dart)
+    ref.read(storiesRealtimeProvider);
     _load();
   }
 
@@ -117,14 +121,12 @@ class _StoriesTabState extends State<StoriesTab> {
     unawaited(_loadTrims());
     unawaited(_loadMyAvatar());
     try {
-      final results = await Future.wait<dynamic>([
-        _sb.rpc('feed_stories'),
-        _sb.rpc('my_stories'),
-      ]);
+      final feed = await ref.refresh(feedStoriesProvider.future);
+      final mine = await ref.refresh(myStoriesProvider.future);
       if (!mounted) return;
       setState(() {
-        _feed = (results[0] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        _mine = (results[1] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _feed = feed;
+        _mine = mine;
         _loading = false;
         _loaded = true;
       });

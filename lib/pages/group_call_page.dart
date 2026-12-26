@@ -10,12 +10,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_settings.dart';
 import '../core/design_tokens.dart';
+import '../core/data_providers.dart';
 import '../core/theme.dart';
 import '../services/meet_service.dart';
 import '../widgets/app_loader.dart';
@@ -66,7 +68,7 @@ class _PeerStats {
   int? prevTs;
 }
 
-class _GroupCallPageState extends State<GroupCallPage> {
+class _GroupCallPageState extends ConsumerState<GroupCallPage> {
   SupabaseClient get _sb => Supabase.instance.client;
   String? get _me => _sb.auth.currentUser?.id;
 
@@ -80,21 +82,29 @@ class _GroupCallPageState extends State<GroupCallPage> {
     ],
   };
 
-  bool _muted = false;
-  bool _cameraOff = false;
   bool _ready = false;
   bool _ended = false;
   final Stopwatch _clock = Stopwatch();
   Timer? _tick;
+  // Kontroller sağlayıcıda (data_providers.dart); aşağıdakiler ona köprü
+  bool get _muted => ref.read(groupCallControlsProvider).muted;
+  set _muted(bool v) => ref.read(groupCallControlsProvider.notifier).setMuted(v);
+  bool get _cameraOff => ref.read(groupCallControlsProvider).cameraOff;
+  set _cameraOff(bool v) => ref.read(groupCallControlsProvider.notifier).setCameraOff(v);
+  bool get _noiseSuppression => ref.read(groupCallControlsProvider).noiseSuppression;
+  set _noiseSuppression(bool v) => ref.read(groupCallControlsProvider.notifier).setNoiseSuppression(v);
+  bool get _floatingVisible => ref.read(groupCallControlsProvider).floatingVisible;
+  set _floatingVisible(bool v) => ref.read(groupCallControlsProvider.notifier).setFloatingVisible(v);
+  double get _volume => ref.read(groupCallControlsProvider).volume;
+  set _volume(double v) => ref.read(groupCallControlsProvider.notifier).setVolume(v);
+
   Timer? _levelTimer;
-  final Set<String> _speaking = {};
-  bool _localSpeaking = false;
   MediaStream? _screenStream;
   final RTCVideoRenderer _screenView = RTCVideoRenderer();
-  int? _pingMs;
-  bool _noiseSuppression = AppSettings.instance.callNoiseSuppression;
-  bool _floatingVisible = true;
-  double _volume = 1.0;
+  // Konuşan kişiler ve ms: callLiveProvider'da (data_providers.dart)
+  Set<String> get _speaking => ref.read(callLiveProvider).speaking;
+  bool get _localSpeaking => ref.read(callLiveProvider).localSpeaking;
+  int? get _pingMs => ref.read(callLiveProvider).pingMs;
   final Map<String, _PeerStats> _stats = {};
 
   @override
@@ -110,6 +120,8 @@ class _GroupCallPageState extends State<GroupCallPage> {
   }
 
   Future<void> _start() async {
+    ref.read(groupCallControlsProvider.notifier).reset();
+    ref.read(callLiveProvider.notifier).reset();
     final me = _me;
     if (me == null || widget.members.length > kGroupMaxParticipants) {
       _fail('Grup araması başlatılamadı');
@@ -417,15 +429,12 @@ class _GroupCallPageState extends State<GroupCallPage> {
     }
     final localSpeak = !_muted && localLevel > 0.02;
     if (!mounted) return;
-    if (pingMax != _pingMs) setState(() => _pingMs = pingMax);
-    if (localSpeak != _localSpeaking || speaking.length != _speaking.length || !speaking.containsAll(_speaking)) {
-      setState(() {
-        _speaking
-          ..clear()
-          ..addAll(speaking);
-        _localSpeaking = localSpeak;
-      });
-    }
+    // Değer değişmediyse sağlayıcı güncellenmez
+    ref.read(callLiveProvider.notifier).update(
+          speaking: speaking,
+          localSpeaking: localSpeak,
+          pingMs: pingMax,
+        );
   }
 
   /// Sesli aramada sonradan kamera açar ve karşı tarafla yeniden anlaşır
@@ -679,6 +688,8 @@ class _GroupCallPageState extends State<GroupCallPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(callLiveProvider); // konuşma ve ms değişince ekranı yenile
+    ref.watch(groupCallControlsProvider); // kontroller değişince ekranı yenile
     final c = context.appColors;
     final tiles = <Widget>[
       _tile(c, _localView, 'Sen', mirror: true, muted: _muted, cameraOff: _cameraOff, speaking: _localSpeaking),
