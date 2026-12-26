@@ -1411,7 +1411,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
     final total = _unreadDirect + _unreadGroups;
     final items = <_NavSpec>[
       _NavSpec('Sohbetler', AppIcons.messageCircle, AppIcons.messageCircle, badge: total),
-      const _NavSpec('Durum', AppIcons.bookOpen, AppIcons.bookOpen),
+      const _NavSpec('Sosyal', AppIcons.bookOpen, AppIcons.bookOpen),
       const _NavSpec('Arşiv', AppIcons.archive, AppIcons.archive),
       const _NavSpec('Ayarlar', AppIcons.settings, AppIcons.settings),
     ];
@@ -2291,7 +2291,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
     final total = _unreadDirect + _unreadGroups;
     final items = <_NavSpec>[
       _NavSpec('Sohbetler', AppIcons.messageCircle, AppIcons.messageCircle, badge: total),
-      const _NavSpec('Durum', AppIcons.bookOpen, AppIcons.bookOpen),
+      const _NavSpec('Sosyal', AppIcons.bookOpen, AppIcons.bookOpen),
       const _NavSpec('Arşiv', AppIcons.archive, AppIcons.archive),
       const _NavSpec('Ayarlar', AppIcons.settings, AppIcons.settings),
     ];

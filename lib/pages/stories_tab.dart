@@ -233,7 +233,7 @@ class _StoriesTabState extends ConsumerState<StoriesTab> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
                   children: [
-                    Text('Durum', style: TextStyle(color: c.textPrimary, fontSize: 26, fontWeight: FontWeight.w800)),
+                    Text('Sosyal', style: TextStyle(color: c.textPrimary, fontSize: 26, fontWeight: FontWeight.w800)),
                     const SizedBox(height: AppSpace.s4),
                     Text('Arkadaşlarınız ve seçtiğiniz kişiler 24 saat görür.',
                         style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),

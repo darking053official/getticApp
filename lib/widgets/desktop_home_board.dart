@@ -73,7 +73,7 @@ class _WidgetIds {
     todo: 'Yapılacaklar',
     recent: 'Son sohbetler',
     requests: 'Arkadaş istekleri',
-    stories: 'Durum',
+    stories: 'Sosyal',
   };
 }
 
