@@ -813,4 +813,5 @@ class AppIcons {
   static const IconData alarmClockOff = LucideIcons.alarmClockOff;
   static const IconData chartNoAxesCombined = LucideIcons.chartNoAxesCombined;
   static const IconData globe = LucideIcons.globe;
+  static const IconData layers = LucideIcons.layers;
 }

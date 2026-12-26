@@ -1,4 +1,3 @@
-
 // ============================================================
 // lib/main.dart
 // (.txt olarak verildi. Projeye eklerken adını main.dart yapın.)
@@ -19,7 +18,7 @@ import 'dart:io';
 
 import 'package:cryptography_flutter/cryptography_flutter.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -89,13 +88,9 @@ void main() async {
         titleBarStyle: TitleBarStyle.hidden,
       ),
       () async {
-        // Windows'un kendi pencere düğmelerini gizle: yalnızca uygulamanın başlık çubuğu kalsın
-        if (Platform.isWindows) {
-          // Windows: sistem çerçevesi ve düğmeleri tamamen kalkar, yalnızca uygulamanın başlık çubuğu kalır
-          await windowManager.setAsFrameless();
-        } else {
-          await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
-        }
+        // Sistem çerçevesi ve düğmeleri (Windows ve Linux) tamamen kaldırılır;
+        // yalnızca uygulamanın başlık çubuğu kalır. Linux'ta GTK başlığını da kaldırır.
+        await windowManager.setAsFrameless();
         await windowManager.show();
         await windowManager.focus();
       },
@@ -134,7 +129,7 @@ void main() async {
 
   WidgetsBinding.instance.addObserver(_AppLifecycleObserver());
 
-  runApp(const ProviderScope(child: GetticApp()));
+  runApp(const GetticApp());
 
   // Açılıştan sonra arka plan servisleri (uygulamayı beklemez)
   unawaited(_initBackground());
@@ -217,11 +212,13 @@ class GetticApp extends StatelessWidget {
             );
             // Windows ve Linux: uygulamanın kendi başlık çubuğu en üstte
             if (!isDesktopShell) return scaled;
-            return Column(
-              children: [
-                const DesktopTitleBar(),
-                Expanded(child: scaled),
-              ],
+            return WindowResizeFrame(
+              child: Column(
+                children: [
+                  const DesktopTitleBar(),
+                  Expanded(child: scaled),
+                ],
+              ),
             );
           },
           // Türkçe arayüz: tarih/saat seçicileri ve sistem metinleri
@@ -373,7 +370,7 @@ class SplashScreen extends StatelessWidget {
               width: 100,
               height: 100,
               errorBuilder: (_, __, ___) =>
-                  Icon(Icons.message_rounded, size: 100, color: c.primary),
+                  Icon(AppIcons.messageCircle, size: 100, color: c.primary),
             ),
             const SizedBox(height: AppSpace.s24),
             Text(

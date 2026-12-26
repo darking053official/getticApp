@@ -1417,7 +1417,7 @@ class _ChatListPageState extends State<ChatListPage>
     ];
     return Container(
       width: 84,
-      color: c.surface,
+      color: c.background, // başlık çubuğuyla aynı tema arka planı
       child: SafeArea(
         right: false,
         child: Column(

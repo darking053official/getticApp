@@ -17,6 +17,7 @@ import '../services/media_picker.dart';
 import '../widgets/group_avatar.dart';
 import '../widgets/desktop_title_bar.dart';
 import '../widgets/app_toast.dart';
+import '../services/meet_service.dart';
 import 'package:flutter/gestures.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
@@ -1733,6 +1734,56 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       ? (_groupNameOverride ?? widget.groupName ?? widget.otherUser.username)
       : widget.otherUser.username;
 
+  /// Grup araması seçenekleri: sesli ya da görüntülü
+  void _showGroupCallSheet() {
+    final c = context.appColors;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: c.surface,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            ListTile(
+              leading: Icon(AppIcons.phone, color: c.primary),
+              title: Text('Sesli grup araması', style: TextStyle(color: c.textPrimary)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _startGroupCallFromRoom(video: false);
+              },
+            ),
+            ListTile(
+              leading: Icon(AppIcons.video, color: c.primary),
+              title: Text('Görüntülü grup araması', style: TextStyle(color: c.textPrimary)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _startGroupCallFromRoom(video: true);
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Grup üyelerine davet göndererek grup araması başlatır (en fazla 8 kişi)
+  Future<void> _startGroupCallFromRoom({required bool video}) async {
+    final me = _service.currentUser?.id;
+    if (me == null) return;
+    final others = _memberNames.keys.where((id) => id != me).toList();
+    if (others.isEmpty) {
+      _showSnack('Aramak için grupta başka üye yok', isError: true);
+      return;
+    }
+    try {
+      await MeetService.instance.startGroupCall(memberIds: [me, ...others], video: video);
+    } catch (e) {
+      _showSnack('Arama başlatılamadı: $e', isError: true);
+    }
+  }
+
   Future<void> _loadGroupMembers() async {
     final list = await _service.getGroupMembers(widget.conversationId);
     if (!mounted) return;
@@ -2991,6 +3042,12 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       elevation: 0,
       titleSpacing: 0,
       actions: [
+        if (widget.isGroup)
+          IconButton(
+            tooltip: 'Grup araması',
+            icon: Icon(AppIcons.phone, color: context.appColors.textSecondary),
+            onPressed: _showGroupCallSheet,
+          ),
         IconButton(
           tooltip: 'Sohbet ayarları',
           icon: Icon(AppIcons.ellipsisVertical, color: context.appColors.textSecondary),
