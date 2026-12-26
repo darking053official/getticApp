@@ -15,6 +15,8 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
+import 'package:path_provider/path_provider.dart';
 
 import 'package:cryptography_flutter/cryptography_flutter.dart';
 import 'package:flutter/material.dart';
@@ -73,8 +75,40 @@ Future<T?> _safe<T>(String label, Future<T> Function() action,
   }
 }
 
+// Hata günlüğü: hatalar gettic_crash.log dosyasına yazılır, ekranda da görünür.
+Future<void> _logCrash(String where, Object error, StackTrace? stack) async {
+  final line = '[${DateTime.now().toIso8601String()}] $where: $error\n${stack ?? ''}\n\n';
+  debugPrint(line);
+  try {
+    final dir = await getApplicationSupportDirectory();
+    final f = File('${dir.path}/gettic_crash.log');
+    await f.writeAsString(line, mode: FileMode.append, flush: true);
+  } catch (_) {}
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Yakalanmamış hatalar: günlüğe yaz
+  FlutterError.onError = (details) {
+    _logCrash('FlutterError', details.exception, details.stack);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    _logCrash('Platform', error, stack);
+    return true;
+  };
+  // Hata olan widget'ı boş bırakmak yerine hatayı göster
+  ErrorWidget.builder = (details) => Material(
+        color: const Color(0xFF000000),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            'Hata: ${details.exceptionAsString()}',
+            style: const TextStyle(color: Color(0xFFF4F4F5), fontSize: 13),
+          ),
+        ),
+      );
+
   // Pano verileri (hatırlatıcı, not, yapılacaklar) önce yüklenir
   await BoardStore.init();
 
@@ -130,7 +164,7 @@ void main() async {
 
   WidgetsBinding.instance.addObserver(_AppLifecycleObserver());
 
-  runApp(const GetticApp());
+  runApp(const ProviderScope(child: GetticApp()));
 
   // Açılıştan sonra arka plan servisleri (uygulamayı beklemez)
   unawaited(_initBackground());
