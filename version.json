@@ -1,0 +1,57 @@
+{
+  "version": "1.1.0",
+  "build": 11,
+  "mandatory": false,
+  "notes": "Gettic 1.1.0: grup araması, görüşme istatistikleri, ses ayarları ve daha fazlası.",
+  "changelog": {
+    "yeni": [
+      "Grup araması: sesli ve görüntülü, en fazla 8 kişi (sohbet üst çubuğu ve grup bilgisi)",
+      "Birebir sohbette sesli ve görüntülü arama düğmeleri",
+      "Görüşmede kamera açma ve ekran paylaşımı",
+      "Görüşmede gecikme (ms) göstergesi ve bağlantı/yayın istatistikleri paneli",
+      "Görüşmede gürültü engelleme ve yüzen ses kontrolü (sessize alma, ses seviyesi)",
+      "Ayarlarda Ses ayarları sayfası ve mikrofon testi",
+      "Ayarlarda mobil için QR ile giriş bölümü",
+      "Hikaye müziğinde cihazdan ses dosyası seçme",
+      "E-posta adresleri sohbette tıklanabilir, mail uygulamasını açar",
+      "Arkadaşlar listesinde profil fotoğrafı, engelle ve arkadaşlıktan çıkar düğmeleri",
+      "Hikaye ekranında masaüstü kısayolları (Ctrl+Enter paylaşır, Esc geri döner, Ctrl+O fotoğraf seçer)",
+      "Güncellemeden önce sürüm değişiklik listesi (bir kez gösterilir)"
+    ],
+    "değişen": [
+      "Tek tema: AMOLED karanlık (saf siyah zemin), tema paleti ve açık tema kaldırıldı",
+      "Anahtarların topu her iki durumda beyaz",
+      "Simgeler Lucide ile yenilendi, tek yerden (AppIcons) yönetiliyor",
+      "Köşe yuvarlaklıkları artırıldı, düğmeler kapsül",
+      "Sohbet kaydırması: aşağıya sabitleme daha doğru çalışıyor",
+      "Dosya gönderiminde dosyanın özgün adı korunuyor (.bin yerine)",
+      "Bildirim izni: kurulumda gerçek izin durumu gösteriliyor, Android 12 ve altında bildirimler düzeltildi",
+      "Masaüstü başlık çubuğu sadeleşti ve tema arka planıyla uyumlu, kenardan boyutlandırma eklendi",
+      "Linux'ta çerçevesiz pencere desteği iyileştirildi",
+      "Durum sekmesi: profil fotoğrafı, artı düğmesi düzeltildi, sade kart görünümü",
+      "Sohbet ekranında ses kaydı düğmesi sessiz kalmıyor, neden başlamadığını gösteriyor",
+      "Masaüstünde hikaye oluşturma: iki sütunlu düzen"
+    ],
+    "silinen": [
+      "Meet sekmesi (alt gezinme ve masaüstü kenar çubuğu). Aramalar artık sohbet ekranından başlatılıyor",
+      "Tema paleti seçimi ve açık tema seçeneği",
+      "Ayarlardaki \"Sistem temasını kullan\" seçeneği"
+    ]
+  },
+  "windows": {
+    "url": "https://github.com/darking053official/getticApp/releases/download/v1.1.0/gettic-setup.exe",
+    "sha256": "BURAYA_SHA256_WINDOWS"
+  },
+  "linux": {
+    "url": "https://github.com/darking053official/getticApp/releases/download/v1.1.0/gettic-linux.AppImage",
+    "sha256": "BURAYA_SHA256_LINUX"
+  },
+  "android_arm64": {
+    "url": "https://github.com/darking053official/getticApp/releases/download/v1.1.0/gettic-android-arm64.apk",
+    "sha256": "BURAYA_SHA256_ANDROID"
+  },
+  "android_armv7": {
+    "url": "",
+    "sha256": ""
+  }
+}

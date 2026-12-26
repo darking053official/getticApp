@@ -26,6 +26,8 @@ class UpdateInfo {
   final String url;
   final String sha256;
   final bool mandatory;
+  // Değişiklik listesi: {"yeni": [...], "değişen": [...], "silinen": [...]}
+  final Map<String, List<String>> changelog;
   const UpdateInfo({
     required this.version,
     required this.build,
@@ -33,7 +35,20 @@ class UpdateInfo {
     required this.url,
     required this.sha256,
     required this.mandatory,
+    this.changelog = const {},
   });
+}
+
+/// version.json içindeki changelog alanını okur (eksik ya da bozuksa boş döner)
+Map<String, List<String>> parseChangelog(Object? raw) {
+  final out = <String, List<String>>{};
+  if (raw is! Map) return out;
+  raw.forEach((key, value) {
+    if (value is List) {
+      out[key.toString()] = value.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
+    }
+  });
+  return out;
 }
 
 class UpdateService {
@@ -81,6 +96,7 @@ class UpdateService {
       url: url,
       sha256: hash.toLowerCase(),
       mandatory: json['mandatory'] == true,
+      changelog: parseChangelog(json['changelog']),
     );
   }
 
@@ -103,6 +119,29 @@ class UpdateService {
   }
 
   /// Mevcut sürüm metni (ör. 1.0.5+6)
+  // Değişiklik listesi bu sürüm için bir kez gösterilsin diye hatırlanır
+  Future<File> _seenFile() async {
+    final dir = await getApplicationSupportDirectory();
+    return File('${dir.path}/changelog_seen.txt');
+  }
+
+  Future<bool> changelogSeen(String version) async {
+    try {
+      final f = await _seenFile();
+      if (!await f.exists()) return false;
+      return (await f.readAsString()).trim() == version;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> markChangelogSeen(String version) async {
+    try {
+      final f = await _seenFile();
+      await f.writeAsString(version);
+    } catch (_) {}
+  }
+
   Future<String> currentVersionLabel() async {
     final pkg = await PackageInfo.fromPlatform();
     return '${pkg.version}+${pkg.buildNumber}';

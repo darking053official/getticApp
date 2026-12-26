@@ -26,6 +26,25 @@ class _UpdatePageState extends State<UpdatePage> {
   double _progress = 0;
   String? _error;
 
+  @override
+  void initState() {
+    super.initState();
+    // Güncellemeden hemen önce, bu sürüm için bir kez değişiklik listesini göster
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowChangelog());
+  }
+
+  Future<void> _maybeShowChangelog() async {
+    if (widget.info.changelog.isEmpty) return;
+    final seen = await UpdateService.instance.changelogSeen(widget.info.version);
+    if (seen || !mounted) return;
+    await UpdateService.instance.markChangelogSeen(widget.info.version);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _ChangelogDialog(info: widget.info),
+    );
+  }
+
   Future<void> _start() async {
     setState(() {
       _phase = _Phase.downloading;
@@ -186,6 +205,72 @@ class _UpdatePageState extends State<UpdatePage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Sürüm değişiklik listesi: kaydırılabilir; yeni, değişen ve silinen maddeler
+class _ChangelogDialog extends StatelessWidget {
+  final UpdateInfo info;
+  const _ChangelogDialog({required this.info});
+
+  static const _sections = [
+    ('yeni', 'Yeni', AppIcons.circlePlus),
+    ('değişen', 'Değişen', AppIcons.refreshCw),
+    ('silinen', 'Silinen', AppIcons.minus),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    final blocks = <Widget>[];
+    for (final (key, title, icon) in _sections) {
+      final items = info.changelog[key] ?? const <String>[];
+      if (items.isEmpty) continue;
+      blocks.add(Padding(
+        padding: const EdgeInsets.only(top: AppSpace.s12, bottom: AppSpace.s6),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: c.textSecondary),
+            const SizedBox(width: AppSpace.s8),
+            Text(title.toUpperCase(),
+                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11,
+                    fontWeight: FontWeight.w700, letterSpacing: 1.1)),
+          ],
+        ),
+      ));
+      for (final item in items) {
+        blocks.add(Padding(
+          padding: const EdgeInsets.only(left: AppSpace.s24, bottom: AppSpace.s6),
+          child: Text('• $item',
+              style: TextStyle(color: c.textPrimary, fontSize: AppFont.f14, height: 1.4)),
+        ));
+      }
+    }
+    if (blocks.isEmpty && info.notes.isNotEmpty) {
+      blocks.add(Text(info.notes, style: TextStyle(color: c.textPrimary, height: 1.5)));
+    }
+
+    return AlertDialog(
+      backgroundColor: c.surface,
+      title: Text('Sürüm ${info.version} neler değişti?',
+          style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w800)),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 380, maxWidth: 460),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: blocks,
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text('Tamam', style: TextStyle(color: c.primary, fontWeight: FontWeight.w700)),
+        ),
+      ],
     );
   }
 }

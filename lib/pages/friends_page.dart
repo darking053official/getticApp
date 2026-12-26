@@ -6,9 +6,11 @@
 
 import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme.dart';
 import '../services/friend_service.dart';
+import '../services/safety_service.dart';
 import '../services/supabase_service.dart';
 import '../models/profile.dart';
 import '../core/design_tokens.dart';
@@ -50,10 +52,11 @@ class _FriendsPageState extends State<FriendsPage> with SingleTickerProviderStat
     setState(() => _loading = true);
     try {
       final f = await FriendService.instance.friends();
+      final enriched = await _withProfiles(f);
       final i = await FriendService.instance.incoming();
       if (!mounted) return;
       setState(() {
-        _friends = f;
+        _friends = enriched;
         _incoming = i;
         _loading = false;
       });
@@ -154,6 +157,75 @@ class _FriendsPageState extends State<FriendsPage> with SingleTickerProviderStat
     );
   }
 
+  /// Arkadaş listesine profil kimliği ve avatar bilgisini ekler (short_id ile)
+  Future<List<Map<String, dynamic>>> _withProfiles(List<Map<String, dynamic>> list) async {
+    final sb = Supabase.instance.client;
+    final out = <Map<String, dynamic>>[];
+    for (final item in list) {
+      final m = Map<String, dynamic>.from(item);
+      final sid = item['short_id'];
+      if (sid != null) {
+        try {
+          final row = await sb
+              .from('profiles')
+              .select('id, avatar_url')
+              .eq('short_id', sid)
+              .maybeSingle();
+          if (row != null) {
+            m['id'] = row['id'];
+            m['avatar_url'] = row['avatar_url'];
+          }
+        } catch (_) {}
+      }
+      out.add(m);
+    }
+    return out;
+  }
+
+  Future<void> _block(String id, String name) async {
+    final ok = await _confirm('$name engellensin mi?', 'Engellenen kişi size mesaj gönderemez ve sizi göremez.', 'Engelle');
+    if (!ok) return;
+    try {
+      await SafetyService.instance.block(id);
+      _toast('$name engellendi');
+      await _loadAll();
+    } catch (e) {
+      _toast('Engellenemedi: $e');
+    }
+  }
+
+  Future<void> _unfriend(String id, String name) async {
+    final ok = await _confirm('Arkadaşlıktan çıkarılsın mı?', '$name arkadaş listenizden çıkarılacak.', 'Çıkar');
+    if (!ok) return;
+    try {
+      await FriendService.instance.remove(id);
+      _toast('$name arkadaşlıktan çıkarıldı');
+      await _loadAll();
+    } catch (e) {
+      _toast('Hata: $e');
+    }
+  }
+
+  Future<bool> _confirm(String title, String body, String action) async {
+    final res = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
+        ],
+      ),
+    );
+    return res == true;
+  }
+
+  void _toast(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
   Widget _friendsTab(AppColors c) {
     if (_friends.isEmpty) {
       return Center(
@@ -166,14 +238,42 @@ class _FriendsPageState extends State<FriendsPage> with SingleTickerProviderStat
       itemCount: _friends.length,
       itemBuilder: (_, i) {
         final f = _friends[i];
+        final name = (f['username'] ?? '').toString();
+        final url = f['avatar_url'] as String?;
+        final hasPhoto = url != null && url.isNotEmpty;
+        final id = f['id']?.toString();
         return ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s4),
           leading: CircleAvatar(
-            backgroundColor: c.primary,
-            child: Text((f['username'] ?? '?').toString().substring(0, 1).toUpperCase(),
-                style: const TextStyle(color: Colors.white)),
+            radius: 22,
+            backgroundColor: c.surfaceVariant,
+            backgroundImage: hasPhoto ? NetworkImage(url) : null,
+            child: hasPhoto
+                ? null
+                : Text(
+                    name.isEmpty ? '?' : name.substring(0, 1).toUpperCase(),
+                    style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700),
+                  ),
           ),
-          title: Text((f['username'] ?? '').toString(), style: TextStyle(color: c.textPrimary)),
+          title: Text(name, style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600)),
           subtitle: Text('<@${f['short_id']}>', style: TextStyle(color: c.textSecondary)),
+          trailing: id == null
+              ? null
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Engelle',
+                      icon: Icon(AppIcons.ban, color: c.danger),
+                      onPressed: () => _block(id, name),
+                    ),
+                    IconButton(
+                      tooltip: 'Arkadaşlıktan çıkar',
+                      icon: Icon(AppIcons.userMinus, color: c.textSecondary),
+                      onPressed: () => _unfriend(id, name),
+                    ),
+                  ],
+                ),
         );
       },
     );

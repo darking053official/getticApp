@@ -30,7 +30,6 @@ import 'new_group_page.dart';
 import '../services/chat_lock_service.dart';
 import '../services/chat_cache.dart';
 import 'stories_tab.dart';
-import 'meet_home_page.dart';
 import 'pass_vault_page.dart';
 import 'notebook_page.dart';
 import '../widgets/desktop_home_board.dart';
@@ -244,7 +243,7 @@ class _ChatListPageState extends State<ChatListPage>
   bool _syncing = false;
   bool _updateChecked = false;
   String? _error;
-  int _currentIndex = 0; // 0 Sohbetler, 1 Durum, 2 Meet, 3 Arşiv, 4 Ayarlar
+  int _currentIndex = 0; // 0 Sohbetler, 1 Durum, 2 Arşiv, 3 Ayarlar, 4 Pass, 5 Notebook
 
   RealtimeChannel? _channel;
   Timer? _reloadTimer;
@@ -796,7 +795,7 @@ class _ChatListPageState extends State<ChatListPage>
   void _rebuildView() {
     _schedulePersist();
     final q = _query.trim().toLowerCase();
-    final showArchive = _currentIndex == 3;
+    final showArchive = _currentIndex == 2;
 
     var direct = 0;
     var groups = 0;
@@ -1225,7 +1224,7 @@ class _ChatListPageState extends State<ChatListPage>
   // ==========================================
   @override
   Widget build(BuildContext context) {
-    if (_currentIndex == 4 && !isWideLayout(context)) {
+    if (_currentIndex == 3 && !isWideLayout(context)) {
       return SettingsPage(
         onBack: () => setState(() {
           _currentIndex = 0;
@@ -1235,7 +1234,7 @@ class _ChatListPageState extends State<ChatListPage>
     }
 
     final c = context.appColors;
-    final archive = _currentIndex == 3;
+    final archive = _currentIndex == 2;
 
     return Shortcuts(
       shortcuts: isDesktopShell ? kDesktopShortcuts : const {},
@@ -1251,7 +1250,7 @@ class _ChatListPageState extends State<ChatListPage>
             return null;
           }),
           _SettingsIntent: CallbackAction<_SettingsIntent>(onInvoke: (_) {
-            setState(() { _currentIndex = 4; _rebuildView(); });
+            setState(() { _currentIndex = 3; _rebuildView(); });
             return null;
           }),
           _CloseChatIntent: CallbackAction<_CloseChatIntent>(onInvoke: (_) {
@@ -1367,11 +1366,10 @@ class _ChatListPageState extends State<ChatListPage>
   }
 
   Widget _mainBodyInner(AppColors c, bool archive) {
-    if (_currentIndex == 4 && isWideLayout(context)) return _wideSettingsBody(c);
-    if (_currentIndex == 5 && isWideLayout(context)) return _wideEmbedded(c, const PassVaultPage());
-    if (_currentIndex == 6 && isWideLayout(context)) return _wideEmbedded(c, const NotebookPage());
+    if (_currentIndex == 3 && isWideLayout(context)) return _wideSettingsBody(c);
+    if (_currentIndex == 4 && isWideLayout(context)) return _wideEmbedded(c, const PassVaultPage());
+    if (_currentIndex == 5 && isWideLayout(context)) return _wideEmbedded(c, const NotebookPage());
     if (_currentIndex == 1) return const StoriesTab();
-    if (_currentIndex == 2) return const MeetHomePage();
     if (isWideLayout(context)) return _wideBody(c, archive);
     return SafeArea(
       child: Column(
@@ -1411,7 +1409,6 @@ class _ChatListPageState extends State<ChatListPage>
     final items = <_NavSpec>[
       _NavSpec('Sohbetler', AppIcons.messageCircle, AppIcons.messageCircle, badge: total),
       const _NavSpec('Durum', AppIcons.bookOpen, AppIcons.bookOpen),
-      const _NavSpec('Meet', AppIcons.video, AppIcons.video),
       const _NavSpec('Arşiv', AppIcons.archive, AppIcons.archive),
       const _NavSpec('Ayarlar', AppIcons.settings, AppIcons.settings),
     ];
@@ -1471,8 +1468,8 @@ class _ChatListPageState extends State<ChatListPage>
             );
             }),
             const Spacer(),
-            _railAppItem(c, 'assets/getticpass_logo.png', AppIcons.key, 'Pass', 5),
-            _railAppItem(c, 'assets/getticnotebook_logo.png', AppIcons.notebookPen, 'Notebook', 6),
+            _railAppItem(c, 'assets/getticpass_logo.png', AppIcons.key, 'Pass', 4),
+            _railAppItem(c, 'assets/getticnotebook_logo.png', AppIcons.notebookPen, 'Notebook', 5),
             const SizedBox(height: AppSpace.s8),
           ],
         ),
@@ -1919,7 +1916,7 @@ class _ChatListPageState extends State<ChatListPage>
 
   Widget _buildEmptyState(AppColors c) {
     final searching = _query.trim().isNotEmpty;
-    final archive = _currentIndex == 3;
+    final archive = _currentIndex == 2;
 
     if (searching) {
       return _buildMessageState(c,
@@ -2033,7 +2030,7 @@ class _ChatListPageState extends State<ChatListPage>
     final lastMsg = item['last_message'];
     final unread = (item['unread_count'] as int?) ?? 0;
     final isPinned = _pinnedIds.contains(id);
-    final isArchiveView = _currentIndex == 3;
+    final isArchiveView = _currentIndex == 2;
 
     final username = (otherUser['username'] ?? 'Bilinmeyen').toString();
     final avatarUrl = otherUser['avatar_url']?.toString();
@@ -2292,7 +2289,6 @@ class _ChatListPageState extends State<ChatListPage>
     final items = <_NavSpec>[
       _NavSpec('Sohbetler', AppIcons.messageCircle, AppIcons.messageCircle, badge: total),
       const _NavSpec('Durum', AppIcons.bookOpen, AppIcons.bookOpen),
-      const _NavSpec('Meet', AppIcons.video, AppIcons.video),
       const _NavSpec('Arşiv', AppIcons.archive, AppIcons.archive),
       const _NavSpec('Ayarlar', AppIcons.settings, AppIcons.settings),
     ];

@@ -1734,6 +1734,19 @@ class _ChatRoomPageState extends State<ChatRoomPage>
       ? (_groupNameOverride ?? widget.groupName ?? widget.otherUser.username)
       : widget.otherUser.username;
 
+  /// Birebir sohbette sesli ya da görüntülü arama başlatır
+  Future<void> _startDirectCall({required bool video}) async {
+    try {
+      await MeetService.instance.startCall(
+        toId: widget.otherUser.id,
+        toName: widget.otherUser.username,
+        video: video,
+      );
+    } catch (e) {
+      _showSnack('Arama başlatılamadı: $e', isError: true);
+    }
+  }
+
   /// Grup araması seçenekleri: sesli ya da görüntülü
   void _showGroupCallSheet() {
     final c = context.appColors;
@@ -2474,11 +2487,19 @@ class _ChatRoomPageState extends State<ChatRoomPage>
   // SES KAYDI
   // ==========================================
   Future<void> _startRecording() async {
-    if (_isRecording || _isStoppingRecording || _isUploading) return;
+    // Sessiz çıkış olmasın: neden başlamadığını kullanıcıya göster
+    if (_isRecording) return;
+    if (_isUploading) {
+      _showSnack('Önceki yükleme bitince tekrar deneyin');
+      return;
+    }
+    if (_isStoppingRecording) {
+      _isStoppingRecording = false; // takılı kalmış bayrağı sıfırla
+    }
 
     try {
       if (!await _audioRecorder.hasPermission()) {
-        _showSnack('Mikrofon izni gerekli', isError: true);
+        _showSnack('Mikrofon izni gerekli. Ayarlardan mikrofona izin verin.', isError: true);
         return;
       }
 
@@ -2526,7 +2547,9 @@ class _ChatRoomPageState extends State<ChatRoomPage>
         if (_recordSeconds >= _maxRecordSeconds) _stopRecording();
       });
     } catch (e) {
-      _showSnack('Kayıt başlatılamadı: $e', isError: true);
+      // Bu cihazda kayıt desteklenmiyorsa (bazı masaüstü ortamları) ses dosyası seçiciye yönlendir
+      _showSnack('Ses kaydı başlatılamadı. Bir ses dosyası seçebilirsiniz.', isError: true);
+      if (isDesktopShell) await _pickAudioFile();
     }
   }
 
@@ -3048,6 +3071,18 @@ class _ChatRoomPageState extends State<ChatRoomPage>
             icon: Icon(AppIcons.phone, color: context.appColors.textSecondary),
             onPressed: _showGroupCallSheet,
           ),
+        if (!widget.isGroup) ...[
+          IconButton(
+            tooltip: 'Sesli arama',
+            icon: Icon(AppIcons.phone, color: context.appColors.textSecondary),
+            onPressed: () => _startDirectCall(video: false),
+          ),
+          IconButton(
+            tooltip: 'Görüntülü arama',
+            icon: Icon(AppIcons.video, color: context.appColors.textSecondary),
+            onPressed: () => _startDirectCall(video: true),
+          ),
+        ],
         IconButton(
           tooltip: 'Sohbet ayarları',
           icon: Icon(AppIcons.ellipsisVertical, color: context.appColors.textSecondary),

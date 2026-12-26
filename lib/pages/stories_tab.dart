@@ -101,9 +101,21 @@ class _StoriesTabState extends State<StoriesTab> {
     } catch (_) {}
   }
 
+  String? _myAvatar; // kendi profil fotoğrafı
+
+  Future<void> _loadMyAvatar() async {
+    final me = _sb.auth.currentUser?.id;
+    if (me == null) return;
+    try {
+      final row = await _sb.from('profiles').select('avatar_url').eq('id', me).maybeSingle();
+      if (mounted && row != null) setState(() => _myAvatar = row['avatar_url'] as String?);
+    } catch (_) {}
+  }
+
   Future<void> _load() async {
     if (!_loaded) setState(() => _loading = true);
     unawaited(_loadTrims());
+    unawaited(_loadMyAvatar());
     try {
       final results = await Future.wait<dynamic>([
         _sb.rpc('feed_stories'),
@@ -204,7 +216,7 @@ class _StoriesTabState extends State<StoriesTab> {
         backgroundColor: c.primary,
         foregroundColor: Colors.white,
         onPressed: _openComposer,
-        icon: const Icon(Icons.add_a_photo_outlined),
+        icon: const Icon(AppIcons.camera),
         label: const Text('Hikaye ekle'),
       ),
       body: SafeArea(
@@ -224,7 +236,18 @@ class _StoriesTabState extends State<StoriesTab> {
                     Text('Arkadaşlarınız ve seçtiğiniz kişiler 24 saat görür.',
                         style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
                     const SizedBox(height: AppSpace.s18),
-                    SizedBox(
+                    Text('HİKAYELER',
+                        style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11,
+                            fontWeight: FontWeight.w700, letterSpacing: 1.1)),
+                    const SizedBox(height: AppSpace.s10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s14),
+                      decoration: BoxDecoration(
+                        color: c.surface,
+                        borderRadius: AppR.r16,
+                        border: Border.all(color: c.border.withOpacity(0.6)),
+                      ),
+                      child: SizedBox(
                       height: 96,
                       child: ListView(
                         scrollDirection: Axis.horizontal,
@@ -232,11 +255,12 @@ class _StoriesTabState extends State<StoriesTab> {
                           _ring(
                             c,
                             label: 'Senin hikayen',
-                            avatar: null,
+                            avatar: _myAvatar,
                             seen: true,
                             hasStory: _mine.isNotEmpty,
                             onTap: _openMine,
                             addBadge: true,
+                            onAddTap: _openComposer,
                           ),
                           ...groups.map((items) {
                             final first = items.first;
@@ -251,6 +275,7 @@ class _StoriesTabState extends State<StoriesTab> {
                           }),
                         ],
                       ),
+                    ),
                     ),
                     const SizedBox(height: 22),
                     if (groups.isEmpty)
@@ -321,7 +346,8 @@ class _StoriesTabState extends State<StoriesTab> {
       required bool seen,
       required bool hasStory,
       required VoidCallback onTap,
-      bool addBadge = false}) {
+      bool addBadge = false,
+      VoidCallback? onAddTap}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -337,14 +363,18 @@ class _StoriesTabState extends State<StoriesTab> {
                   Positioned(
                     right: -2,
                     bottom: -2,
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        color: c.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: c.background, width: 2),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onAddTap ?? onTap,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: c.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: c.background, width: 2),
+                        ),
+                        child: const Icon(AppIcons.plus, size: 14, color: Colors.white),
                       ),
-                      child: const Icon(AppIcons.plus, size: 14, color: Colors.white),
                     ),
                   ),
               ],
@@ -520,6 +550,30 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
     setState(() => _drafts.add(_Draft(file: file, isVideo: true, durationMs: ms)));
   }
 
+  /// Cihazdan seçilen müziği hikaye deposuna yükler; kimlik "local:<yol>" olur
+  Future<MusicSelection?> _resolveTrack(String uid) async {
+    final t = _track;
+    if (t == null || !t.id.startsWith('pending:')) return t;
+    final src = File(t.id.substring('pending:'.length));
+    final dot = src.path.lastIndexOf('.');
+    final ext = dot >= 0 ? src.path.substring(dot + 1).toLowerCase() : 'm4a';
+    final path = '$uid/music_${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await _sb.storage.from('stories').upload(
+          path,
+          src,
+          fileOptions: FileOptions(contentType: _audioMime(src.path)),
+        );
+    return MusicSelection(
+      id: 'local:$path',
+      title: t.title,
+      artist: t.artist,
+      license: t.license,
+      durationMs: t.durationMs,
+      startMs: t.startMs,
+      clipMs: t.clipMs,
+    );
+  }
+
   Future<void> _pickMusic() async {
     final sel = await pickMusicTrack(context);
     if (sel != null && mounted) setState(() => _track = sel);
@@ -650,13 +704,14 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
     final noteOrNull = note.isEmpty ? null : note;
     try {
       // Müzik bir kez yüklenir, paylaşılan tüm hikayeler aynı dosyayı kullanır
+      final track = await _resolveTrack(uid);
       const String? audioPath = null; // müzik katalogdan (track_id) bağlanır
 
       if (_drafts.isEmpty) {
         await _create(
           kind: 'text', body: body, bg: storyColorToDb(kStoryColors[_colorIndex]), path: null, durationMs: null,
           audience: audience, allowed: allowed, audioPath: audioPath, note: noteOrNull,
-          music: _track?.toJson(),
+          music: track?.toJson(),
         );
       } else {
         for (var i = 0; i < _drafts.length; i++) {
@@ -677,7 +732,7 @@ class _StoryComposerPageState extends State<StoryComposerPage> {
             allowed: allowed,
             audioPath: audioPath,
             note: noteOrNull,
-            music: _track?.toJson(),
+            music: track?.toJson(),
           );
           if (d.isVideo && d.trimEnd != null && sid != null) {
             await _sb.rpc('set_story_trim', params: {
@@ -1107,7 +1162,12 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
     if (id == null) return;
     final p = AudioPlayer();
     try {
-      await p.setSourceUrl('$kAudiusBase/tracks/$id/stream?app_name=$kAudiusApp');
+      final url = await musicStreamUrl(id);
+      if (url == null) {
+        await p.dispose();
+        return;
+      }
+      await p.setSourceUrl(url);
       final start = (cur['music_start_ms'] as num?)?.toInt() ?? 0;
       if (start > 0) await p.seek(Duration(milliseconds: start));
       if (!mounted || token != _token) {
@@ -1521,6 +1581,21 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
 // ============================================================
 const String kAudiusApp = 'gettic';
 const String kAudiusBase = 'https://api.audius.co/v1';
+
+/// Hikaye müziğinin çalınacağı adres.
+/// Katalog parçası: Audius akış adresi. Cihazdan yüklenen dosya: "local:<depo yolu>" (imzalı bağlantı).
+Future<String?> musicStreamUrl(String id) async {
+  if (id.startsWith('local:')) {
+    try {
+      return await Supabase.instance.client.storage
+          .from('stories')
+          .createSignedUrl(id.substring(6), 3600);
+    } catch (_) {
+      return null;
+    }
+  }
+  return '$kAudiusBase/tracks/$id/stream?app_name=$kAudiusApp';
+}
 const int kStoryClipMs = 15000; // hikaye müziği en fazla 15 sn çalar
 
 class MusicSelection {
@@ -1695,10 +1770,36 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
     }
     try {
       await _preview.stop();
-      await _preview.setSourceUrl('$kAudiusBase/tracks/$id/stream?app_name=$kAudiusApp');
+      final url = await musicStreamUrl(id);
+      if (url == null) return;
+      await _preview.setSourceUrl(url);
       await _preview.resume();
       if (mounted) setState(() => _playingId = id);
     } catch (_) {}
+  }
+
+  /// Cihazdan ses dosyası seçer. Yükleme gönderimde yapılır (kimlik "pending:" ile başlar).
+  Future<void> _pickDevice() async {
+    try {
+      await _preview.stop();
+    } catch (_) {}
+    final res = await FilePicker.platform.pickFiles(type: FileType.audio);
+    final f = res?.files.single;
+    if (f == null || f.path == null) return;
+    if (!mounted) return;
+    final title = f.name.replaceAll(RegExp(r'\.[^.]+$'), '');
+    Navigator.pop(
+      context,
+      MusicSelection(
+        id: 'pending:${f.path}',
+        title: title.isEmpty ? 'Ses' : title,
+        artist: 'Cihazdan',
+        license: 'kullanıcı dosyası',
+        durationMs: 0,
+        startMs: 0,
+        clipMs: 15000,
+      ),
+    );
   }
 
   Future<void> _choose(Map<String, dynamic> t) async {
@@ -1841,6 +1942,18 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                                 );
                               },
                             ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s8, AppSpace.s16, AppSpace.s12),
+              child: SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: OutlinedButton.icon(
+                  onPressed: _pickDevice,
+                  icon: Icon(AppIcons.folder, size: 18),
+                  label: const Text('Cihazdan seç'),
+                ),
+              ),
             ),
           ],
         ),
