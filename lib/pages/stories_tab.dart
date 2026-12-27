@@ -9,6 +9,7 @@
 
 import '../widgets/app_loader.dart';
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:io';
 
@@ -214,14 +215,6 @@ class _StoriesTabState extends ConsumerState<StoriesTab> {
 
     return Scaffold(
       backgroundColor: c.background,
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'stories_add',
-        backgroundColor: c.primary,
-        foregroundColor: Colors.white,
-        onPressed: _openComposer,
-        icon: const Icon(AppIcons.camera),
-        label: const Text('Hikaye ekle'),
-      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -239,18 +232,9 @@ class _StoriesTabState extends ConsumerState<StoriesTab> {
                     Text('Arkadaşlarınız ve seçtiğiniz kişiler 24 saat görür.',
                         style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
                     const SizedBox(height: AppSpace.s18),
-                    Text('HİKAYELER',
-                        style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11,
-                            fontWeight: FontWeight.w700, letterSpacing: 1.1)),
-                    const SizedBox(height: AppSpace.s10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s14),
-                      decoration: BoxDecoration(
-                        color: c.surface,
-                        borderRadius: AppR.r16,
-                        border: Border.all(color: c.border.withOpacity(0.6)),
-                      ),
-                      child: SizedBox(
+                    // Instagram tarzı: hikaye halkaları üstte, gönderi akışı altta
+                    const SizedBox(height: AppSpace.s6),
+                    SizedBox(
                       height: 96,
                       child: ListView(
                         scrollDirection: Axis.horizontal,
@@ -279,42 +263,15 @@ class _StoriesTabState extends ConsumerState<StoriesTab> {
                         ],
                       ),
                     ),
-                    ),
-                    const SocialFeedSection(),
-                    const SizedBox(height: 22),
                     if (groups.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(top: 40),
-                        child: Column(
-                          children: [
-                            Icon(AppIcons.bookOpen, size: 56, color: c.textSecondary),
-                            const SizedBox(height: AppSpace.s12),
-                            Text('Henüz arkadaş hikayesi yok',
-                                style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
-                            const SizedBox(height: AppSpace.s6),
-                            Text('Arkadaşlarınız paylaştığında burada görünür.',
-                                textAlign: TextAlign.center, style: TextStyle(color: c.textSecondary)),
-                          ],
-                        ),
+                        padding: const EdgeInsets.only(top: 2, bottom: 4),
+                        child: Text('Arkadaşlarınız hikaye paylaştığında burada görünür.',
+                            style: TextStyle(color: c.textSecondary, fontSize: AppFont.f12)),
                       ),
-                    ...groups.map((items) {
-                      final first = items.first;
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: AppSpace.s10),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s4),
-                          tileColor: c.surface,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          leading: _avatar(c, first['avatar_url'] as String?, first['username'] as String?,
-                              _hasUnseen(items)),
-                          title: Text((first['username'] ?? '').toString(),
-                              style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
-                          subtitle: Text('${items.length} hikaye · ${_timeAgoOf(first['created_at'])}',
-                              style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
-                          onTap: () => _openOwner(items),
-                        ),
-                      );
-                    }),
+                    Divider(color: c.border.withOpacity(0.6), height: 24),
+                    const SocialFeedSection(),
+                    const SizedBox(height: 22),
                   ],
                 ),
               ),
@@ -1808,8 +1765,10 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
 
   Future<void> _choose(Map<String, dynamic> t) async {
     try { await _preview.stop(); } catch (_) {}
-    final durationMs = ((t['duration'] as num).toInt()) * 1000;
-    final maxClip = (durationMs / 1000).clamp(3.0, 30.0).toDouble();
+    // Süre verisi yoksa 30 sn varsay (cast hatası olmasın)
+    final durationMs = ((t['duration'] as num?)?.toInt() ?? 30) * 1000;
+    // Slider'da max > min zorunlu: 3 sn'lik parçada da çökmesin
+    final maxClip = math.max(4.0, (durationMs / 1000).clamp(3.0, 30.0).toDouble());
     var clipSec = (kStoryClipMs / 1000).clamp(3.0, maxClip).toDouble();
     var startSec = 0.0;
     if (!mounted) return;
@@ -1829,9 +1788,9 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                 const SizedBox(height: AppSpace.s14),
                 Text('Başlangıç: ${_mmss((startSec * 1000).round())}'),
                 Slider(
-                  value: startSec,
+                  value: startSec.clamp(0.0, maxStart > 0 ? maxStart : 1.0),
                   min: 0,
-                  max: maxStart,
+                  max: maxStart > 0 ? maxStart : 1.0,
                   onChanged: maxStart <= 0 ? null : (v) => setS(() => startSec = v),
                 ),
                 const SizedBox(height: AppSpace.s6),

@@ -15,6 +15,7 @@ import 'package:intl/intl.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/media_picker.dart';
+import '../services/chat_lock_service.dart';
 import '../widgets/group_avatar.dart';
 import '../widgets/desktop_title_bar.dart';
 import '../widgets/app_toast.dart';
@@ -1093,6 +1094,15 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
     return '$secs sn';
   }
 
+  /// Bu sohbeti / grubu kilitler ya da kilidini kaldırır
+  Future<void> _toggleRoomLock() async {
+    final now = await ChatLock.instance.toggleConversationLock(context, widget.conversationId);
+    if (now == null || !mounted) return;
+    _showSnack(now
+        ? (widget.isGroup ? 'Grup kilitlendi' : 'Sohbet kilitlendi')
+        : 'Kilit kaldırıldı');
+  }
+
   void _showRoomSettings() {
     showModalBottomSheet(
       context: context,
@@ -1112,6 +1122,17 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
                   color: context.appColors.border,
                   borderRadius: AppR.r2,
                 ),
+              ),
+              ListTile(
+                leading: Icon(AppIcons.lock, color: context.appColors.primary),
+                title: Text(widget.isGroup ? 'Grubu kilitle / kilidi kaldır' : 'Sohbeti kilitle / kilidi kaldır',
+                    style: TextStyle(color: context.appColors.textPrimary)),
+                subtitle: Text('Kilitli sohbet her açılışta PIN ister',
+                    style: TextStyle(color: context.appColors.textSecondary)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _toggleRoomLock();
+                },
               ),
               ListTile(
                 leading: Icon(AppIcons.timer, color: context.appColors.primary),
@@ -2521,10 +2542,15 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
       }
 
       final dir = await getTemporaryDirectory();
+      // Masaüstünde WAV (her platformda desteklenir), mobilde AAC/m4a
+      final ext = isDesktopShell ? 'wav' : 'm4a';
       final path =
-          '${dir.path}/audio_${DateTime.now().millisecondsSinceEpoch}.m4a';
+          '${dir.path}/audio_${DateTime.now().millisecondsSinceEpoch}.$ext';
+      final config = isDesktopShell
+          ? const RecordConfig(encoder: AudioEncoder.wav)
+          : const RecordConfig();
 
-      await _audioRecorder.start(const RecordConfig(), path: path);
+      await _audioRecorder.start(config, path: path);
 
       if (!mounted) {
         await _audioRecorder.cancel();
@@ -3295,8 +3321,8 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
                 : Colors.transparent,
             child: _SwipeToReply(
               enabled: !msg.isDeleted,
-              reverse: isMine,
               onReply: () => _startReply(msg),
+              onForward: () => _showForwardSheet(msg),
               child: _buildBubble(msg, isMine, createdAt, grouped: grouped),
             ),
           ),
@@ -3401,6 +3427,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: GestureDetector(
+        onDoubleTap: msg.isDeleted ? null : () => _toggleReaction(msg.id, '❤️'),
         onLongPress: () => _showMessageOptions(msg, isMine),
         child: Container(
           margin: EdgeInsets.only(top: grouped ? 0 : 2, bottom: 0),
@@ -4333,14 +4360,14 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
 // ============================================================
 class _SwipeToReply extends StatefulWidget {
   final Widget child;
-  final VoidCallback onReply;
+  final VoidCallback onReply; // sola kaydır: yanıtla
+  final VoidCallback? onForward; // sağa kaydır: ilet
   final bool enabled;
-  final bool reverse;
   const _SwipeToReply({
     required this.child,
     required this.onReply,
+    this.onForward,
     this.enabled = true,
-    this.reverse = false,
   });
 
   @override
@@ -4349,7 +4376,8 @@ class _SwipeToReply extends StatefulWidget {
 
 class _SwipeToReplyState extends State<_SwipeToReply> {
   static const double _trigger = 56;
-  double _dx = 0;
+  static const double _max = 72;
+  double _dx = 0; // + sağa, - sola
   bool _triggered = false;
 
   void _reset() {
@@ -4363,41 +4391,58 @@ class _SwipeToReplyState extends State<_SwipeToReply> {
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
+    final c = context.appColors;
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onHorizontalDragUpdate: (d) {
-        final delta = widget.reverse ? -d.delta.dx : d.delta.dx;
-        setState(() => _dx = (_dx + delta).clamp(0.0, 72.0).toDouble());
-        if (_dx >= _trigger && !_triggered) {
+        setState(() => _dx = (_dx + d.delta.dx).clamp(-_max, _max).toDouble());
+        if (!_triggered && _dx.abs() >= _trigger) {
           _triggered = true;
           HapticFeedback.selectionClick();
         }
       },
       onHorizontalDragEnd: (_) {
-        if (_triggered) widget.onReply();
+        if (_triggered) {
+          if (_dx > 0) {
+            widget.onForward?.call(); // soldan sağa: ilet
+          } else {
+            widget.onReply(); // sağdan sola: yanıtla
+          }
+        }
         _reset();
       },
       onHorizontalDragCancel: _reset,
       child: Stack(
-        alignment: Alignment.centerLeft,
+        alignment: Alignment.center,
         children: [
-          Positioned(
-            left: widget.reverse ? null : 8,
-            right: widget.reverse ? 8 : null,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: Opacity(
-                opacity: (_dx / _trigger).clamp(0.0, 1.0).toDouble(),
-                child: Icon(AppIcons.reply, color: context.appColors.primary),
+          // Sağa kaydırınca iletme simgesi (sol tarafta belirir)
+          if (_dx > 0)
+            Positioned(
+              left: 8,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: Opacity(
+                  opacity: (_dx / _trigger).clamp(0.0, 1.0).toDouble(),
+                  child: Icon(AppIcons.forward, color: c.primary),
+                ),
               ),
             ),
-          ),
-          Transform.translate(
-            offset: Offset(widget.reverse ? -_dx : _dx, 0),
-            child: widget.child,
-          ),
+          // Sola kaydırınca yanıtla simgesi (sağ tarafta belirir)
+          if (_dx < 0)
+            Positioned(
+              right: 8,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: Opacity(
+                  opacity: (-_dx / _trigger).clamp(0.0, 1.0).toDouble(),
+                  child: Icon(AppIcons.reply, color: c.primary),
+                ),
+              ),
+            ),
+          Transform.translate(offset: Offset(_dx, 0), child: widget.child),
         ],
       ),
     );

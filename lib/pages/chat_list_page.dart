@@ -242,6 +242,8 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
   int _unreadGroups = 0;
 
   String _query = '';
+  // Sohbet filtresi: all | unread | groups | direct | online
+  String _filter = 'all';
   bool _loading = true;
   bool _syncing = false;
   bool _updateChecked = false;
@@ -796,6 +798,67 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
     });
   }
 
+  /// Seçili filtreye uyan sohbet mi?
+  bool _matchesFilter(Map<String, dynamic> conv, bool isGroup, int unread) {
+    switch (_filter) {
+      case 'unread':
+        return unread > 0;
+      case 'groups':
+        return isGroup;
+      case 'direct':
+        return !isGroup;
+      case 'online':
+        final o = conv['other_user'];
+        return !isGroup &&
+            o is Map &&
+            o['status'] == 'online' &&
+            (o['show_online_status'] ?? true) == true;
+      default:
+        return true;
+    }
+  }
+
+  /// Filtre çipleri (yatay kaydırılır)
+  Widget _buildFilterChips(AppColors c) {
+    const items = [
+      ('all', 'Tümü'),
+      ('unread', 'Okunmamış'),
+      ('groups', 'Gruplar'),
+      ('direct', 'Birebir'),
+      ('online', 'Çevrimiçi'),
+    ];
+    return SizedBox(
+      height: 40,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+        children: [
+          for (final (key, label) in items)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpace.s8),
+              child: ChoiceChip(
+                label: Text(label),
+                selected: _filter == key,
+                onSelected: (_) => setState(() {
+                  _filter = key;
+                  _rebuildView();
+                }),
+                selectedColor: c.primary,
+                backgroundColor: c.surface,
+                labelStyle: TextStyle(
+                  color: _filter == key ? Colors.white : c.textSecondary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppFont.f13,
+                ),
+                side: BorderSide(color: c.border),
+                showCheckmark: false,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   void _rebuildView() {
     _schedulePersist();
     final q = _query.trim().toLowerCase();
@@ -828,6 +891,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
             (c['last_message']?['content'] ?? '').toString().toLowerCase();
         if (!name.contains(q) && !last.contains(q)) continue;
       }
+      if (!_matchesFilter(c, isGroup, unread)) continue;
       list.add(c);
     }
 
@@ -1382,6 +1446,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
           _buildHeader(c, archive),
           _buildSyncBar(c),
           _buildSearchBar(c),
+          _buildFilterChips(c),
           const SizedBox(height: AppSpace.s8),
           Expanded(child: _buildList(c)),
         ],
@@ -1606,6 +1671,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
                 _buildHeader(c, archive),
                 _buildSyncBar(c),
                 _buildSearchBar(c),
+                _buildFilterChips(c),
                 const SizedBox(height: AppSpace.s8),
                 Expanded(
                   child: ValueListenableBuilder<DesktopChat?>(
@@ -1980,6 +2046,12 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
           title: 'Sonuç bulunamadı',
           subtitle: '"${_query.trim()}" ile eşleşen sohbet yok.');
     }
+    if (_filter != 'all' && !archive) {
+      return _buildMessageState(c,
+          icon: AppIcons.search,
+          title: 'Bu filtrede sohbet yok',
+          subtitle: 'Filtreyi "Tümü" yaparak tüm sohbetleri görebilirsin.');
+    }
     if (archive) {
       return _buildMessageState(c,
           icon: AppIcons.archive,
@@ -2096,6 +2168,15 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
         lastSeen != null &&
         DateTime.now().toUtc().difference(lastSeen.toUtc()) < const Duration(seconds: 90) &&
         (otherUser['show_online_status'] ?? true) == true;
+    // Avatar çerçevesi: çevrimiçi değilse yok; rahatsız etmeyin kırmızı; boşta sarı; aktif yeşil
+    final presenceMode = (otherUser['mode'] ?? 'active').toString();
+    final Color? presenceColor = !isOnline
+        ? null
+        : presenceMode == 'dnd'
+            ? c.danger
+            : presenceMode == 'idle'
+                ? const Color(0xFFF59E0B)
+                : c.online;
     final timeStr = _timeText(lastMsg);
     final deleted = lastMsg != null && lastMsg['is_deleted'] == true;
 
@@ -2146,6 +2227,12 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
               children: [
                 StoryRingAvatar(
                   userId: (otherUser['id'] ?? '').toString(),
+                  child: Container(
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: presenceColor ?? Colors.transparent, width: 3),
+                  ),
                   child: CircleAvatar(
                     radius: 28,
                     backgroundColor: c.primary,
@@ -2161,21 +2248,8 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
                           )
                         : null,
                   ),
-                ),
-                if (isOnline)
-                  Positioned(
-                    right: 1,
-                    bottom: 1,
-                    child: Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: c.online,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: c.background, width: 1.5),
-                      ),
-                    ),
                   ),
+                ),
                 if (isPinned)
                   Positioned(
                     right: -6,

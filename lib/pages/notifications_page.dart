@@ -73,7 +73,13 @@ class NotificationsPage extends ConsumerWidget {
         Expanded(
           child: list.when(
             loading: () => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            error: (e, _) => Center(child: Text('Bildirimler yüklenemedi', style: TextStyle(color: c.danger))),
+            error: (e, _) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.s16),
+                child: Text('Bildirimler yüklenemedi:\n$e',
+                    textAlign: TextAlign.center, style: TextStyle(color: c.danger, fontSize: AppFont.f12)),
+              ),
+            ),
             data: (items) {
               if (items.isEmpty) {
                 return Center(child: Text('Henüz bildirim yok', style: TextStyle(color: c.textSecondary)));

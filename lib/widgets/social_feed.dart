@@ -31,6 +31,7 @@ class SocialFeedSection extends ConsumerStatefulWidget {
 class _SocialFeedSectionState extends ConsumerState<SocialFeedSection> {
   final _search = TextEditingController();
   String _query = '';
+  bool _showSearch = false;
 
   @override
   void dispose() {
@@ -58,8 +59,10 @@ class _SocialFeedSectionState extends ConsumerState<SocialFeedSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (_showSearch) ...[
         TextField(
           controller: _search,
+          autofocus: true,
           onChanged: (v) => setState(() => _query = v),
           style: TextStyle(color: c.textPrimary),
           decoration: InputDecoration(
@@ -83,12 +86,24 @@ class _SocialFeedSectionState extends ConsumerState<SocialFeedSection> {
           ),
         ),
         const SizedBox(height: AppSpace.s12),
+        ],
         Row(
           children: [
             Expanded(
               child: Text('GÖNDERİLER',
                   style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11,
                       fontWeight: FontWeight.w700, letterSpacing: 1.1)),
+            ),
+            IconButton(
+              tooltip: 'Gönderi ara',
+              onPressed: () => setState(() {
+                _showSearch = !_showSearch;
+                if (!_showSearch) {
+                  _search.clear();
+                  _query = '';
+                }
+              }),
+              icon: Icon(AppIcons.search, color: _showSearch ? c.primary : c.textSecondary, size: 20),
             ),
             TextButton.icon(
               onPressed: () => Navigator.of(context).push(
@@ -637,7 +652,9 @@ class _AudioButtonState extends State<_AudioButton> {
   @override
   Widget build(BuildContext context) {
     final c = context.appColors;
-    return InkWell(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
       onTap: _toggle,
       borderRadius: AppR.r12,
       child: Container(
@@ -653,6 +670,7 @@ class _AudioButtonState extends State<_AudioButton> {
           ),
         ]),
       ),
+    ),
     );
   }
 }

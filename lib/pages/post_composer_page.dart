@@ -6,6 +6,7 @@
 // ============================================================
 
 import 'dart:io';
+import 'dart:math';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +21,9 @@ import '../services/media_picker.dart';
 import 'stories_tab.dart' show MusicSelection, pickMusicTrack;
 
 const int kMaxPostMedia = 5;
+
+/// Kullanıcı yüklemeyi iptal etti
+class _UploadCancelled implements Exception {}
 const int kMaxImageBytes = 15 * 1024 * 1024;
 const int kMaxVideoBytes = 50 * 1024 * 1024;
 const Duration kMaxVideoDuration = Duration(minutes: 3);
@@ -38,6 +42,11 @@ class _PostComposerPageState extends ConsumerState<PostComposerPage> {
   String? _deviceAudioTitle;
   MusicSelection? _catalogTrack;
   bool _busy = false;
+  // Yükleme ilerlemesi (tamamlanan adım / toplam adım) ve iptal
+  int _done = 0;
+  int _total = 0;
+  bool _cancelRequested = false;
+  final List<String> _uploaded = [];
   // Kimler görsün: 'friends' (arkadaşlarım) ya da 'selected' (seçtiğim kişiler)
   String _visibility = 'friends';
   final Set<String> _audience = {};
@@ -48,6 +57,53 @@ class _PostComposerPageState extends ConsumerState<PostComposerPage> {
   void dispose() {
     _caption.dispose();
     super.dispose();
+  }
+
+  /// İptal istenmişse işlemi durdurur (bir sonraki adımda fırlatılır)
+  void _checkCancel() {
+    if (_cancelRequested) throw _UploadCancelled();
+  }
+
+  void _cancel() => setState(() => _cancelRequested = true);
+
+  Widget? _progressBar(AppColors c) {
+    if (!_busy) return null;
+    final value = _total == 0 ? null : (_done / _total).clamp(0.0, 1.0).toDouble();
+    return SafeArea(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s12, AppSpace.s8, AppSpace.s12),
+        decoration: BoxDecoration(color: c.surface, border: Border(top: BorderSide(color: c.border))),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _cancelRequested ? 'İptal ediliyor…' : 'Paylaşılıyor $_done/$_total',
+                    style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _cancelRequested ? null : _cancel,
+                  child: Text('İptal', style: TextStyle(color: c.danger, fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.s6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: value,
+                minHeight: 6,
+                backgroundColor: c.surfaceVariant,
+                color: c.primary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _snack(String msg, {bool error = false}) {
@@ -149,6 +205,17 @@ class _PostComposerPageState extends ConsumerState<PostComposerPage> {
 
   bool _isVideo(File f) => _mime(f.path).startsWith('video/');
 
+  /// Rastgele UUID v4 (gönderi kimliği)
+  String _newUuid() {
+    final r = Random.secure();
+    final b = List<int>.generate(16, (_) => r.nextInt(256));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    final hex = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-'
+        '${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
   Future<void> _publish() async {
     final caption = _caption.text.trim();
     if (caption.isEmpty && _media.isEmpty && !_hasAudio) {
@@ -160,66 +227,90 @@ class _PostComposerPageState extends ConsumerState<PostComposerPage> {
     final uid = _sb.auth.currentUser?.id;
     if (uid == null) return _snack('Oturum bulunamadı', error: true);
 
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _cancelRequested = false;
+      _done = 0;
+      _total = 1 + _media.length + (_visibility == 'selected' && _audience.isNotEmpty ? 1 : 0) + (_deviceAudio != null ? 1 : 0);
+      _uploaded.clear();
+    });
     String? postId;
     try {
       // 1) Gönderi kaydı (katalog sesi doğrudan yazılır)
       final catalogPath = _catalogTrack != null ? 'audius:${_catalogTrack!.id}' : null;
-      final row = await _sb
-          .from('posts')
-          .insert({
-            'author_id': uid,
-            'caption': caption.isEmpty ? null : caption,
-            'audio_title': _catalogTrack?.title ?? _deviceAudioTitle,
-            'audio_path': catalogPath,
-            'visibility': _visibility,
-          })
-          .select('id')
-          .single();
-      postId = row['id'].toString();
+      // Kimliği istemcide üretiyoruz: ekleme sonrası geri okuma (select) gerekmez
+      postId = _newUuid();
+      await _sb.from('posts').insert({
+        'id': postId,
+        'author_id': uid,
+        'caption': caption.isEmpty ? null : caption,
+        'audio_title': _catalogTrack?.title ?? _deviceAudioTitle,
+        'audio_path': catalogPath,
+        'visibility': _visibility,
+      });
+
+      setState(() => _done++);
 
       // 2) Medya yükleme
       for (var i = 0; i < _media.length; i++) {
+        _checkCancel();
         final f = _media[i];
         final path = '$uid/$postId/$i.${_ext(f.path)}';
         await _sb.storage.from('posts').upload(path, f,
             fileOptions: FileOptions(contentType: _mime(f.path)));
+        _uploaded.add(path);
         await _sb.from('post_media').insert({
           'post_id': postId,
           'path': path,
           'kind': _isVideo(f) ? 'video' : 'image',
           'position': i,
         });
+        if (mounted) setState(() => _done++);
       }
 
       // 2b) Seçili kişiler (yalnızca "seçtiğim kişiler" modunda)
       if (_visibility == 'selected' && _audience.isNotEmpty) {
+        _checkCancel();
         await _sb.from('post_audience').insert([
           for (final id in _audience) {'post_id': postId, 'user_id': id},
         ]);
+        if (mounted) setState(() => _done++);
       }
 
       // 3) Cihazdan seçilen ses dosyası
       if (_deviceAudio != null) {
+        _checkCancel();
         final path = '$uid/$postId/audio.${_ext(_deviceAudio!.path)}';
         await _sb.storage.from('posts').upload(path, _deviceAudio!,
             fileOptions: FileOptions(contentType: _mime(_deviceAudio!.path)));
+        _uploaded.add(path);
         await _sb.from('posts').update({'audio_path': path}).eq('id', postId);
+        if (mounted) setState(() => _done++);
       }
 
+      if (!mounted) return; // sayfa kapandıysa ref kullanılamaz
       ref.invalidate(postsFeedProvider);
       if (mounted) {
         Navigator.of(context).pop();
         _snack('Gönderi paylaşıldı');
       }
     } catch (e) {
-      // Yarım kalan gönderiyi temizle
+      // Yüklenen dosyaları ve yarım kalan gönderiyi temizle
+      if (_uploaded.isNotEmpty) {
+        try {
+          await _sb.storage.from('posts').remove(_uploaded);
+        } catch (_) {}
+      }
       if (postId != null) {
         try {
           await _sb.from('posts').delete().eq('id', postId);
         } catch (_) {}
       }
-      _snack('Paylaşılamadı: $e', error: true);
+      if (e is _UploadCancelled) {
+        _snack('Paylaşım iptal edildi');
+      } else {
+        _snack('Paylaşılamadı: $e', error: true);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -243,6 +334,7 @@ class _PostComposerPageState extends ConsumerState<PostComposerPage> {
           ),
         ],
       ),
+      bottomNavigationBar: _progressBar(c),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
