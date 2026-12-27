@@ -41,7 +41,7 @@ class GroupCallPage extends ConsumerStatefulWidget {
   });
 
   @override
-  State<GroupCallPage> createState() => _GroupCallPageState();
+  ConsumerState<GroupCallPage> createState() => _GroupCallPageState();
 }
 
 class _Peer {
