@@ -26,7 +26,7 @@ import '../widgets/floating_audio_controls.dart';
 
 const int kGroupMaxParticipants = 8;
 
-class GroupCallPage extends StatefulWidget {
+class GroupCallPage extends ConsumerStatefulWidget {
   final String groupId;
   final List<String> members; // arayan dahil tüm katılımcılar
   final bool video;
