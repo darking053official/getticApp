@@ -40,15 +40,15 @@
   },
   "windows": {
     "url": "https://github.com/darking053official/getticApp/releases/download/v1.1.0/gettic-setup.exe",
-    "sha256": "BURAYA_SHA256_WINDOWS"
+    "sha256": "59175d8f6a66d6b4c6b7ae71bb85c8072c12107ee4ab3c8b255fdd3acacba867"
   },
   "linux": {
     "url": "https://github.com/darking053official/getticApp/releases/download/v1.1.0/gettic-linux.AppImage",
-    "sha256": "BURAYA_SHA256_LINUX"
+    "sha256": "ce2f04fa4c02ce38a6a4bda12094fac422610452fa05dd5fb9ccf9c045fd0dc3"
   },
   "android_arm64": {
     "url": "https://github.com/darking053official/getticApp/releases/download/v1.1.0/gettic-android-arm64.apk",
-    "sha256": "BURAYA_SHA256_ANDROID"
+    "sha256": "a9fb95383bd8329b3e487601ccc457053f6c9707dd7e3ce2d91f17c0ecfc2c43"
   },
   "android_armv7": {
     "url": "",
