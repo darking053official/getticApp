@@ -57,6 +57,9 @@ class AppSettings extends ChangeNotifier {
   bool autoLoadFiles = false;
   // ---- Görüşme sesi ----
   bool callNoiseSuppression = true; // Grup/1:1 görüşmede gürültü engelleme varsayılanı
+  bool notifSocialLikes = true;
+  bool notifSocialComments = true;
+  bool notifSocialShared = true;
 
   // ---- Güvenlik ----
   int autoLockMinutes = 2; // 0 = kapalı
@@ -141,6 +144,9 @@ class AppSettings extends ChangeNotifier {
     autoLoadAudio = true;
     autoLoadFiles = false;
     callNoiseSuppression = true;
+    notifSocialLikes = true;
+    notifSocialComments = true;
+    notifSocialShared = true;
     autoLockMinutes = 2;
     boldText = false;
     highContrast = false;
@@ -171,6 +177,9 @@ class AppSettings extends ChangeNotifier {
         'autoLoadAudio': autoLoadAudio,
         'autoLoadFiles': autoLoadFiles,
         'callNoiseSuppression': callNoiseSuppression,
+        'notifSocialLikes': notifSocialLikes,
+        'notifSocialComments': notifSocialComments,
+        'notifSocialShared': notifSocialShared,
         'autoLockMinutes': autoLockMinutes,
         'boldText': boldText,
         'highContrast': highContrast,
@@ -206,6 +215,9 @@ class AppSettings extends ChangeNotifier {
     autoLoadAudio = b('autoLoadAudio', autoLoadAudio);
     autoLoadFiles = b('autoLoadFiles', autoLoadFiles);
     callNoiseSuppression = b('callNoiseSuppression', callNoiseSuppression);
+    notifSocialLikes = b('notifSocialLikes', notifSocialLikes);
+    notifSocialComments = b('notifSocialComments', notifSocialComments);
+    notifSocialShared = b('notifSocialShared', notifSocialShared);
     autoLockMinutes = const [0, 1, 2, 5, 15].contains(lock) ? lock : autoLockMinutes;
     boldText = b('boldText', boldText);
     highContrast = b('highContrast', highContrast);
@@ -246,6 +258,9 @@ class AppSettings extends ChangeNotifier {
       autoLoadAudio = b('autoLoadAudio', autoLoadAudio);
       autoLoadFiles = b('autoLoadFiles', autoLoadFiles);
       callNoiseSuppression = b('callNoiseSuppression', callNoiseSuppression);
+      notifSocialLikes = b('notifSocialLikes', notifSocialLikes);
+      notifSocialComments = b('notifSocialComments', notifSocialComments);
+      notifSocialShared = b('notifSocialShared', notifSocialShared);
       autoLockMinutes = p.getInt('${_p}autoLockMinutes') ?? autoLockMinutes;
       boldText = b('boldText', boldText);
       highContrast = b('highContrast', highContrast);
@@ -282,6 +297,9 @@ class AppSettings extends ChangeNotifier {
       await p.setBool('${_p}autoLoadAudio', autoLoadAudio);
       await p.setBool('${_p}autoLoadFiles', autoLoadFiles);
       await p.setBool('${_p}callNoiseSuppression', callNoiseSuppression);
+      await p.setBool('${_p}notifSocialLikes', notifSocialLikes);
+      await p.setBool('${_p}notifSocialComments', notifSocialComments);
+      await p.setBool('${_p}notifSocialShared', notifSocialShared);
       await p.setInt('${_p}autoLockMinutes', autoLockMinutes);
       await p.setBool('${_p}boldText', boldText);
       await p.setBool('${_p}highContrast', highContrast);

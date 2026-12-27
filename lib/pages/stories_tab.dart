@@ -29,6 +29,7 @@ import 'package:video_player/video_player.dart';
 import '../core/theme.dart';
 import '../services/friend_service.dart';
 import '../core/data_providers.dart';
+import '../widgets/social_feed.dart';
 import '../core/design_tokens.dart';
 
 const List<int> kStoryColors = [
@@ -279,6 +280,7 @@ class _StoriesTabState extends ConsumerState<StoriesTab> {
                       ),
                     ),
                     ),
+                    const SocialFeedSection(),
                     const SizedBox(height: 22),
                     if (groups.isEmpty)
                       Padding(

@@ -22,6 +22,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/app_state.dart';
 import '../core/theme.dart';
 import '../core/data_providers.dart';
+import 'notifications_page.dart';
 import '../core/design_tokens.dart';
 import '../core/utils.dart';
 import '../models/profile.dart';
@@ -1370,6 +1371,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
 
   Widget _mainBodyInner(AppColors c, bool archive) {
     if (_currentIndex == 3 && isWideLayout(context)) return _wideSettingsBody(c);
+    if (_currentIndex == 6 && isWideLayout(context)) return _wideEmbedded(c, const NotificationsPage());
     if (_currentIndex == 4 && isWideLayout(context)) return _wideEmbedded(c, const PassVaultPage());
     if (_currentIndex == 5 && isWideLayout(context)) return _wideEmbedded(c, const NotebookPage());
     if (_currentIndex == 1) return const StoriesTab();
@@ -1411,7 +1413,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
     final total = _unreadDirect + _unreadGroups;
     final items = <_NavSpec>[
       _NavSpec('Sohbetler', AppIcons.messageCircle, AppIcons.messageCircle, badge: total),
-      const _NavSpec('Sosyal', AppIcons.bookOpen, AppIcons.bookOpen),
+      const _NavSpec('Sosyal', AppIcons.users, AppIcons.users),
       const _NavSpec('Arşiv', AppIcons.archive, AppIcons.archive),
       const _NavSpec('Ayarlar', AppIcons.settings, AppIcons.settings),
     ];
@@ -1471,6 +1473,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
             );
             }),
             const Spacer(),
+            _railBellItem(c, 6),
             _railAppItem(c, 'assets/getticpass_logo.png', AppIcons.key, 'Pass', 4),
             _railAppItem(c, 'assets/getticnotebook_logo.png', AppIcons.notebookPen, 'Notebook', 5),
             const SizedBox(height: AppSpace.s8),
@@ -1480,7 +1483,57 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
     );
   }
 
-  /// Kenar çubuğunda uygulama sekmesi (logolu). index 5: Pass, 6: Notebook
+  /// Kenar çubuğunda bildirimler (index 6), okunmamış sayı rozetiyle
+  Widget _railBellItem(AppColors c, int index) {
+    final selected = _currentIndex == index;
+    final color = selected ? c.primary : c.textSecondary;
+    final unread = ref.watch(unreadNotificationsProvider);
+    ref.watch(notificationsRealtimeProvider);
+    return InkWell(
+      hoverColor: c.surfaceVariant,
+      onTap: () {
+        if (_currentIndex == index) return;
+        setState(() {
+          _currentIndex = index;
+          _rebuildView();
+        });
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
+        decoration: BoxDecoration(
+          color: selected ? c.primary.withOpacity(0.14) : Colors.transparent,
+          border: Border(left: BorderSide(color: selected ? c.primary : Colors.transparent, width: 3)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(AppIcons.bell, color: color, size: 24),
+                if (unread > 0)
+                  Positioned(
+                    right: -6,
+                    top: -4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: BoxDecoration(color: c.danger, borderRadius: BorderRadius.circular(8)),
+                      child: Text(unread > 9 ? '9+' : '$unread',
+                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.s4),
+            Text('Bildirimler', style: TextStyle(fontSize: AppFont.f11, fontWeight: FontWeight.w500, color: color)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Kenar çubuğunda uygulama sekmesi (logolu). index 4: Pass, 5: Notebook
   Widget _railAppItem(AppColors c, String logo, IconData fallback, String label, int index) {
     final selected = _currentIndex == index;
     final color = selected ? c.primary : c.textSecondary;
@@ -2291,7 +2344,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
     final total = _unreadDirect + _unreadGroups;
     final items = <_NavSpec>[
       _NavSpec('Sohbetler', AppIcons.messageCircle, AppIcons.messageCircle, badge: total),
-      const _NavSpec('Sosyal', AppIcons.bookOpen, AppIcons.bookOpen),
+      const _NavSpec('Sosyal', AppIcons.users, AppIcons.users),
       const _NavSpec('Arşiv', AppIcons.archive, AppIcons.archive),
       const _NavSpec('Ayarlar', AppIcons.settings, AppIcons.settings),
     ];

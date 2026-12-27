@@ -274,3 +274,92 @@ final callHistoryProvider = FutureProvider.autoDispose<List<Map<String, dynamic>
       .limit(50);
   return List<Map<String, dynamic>>.from(rows);
 }, retry: _retry);
+
+// ---------- Sosyal: gönderi akışı ----------
+
+/// Gönderi akışı (en yeni 30): yazarın profili ve medyalar birlikte
+final postsFeedProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final sb = ref.watch(supabaseProvider);
+  final rows = await sb
+      .from('posts')
+      .select('id, author_id, caption, audio_title, audio_path, visibility, created_at, '
+          'profiles!author_id(id, username, avatar_url), post_media(path, kind, position), '
+          'post_likes(user_id), post_comments(id)')
+      .order('created_at', ascending: false)
+      .limit(30);
+  return List<Map<String, dynamic>>.from(rows);
+}, retry: _retry);
+
+/// Bir gönderinin yorumları (en eskiden en yeniye)
+final postCommentsProvider =
+    FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, postId) async {
+  final sb = ref.watch(supabaseProvider);
+  final rows = await sb
+      .from('post_comments')
+      .select('id, author_id, body, created_at, profiles!author_id(username, avatar_url)')
+      .eq('post_id', postId)
+      .order('created_at', ascending: true);
+  return List<Map<String, dynamic>>.from(rows);
+}, retry: _retry);
+
+// ---------- Bildirimler (beğeni ve yorum) ----------
+
+/// Bana gelen bildirimler (en yeni 50), gönderen profiliyle birlikte
+/// Bildirim türü ayarı açık mı? (Ayarlar > Bildirimler)
+bool _notifAllowed(String? kind, AppSettings s) {
+  switch (kind) {
+    case 'like':
+      return s.notifSocialLikes;
+    case 'comment':
+      return s.notifSocialComments;
+    case 'post_shared':
+      return s.notifSocialShared;
+    default:
+      return true;
+  }
+}
+
+final notificationsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final sb = ref.watch(supabaseProvider);
+  // Ayar değişince liste yeniden süzülür
+  final settings = ref.watch(appSettingsProvider);
+  final me = sb.auth.currentUser?.id;
+  if (me == null) return [];
+  final rows = await sb
+      .from('notifications')
+      .select('id, kind, post_id, is_read, created_at, actor:profiles!actor_id(username, avatar_url)')
+      .eq('user_id', me)
+      .order('created_at', ascending: false)
+      .limit(50);
+  return List<Map<String, dynamic>>.from(rows)
+      .where((n) => _notifAllowed(n['kind']?.toString(), settings))
+      .toList();
+}, retry: _retry);
+
+/// Okunmamış bildirim sayısı
+final unreadNotificationsProvider = Provider.autoDispose<int>((ref) {
+  final list = ref.watch(notificationsProvider).valueOrNull ?? const <Map<String, dynamic>>[];
+  return list.where((n) => n['is_read'] != true).length;
+});
+
+/// Bildirim tablosundaki yeni kayıtlarda (yalnızca bana ait) listeyi yeniler
+final notificationsRealtimeProvider = Provider<void>((ref) {
+  final sb = ref.watch(supabaseProvider);
+  final me = sb.auth.currentUser?.id;
+  if (me == null) return;
+  final channel = sb
+      .channel('notifications-$me')
+      .onPostgresChanges(
+        event: PostgresChangeEvent.insert,
+        schema: 'public',
+        table: 'notifications',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'user_id',
+          value: me,
+        ),
+        callback: (_) => ref.invalidate(notificationsProvider),
+      )
+      .subscribe();
+  ref.onDispose(() => sb.removeChannel(channel));
+});

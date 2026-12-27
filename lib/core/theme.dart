@@ -814,4 +814,8 @@ class AppIcons {
   static const IconData chartNoAxesCombined = LucideIcons.chartNoAxesCombined;
   static const IconData globe = LucideIcons.globe;
   static const IconData layers = LucideIcons.layers;
+  static const IconData volumeX = LucideIcons.volumeX;
+  static const IconData rewind = LucideIcons.rewind;
+  static const IconData fastForward = LucideIcons.fastForward;
+  static const IconData gauge = LucideIcons.gauge;
 }
