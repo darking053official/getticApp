@@ -36,6 +36,8 @@ class ShortcutsPage extends StatelessWidget {
     ]),
     _Section('Sohbet ekranı', [
       ('Enter  /  Shift + Enter', 'Gönder / yeni satır'),
+      ('Ctrl + B  /  Ctrl + I', 'Seçili metni kalın / italik yap'),
+      ('Ctrl + Shift + X  /  Ctrl + Shift + C', 'Seçili metni üstü çizik / kod yap'),
       ('Ctrl + F  /  Ctrl + Shift + F', 'Mesajlarda ara'),
       ('Ctrl + E  /  Alt + E', 'Emoji paneli'),
       ('Alt + T', 'Çıkartma paneli'),

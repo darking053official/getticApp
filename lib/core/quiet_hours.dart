@@ -1,16 +1,10 @@
-// ------------------------------------------------------------
-// GELİŞTİRİCİ İBARESİ: Bu dosya anbu141 <anbu141@disroot.org> tarafından
-// Gettic projesi için geliştirilmiştir (Ocak 2027).
-// LİSANS BİLDİRİSİ: Bu dosya, Gettic uygulamasının parçası olarak GNU Genel
-// Kamu Lisansı v3.0 kapsamında dağıtılır; ayrıntılar için kök dizindeki
-// LICENSE dosyasına bakın.
-// ------------------------------------------------------------
-
 // ============================================================
 // lib/core/quiet_hours.dart
 // Sessiz saatler: bu saat aralığında yeni mesaj bildirimleri gösterilmez.
 // Gelen arama ve cevapsız arama bildirimleri zaman kritik olduğu için etkilenmez.
 // Saf Dart; AppSettings'de üç alan olarak saklanır (enabled, start, end).
+// Geliştiren: anbu141 <anbu141@disroot.org> — Ocak 2027
+// Lisans: GNU GPL v3, bkz. LICENSE
 // ============================================================
 
 class QuietHours {

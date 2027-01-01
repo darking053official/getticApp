@@ -51,7 +51,7 @@ class AppSettings extends ChangeNotifier {
   bool notifMessageVibrate = true;
   bool notifMessagePreview = true;
   bool detailedLog = false; // Ayrıntılı log: açıkken görüşme/bildirim logu kaydedilir ve gösterilir
-  // Geliştirici: anbu141 <anbu141@disroot.org> — Sessiz saatler ayarları (GPL v3)
+  // anbu141 <anbu141@disroot.org> — Sessiz saatler ayarları (GPL v3)
   // ---- Sessiz saatler: bu aralıkta mesaj bildirimleri gösterilmez (aramalar hariç) ----
   bool quietHoursEnabled = false;
   int quietHoursStart = QuietHours.defaultStart; // gece yarısından dakika (22:00)

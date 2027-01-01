@@ -198,7 +198,7 @@ class NotificationService {
     String? payload,
   }) async {
     final s = AppSettings.instance;
-    // Geliştirici: anbu141 <anbu141@disroot.org> — Sessiz saatler (GPL v3)
+    // anbu141 <anbu141@disroot.org> — Sessiz saatler (GPL v3)
     // Sessiz saatler: bu aralıkta mesaj bildirimi gösterilmez (aramalar etkilenmez)
     if (s.quietHours.isActiveAt(DateTime.now())) return;
     final channelId = await _channel(

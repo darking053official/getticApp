@@ -83,7 +83,7 @@ Kişisel notlarınızı şifreli olarak tutun. Notlar Pass gibi kilitlenir ve ge
 - **Yazıyor ve okundu bilgisi:** Karşı tarafın yazdığını görün, mesajınızın okunduğunu öğrenin. Bunu sohbet bazında kapatabilirsiniz.
 - **Kendiliğinden kaybolan mesajlar:** Belirlediğiniz süre sonunda mesajlar silinir.
 - **Mesaj arama:** Sohbette kelime arayın. "Geçmişte ara" ile daha eski mesajlarda da arama yapabilirsiniz.
-- **Metin biçimlendirme:** `**kalın**`, `*italik*`, `~~üstü çizik~~` ve `` `kod` `` yazın; mesaj balonunda biçimli görünür. Sohbet listesi önizlemesinde ve bildirimlerde yalnızca metin gösterilir, işaretler gizlenir. Kapanmamış işaretler olduğu gibi bırakılır, `_alt çizgi_` dosya adlarında ve bağlantılarda vurgu sayılmaz.
+- **Metin biçimlendirme:** `**kalın**`, `*italik*`, `~~üstü çizik~~` ve `` `kod` `` yazın; mesaj balonunda biçimli görünür. Sohbet listesi önizlemesinde ve bildirimlerde yalnızca metin gösterilir, işaretler gizlenir. Kapanmamış işaretler olduğu gibi bırakılır, `_alt çizgi_` dosya adlarında ve bağlantılarda vurgu sayılmaz. Masaüstünde **Ctrl+B / Ctrl+I** (kalın / italik) ve **Ctrl+Shift+X / Ctrl+Shift+C** (üstü çizik / kod) seçili metni sarar; aynı kısayol ikinci basışta biçimi kaldırır.
 - **Çevrimdışı gönderim:** İnternet yokken yazdığınız mesajlar kaybolmaz. Bağlantı gelince otomatik gönderilir, aynı mesaj iki kez gitmez.
 - **Sohbet yönetimi:** Sohbeti sabitleyin, sessize alın, arşivleyin ya da silin.
 
@@ -119,7 +119,7 @@ Bilgisayarda Gettic'e giriş yapmak için, PC'de QR kodu gösterin ve telefonunu
 - **Hesap silme:** **Ayarlar** içindeki "Hesabımı sil" ile hesabınızı kalıcı olarak silebilirsiniz. Silme işlemi e-postanıza gelen tek kullanımlık kodla onaylanır. Hesabınız, profiliniz, hikayeleriniz ve çıkartmalarınız silinir. Bu işlem geri alınamaz.
 
 ### Bildirimler
-Yeni mesajlar, aramalar ve bahsetmeler için bildirim alırsınız. Bildirim sesini ve titreşimini ayarlayabilir, bildirimde mesaj içeriğinin görünüp görünmeyeceğini seçebilirsiniz. Tek bir sohbetin bildirimlerini de kapatabilirsiniz. **Sessiz saatler** ile belirlediğiniz saat aralığında (örneğin 22:00–08:00) mesaj bildirimi gönderilmez; gelen aramalar her zaman bildirilir.
+Yeni mesajlar, aramalar ve bahsetmeler için bildirim alırsınız. Bildirim sesini ve titreşimini ayarlayabilir, bildirimde mesaj içeriğinin görünüp görünmeyeceğini seçebilirsiniz. Tek bir sohbetin bildirimlerini de kapatabilirsiniz. **Sessiz saatler** ile belirlediğiniz saat aralığında (örneğin 22:00–08:00) mesaj bildirimi gönderilmez; gelen aramalar her zaman bildirilir. Aralık etkinken saat aralığı satırında "şu an etkin" yazar.
 
 ### Görünüm
 - **Tema:** Açık ya da koyu tema. Koyu temada 10 farklı renk paleti var: Gece Laciverti, Koyu Mürdüm, Koyu Çam Yeşili, Koyu Kömür-Kahve, Gece Okyanusu, Koyu Bordo, Koyu Zeytin, Gece Teali, Koyu Gül Kurusu, Gece Grafiti.

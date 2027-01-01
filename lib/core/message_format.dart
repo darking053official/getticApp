@@ -1,11 +1,3 @@
-// ------------------------------------------------------------
-// GELİŞTİRİCİ İBARESİ: Bu dosya anbu141 <anbu141@disroot.org> tarafından
-// Gettic projesi için geliştirilmiştir (Ocak 2027).
-// LİSANS BİLDİRİSİ: Bu dosya, Gettic uygulamasının parçası olarak GNU Genel
-// Kamu Lisansı v3.0 kapsamında dağıtılır; ayrıntılar için kök dizindeki
-// LICENSE dosyasına bakın.
-// ------------------------------------------------------------
-
 // ============================================================
 // lib/core/message_format.dart
 // Mesaj metnindeki hafif biçimlendirmeyi okur (Flutter'dan bağımsız, saf Dart):
@@ -17,6 +9,8 @@
 //  - Açılış işareti boşlukla başlayamaz, kapanış işareti boşluktan sonra gelemez.
 //  - Kapanışı olmayan işaretler olduğu gibi gösterilir.
 //  - Kod içinde başka bir işaret yorumlanmaz; kodun dışında `\` işareti etkisizleştirir.
+// Geliştiren: anbu141 <anbu141@disroot.org> — Ocak 2027
+// Lisans: GNU GPL v3, bkz. LICENSE
 // ============================================================
 
 /// Bir metin parçasına uygulanabilecek biçimler.
