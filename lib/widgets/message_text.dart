@@ -1,16 +1,10 @@
-// ------------------------------------------------------------
-// GELİŞTİRİCİ İBARESİ: Bu dosya anbu141 <anbu141@disroot.org> tarafından
-// Gettic projesi için geliştirilmiştir (Ocak 2027).
-// LİSANS BİLDİRİSİ: Bu dosya, Gettic uygulamasının parçası olarak GNU Genel
-// Kamu Lisansı v3.0 kapsamında dağıtılır; ayrıntılar için kök dizindeki
-// LICENSE dosyasına bakın.
-// ------------------------------------------------------------
-
 // ============================================================
 // lib/widgets/message_text.dart
 // Mesaj metnini satır içi parçalara (InlineSpan) çeviren, widget'tan bağımsız mantık:
 //  1. biçimlendirme dış katmandır (**kalın**, *italik*, ~~üstü çizik~~, `kod`)
 //  2. her parçanın içinde bağlantılar, e-posta, @all ve etiketler (<@id>, @kullanıcı)
+// Geliştiren: anbu141 <anbu141@disroot.org> — Ocak 2027
+// Lisans: GNU GPL v3, bkz. LICENSE
 // ============================================================
 
 import 'package:flutter/gestures.dart';

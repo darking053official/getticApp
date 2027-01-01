@@ -1,17 +1,11 @@
-// ------------------------------------------------------------
-// GELİŞTİRİCİ İBARESİ: Bu dosya anbu141 <anbu141@disroot.org> tarafından
-// Gettic projesi için geliştirilmiştir (Ocak 2027).
-// LİSANS BİLDİRİSİ: Bu dosya, Gettic uygulamasının parçası olarak GNU Genel
-// Kamu Lisansı v3.0 kapsamında dağıtılır; ayrıntılar için kök dizindeki
-// LICENSE dosyasına bakın.
-// ------------------------------------------------------------
-
 // ============================================================
 // lib/core/privacy_report.dart
 // Gizlilik raporu: kullanıcının güvenlik ve gizlilik ayarlarını tek bakışta
 // özetler, her öğe için iyi / tercih / dikkat düzeyi verir ve bir puan hesaplar.
 // Saf Dart; ekran ve testler buradan okur. Ayarları toplayan kısım
 // services/privacy_snapshot.dart içindedir.
+// Geliştiren: anbu141 <anbu141@disroot.org> — Ocak 2027
+// Lisans: GNU GPL v3, bkz. LICENSE
 // ============================================================
 
 /// Bir kontrolün sonucu.

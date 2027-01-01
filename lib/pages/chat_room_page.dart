@@ -18,9 +18,9 @@ import '../services/chat_lock_service.dart';
 import '../widgets/group_avatar.dart';
 import '../widgets/desktop_title_bar.dart';
 import '../widgets/message_text.dart';
+import '../widgets/composer_format.dart';
 import '../widgets/app_toast.dart';
 import '../services/meet_service.dart';
-import 'package:flutter/gestures.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/sticker_service.dart';
 import 'package:file_picker/file_picker.dart';
@@ -34,6 +34,7 @@ import '../core/app_state.dart';
 import '../core/theme.dart';
 import '../core/data_providers.dart';
 import '../core/design_tokens.dart';
+import '../core/message_format.dart';
 import '../models/message.dart';
 import '../models/profile.dart';
 import '../services/supabase_service.dart';
@@ -321,6 +322,13 @@ class _SpeedUpIntent extends Intent {
 
 class _SpeedDownIntent extends Intent {
   const _SpeedDownIntent();
+}
+
+// anbu141 <anbu141@disroot.org> — metin biçimlendirme kısayolları (GPL v3)
+class _FormatIntent extends Intent {
+  /// Seçilecek biçim işareti: '**', '*', '~~' ya da '`'.
+  final String marker;
+  const _FormatIntent(this.marker);
 }
 
 /// Bağlantıyı cihazın varsayılan tarayıcısında açar
@@ -650,6 +658,12 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
     } else {
       _inputFocus.requestFocus();
     }
+  }
+
+  // anbu141 <anbu141@disroot.org> — seçili metni biçim işaretiyle sarar (GPL v3)
+  void _applyFormat(String marker) {
+    _controller.value = applyFormatMarker(_controller.value, marker);
+    _inputFocus.requestFocus();
   }
 
   /// İmleç konumuna emoji ekler (seçili metin varsa onun yerine).
@@ -1596,7 +1610,8 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
                               final isLoaded = _messages.any((x) => x.id == m.id);
                               return ListTile(
                                 title: Text(
-                                  m.content ?? '',
+                                  // Sonuç önizlemesinde biçim işaretleri gösterilmez (anbu141, GPL v3)
+                                  stripMessageFormatting(m.content ?? ''),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(color: c.textPrimary),
@@ -3588,7 +3603,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
     );
   }
 
-  // Geliştirici: anbu141 <anbu141@disroot.org> — Metin biçimlendirme (GPL v3)
+  // anbu141 <anbu141@disroot.org> — Metin biçimlendirme (GPL v3)
   /// Metin: hafif biçimlendirme (**kalın**, *italik*, ~~üstü çizik~~, `kod`),
   /// bağlantılar tıklanınca varsayılan tarayıcıda açılır, @etiket ve <@id> çalışır.
   /// Mantık buildMessageSpans içinde (widgets/message_text.dart).
@@ -4092,6 +4107,11 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
                       ? const {
                           SingleActivator(LogicalKeyboardKey.keyF, control: true): _FindIntent(),
                           SingleActivator(LogicalKeyboardKey.keyF, control: true, shift: true): _FindIntent(),
+                          // Biçimlendirme: kalın / italik / üstü çizik / kod (anbu141, GPL v3)
+                          SingleActivator(LogicalKeyboardKey.keyB, control: true): _FormatIntent('**'),
+                          SingleActivator(LogicalKeyboardKey.keyI, control: true): _FormatIntent('*'),
+                          SingleActivator(LogicalKeyboardKey.keyX, control: true, shift: true): _FormatIntent('~~'),
+                          SingleActivator(LogicalKeyboardKey.keyC, control: true, shift: true): _FormatIntent('`'),
                           SingleActivator(LogicalKeyboardKey.keyE, control: true): _EmojiIntent(),
                           SingleActivator(LogicalKeyboardKey.keyE, alt: true): _EmojiIntent(),
                           SingleActivator(LogicalKeyboardKey.keyT, alt: true): _EmojiIntent(),
@@ -4119,6 +4139,8 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
                         _showSearchSheet();
                         return null;
                       }),
+                      _FormatIntent: CallbackAction<_FormatIntent>(
+                          onInvoke: (intent) => _applyFormat(intent.marker)),
                       _EmojiIntent: CallbackAction<_EmojiIntent>(onInvoke: (_) {
                         _toggleEmoji();
                         return null;

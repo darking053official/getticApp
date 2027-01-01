@@ -670,7 +670,8 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
       case 'gif':
         return 'GIF';
       default:
-        return (rec['content'] ?? '').toString();
+        // Masaüstü bildirim önizlemesinde de biçim işaretleri gösterilmez (anbu141, GPL v3)
+        return stripMessageFormatting((rec['content'] ?? '').toString());
     }
   }
 
@@ -2089,7 +2090,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
     }
   }
 
-  // Geliştirici: anbu141 <anbu141@disroot.org> — önizlemede biçim işaretleri gizlenir (GPL v3)
+  // anbu141 <anbu141@disroot.org> — önizlemede biçim işaretleri gizlenir (GPL v3)
   String _previewText(dynamic lastMsg) {
     if (lastMsg == null) return 'Sohbeti başlatın';
     if (lastMsg['is_deleted'] == true) return 'Bu mesaj silindi';

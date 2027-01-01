@@ -120,6 +120,24 @@ class ChatLock {
     return ok;
   }
 
+  // anbu141 <anbu141@disroot.org> — upd commit'inin çağırdığı eksik metot (GPL v3)
+  /// Sohbetin kilidini değiştirir. Kilitliyse PIN sorup açar; açıkse gerekirse
+  /// PIN oluşturup kilitler. Kullanıcı iptal ederse null, aksi halde yeni durum
+  /// (true = kilitli) döner.
+  Future<bool?> toggleConversationLock(BuildContext context, String convId) async {
+    if (await isLocked(convId)) {
+      if (!context.mounted || !await askPin(context)) return null;
+      await setLocked(convId, false);
+      return false;
+    }
+    if (!await hasPin()) {
+      if (!context.mounted || !await createPin(context)) return null;
+    }
+    if (!context.mounted) return null;
+    await setLocked(convId, true);
+    return true;
+  }
+
   /// PIN sorar. Doğruysa true.
   Future<bool> askPin(BuildContext context) async {
     final ok = await showDialog<bool>(

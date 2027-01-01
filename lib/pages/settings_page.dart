@@ -561,7 +561,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
-  // Geliştirici: anbu141 <anbu141@disroot.org> — Ayarlar > Hakkında bölümü ve geliştirici listesi (GPL v3)
+  // anbu141 <anbu141@disroot.org> — Ayarlar > Hakkında bölümü ve geliştirici listesi (GPL v3)
   /// Ayarlar > Hakkında: tam sayfa (geliştiriciler, bağlantılar, sürüm notları).
   void _openAbout() {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutPage()));
@@ -669,7 +669,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
   }
 
-  // Geliştirici: anbu141 <anbu141@disroot.org> — Sessiz saatler (GPL v3)
+  // anbu141 <anbu141@disroot.org> — Sessiz saatler (GPL v3)
   /// Sessiz saatlerin başlangıç ve bitişini saat seçiciyle belirler.
   /// İki saat de seçilmeden kaydedilmez.
   Future<void> _pickQuietHours() async {
@@ -1011,7 +1011,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
                 _section('Gizlilik', c),
                 _card(c, [
-                  // Geliştirici: anbu141 <anbu141@disroot.org> — Gizlilik raporu (GPL v3)
+                  // anbu141 <anbu141@disroot.org> — Gizlilik raporu (GPL v3)
                   _tile(c, AppIcons.shieldCheck, 'Gizlilik raporu',
                       subtitle: 'Güvenlik ve gizlilik ayarlarının özeti ve puanı',
                       onTap: () => Navigator.push(context,
@@ -1134,7 +1134,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     _tile(c, AppIcons.clock, 'Saat aralığı',
                         subtitle: _s.quietHours.isEmpty
                             ? 'Başlangıç ve bitiş aynı; sessiz saatler etkin olmaz'
-                            : _s.quietHours.label,
+                            : _s.isQuietNow
+                                ? '${_s.quietHours.label} · şu an etkin'
+                                : _s.quietHours.label,
                         onTap: _pickQuietHours),
                   ],
                   _divider(c),

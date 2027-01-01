@@ -1,10 +1,5 @@
-// ------------------------------------------------------------
-// GELİŞTİRİCİ İBARESİ: Bu dosya anbu141 <anbu141@disroot.org> tarafından
-// Gettic projesi için geliştirilmiştir (Ocak 2027).
-// LİSANS BİLDİRİSİ: Bu dosya, Gettic uygulamasının parçası olarak GNU Genel
-// Kamu Lisansı v3.0 kapsamında dağıtılır; ayrıntılar için kök dizindeki
-// LICENSE dosyasına bakın.
-// ------------------------------------------------------------
+// Geliştiren: anbu141 <anbu141@disroot.org> — Ocak 2027
+// Lisans: GNU GPL v3, bkz. LICENSE
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gettic/core/quiet_hours.dart';

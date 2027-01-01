@@ -9,7 +9,7 @@ class AppConstants {
   static const String appVersion = '1.1.0';
   static const String appTagline = 'Gizlilik önce gelir';
 
-  // Geliştirici: anbu141 <anbu141@disroot.org> — Hakkında bağlantıları (GPL v3)
+  // anbu141 <anbu141@disroot.org> — Hakkında bağlantıları (GPL v3)
   // --- BAĞLANTILAR (Ayarlar > Hakkında) ---
   static const String websiteUrl = 'https://gettic.com.tr';
   static const String downloadUrl = 'https://gettic.com.tr/download.html';
