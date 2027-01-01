@@ -16,8 +16,6 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'quiet_hours.dart';
-
 class AppSettings extends ChangeNotifier {
   AppSettings._();
   static final AppSettings instance = AppSettings._();
@@ -51,27 +49,6 @@ class AppSettings extends ChangeNotifier {
   bool notifMessageVibrate = true;
   bool notifMessagePreview = true;
   bool detailedLog = false; // Ayrıntılı log: açıkken görüşme/bildirim logu kaydedilir ve gösterilir
-  // anbu141 <anbu141@disroot.org> — Sessiz saatler ayarları (GPL v3)
-  // ---- Sessiz saatler: bu aralıkta mesaj bildirimleri gösterilmez (aramalar hariç) ----
-  bool quietHoursEnabled = false;
-  int quietHoursStart = QuietHours.defaultStart; // gece yarısından dakika (22:00)
-  int quietHoursEnd = QuietHours.defaultEnd; // gece yarısından dakika (08:00)
-
-  /// Sessiz saatler ayarı.
-  QuietHours get quietHours => QuietHours(
-        enabled: quietHoursEnabled,
-        startMinute: quietHoursStart,
-        endMinute: quietHoursEnd,
-      );
-
-  set quietHours(QuietHours q) {
-    quietHoursEnabled = q.enabled;
-    quietHoursStart = q.startMinute;
-    quietHoursEnd = q.endMinute;
-  }
-
-  /// Şu an sessiz saatlerde miyiz?
-  bool get isQuietNow => quietHours.isActiveAt(DateTime.now());
 
   // ---- Medya otomatik yükleme ----
   bool autoLoadPhotos = true;
@@ -162,9 +139,6 @@ class AppSettings extends ChangeNotifier {
     notifMessageVibrate = true;
     notifMessagePreview = true;
     detailedLog = false;
-    quietHoursEnabled = false;
-    quietHoursStart = QuietHours.defaultStart;
-    quietHoursEnd = QuietHours.defaultEnd;
     autoLoadPhotos = true;
     autoLoadVideos = false;
     autoLoadAudio = true;
@@ -198,9 +172,6 @@ class AppSettings extends ChangeNotifier {
         'notifMessageVibrate': notifMessageVibrate,
         'notifMessagePreview': notifMessagePreview,
         'detailedLog': detailedLog,
-        'quietHoursEnabled': quietHoursEnabled,
-        'quietHoursStart': quietHoursStart,
-        'quietHoursEnd': quietHoursEnd,
         'autoLoadPhotos': autoLoadPhotos,
         'autoLoadVideos': autoLoadVideos,
         'autoLoadAudio': autoLoadAudio,
@@ -239,12 +210,6 @@ class AppSettings extends ChangeNotifier {
     notifMessageVibrate = b('notifMessageVibrate', notifMessageVibrate);
     notifMessagePreview = b('notifMessagePreview', notifMessagePreview);
     detailedLog = b('detailedLog', detailedLog);
-    final qh = QuietHours.fromJson({
-      'enabled': b('quietHoursEnabled', quietHoursEnabled),
-      'start': j['quietHoursStart'],
-      'end': j['quietHoursEnd'],
-    }, fallback: quietHours);
-    quietHours = qh;
     autoLoadPhotos = b('autoLoadPhotos', autoLoadPhotos);
     autoLoadVideos = b('autoLoadVideos', autoLoadVideos);
     autoLoadAudio = b('autoLoadAudio', autoLoadAudio);
@@ -288,12 +253,6 @@ class AppSettings extends ChangeNotifier {
       notifMessageVibrate = b('notifMessageVibrate', notifMessageVibrate);
       notifMessagePreview = b('notifMessagePreview', notifMessagePreview);
       detailedLog = b('detailedLog', detailedLog);
-      final qh = QuietHours.fromJson({
-        'enabled': b('quietHoursEnabled', quietHoursEnabled),
-        'start': p.getInt('${_p}quietHoursStart'),
-        'end': p.getInt('${_p}quietHoursEnd'),
-      }, fallback: quietHours);
-      quietHours = qh;
       autoLoadPhotos = b('autoLoadPhotos', autoLoadPhotos);
       autoLoadVideos = b('autoLoadVideos', autoLoadVideos);
       autoLoadAudio = b('autoLoadAudio', autoLoadAudio);
@@ -333,9 +292,6 @@ class AppSettings extends ChangeNotifier {
       await p.setBool('${_p}notifMessageVibrate', notifMessageVibrate);
       await p.setBool('${_p}notifMessagePreview', notifMessagePreview);
       await p.setBool('${_p}detailedLog', detailedLog);
-      await p.setBool('${_p}quietHoursEnabled', quietHoursEnabled);
-      await p.setInt('${_p}quietHoursStart', quietHoursStart);
-      await p.setInt('${_p}quietHoursEnd', quietHoursEnd);
       await p.setBool('${_p}autoLoadPhotos', autoLoadPhotos);
       await p.setBool('${_p}autoLoadVideos', autoLoadVideos);
       await p.setBool('${_p}autoLoadAudio', autoLoadAudio);

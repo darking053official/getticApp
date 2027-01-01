@@ -770,6 +770,7 @@ class _VideoItemState extends ConsumerState<_VideoItem> {
       );
     }
     final ctl = _ctl!;
+    final playing = ctl.value.isPlaying;
     return GestureDetector(
       onTap: _open,
       onDoubleTap: widget.onDoubleTap,
