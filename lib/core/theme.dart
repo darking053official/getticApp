@@ -818,4 +818,6 @@ class AppIcons {
   static const IconData rewind = LucideIcons.rewind;
   static const IconData fastForward = LucideIcons.fastForward;
   static const IconData gauge = LucideIcons.gauge;
+  static const IconData bookmark = LucideIcons.bookmark;
+  static const IconData bookmarkCheck = LucideIcons.bookmarkCheck;
 }

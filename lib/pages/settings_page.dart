@@ -30,6 +30,8 @@ import '../core/app_settings.dart';
 import '../core/constants.dart';
 import '../core/security.dart';
 import '../core/theme.dart';
+import '../services/data_export.dart';
+import 'package:open_filex/open_filex.dart';
 import '../core/data_providers.dart';
 import '../core/design_tokens.dart';
 import '../services/update_service.dart';
@@ -122,6 +124,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     } catch (e) {
       if (mounted) setState(() => _muteAll = !v);
       _snack('Kaydedilemedi: $e', isError: true);
+    }
+  }
+
+  /// Hesap verilerini JSON dosyası olarak dışa aktarır ve açar
+  Future<void> _exportMyData() async {
+    try {
+      final file = await DataExport.export();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Veriler kaydedildi: ${file.path}')),
+      );
+      await OpenFilex.open(file.path);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Dışa aktarılamadı: $e')));
+      }
     }
   }
 
@@ -892,6 +910,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   _tile(c, AppIcons.lock, 'Hesap şifresini sıfırla',
                       subtitle: 'E-posta ile sıfırlama bağlantısı al',
                       onTap: _sendPasswordResetEmail),
+                  _divider(c),
+                  _tile(c, AppIcons.download, 'Verilerimi indir',
+                      subtitle: 'Hesap bilgilerin ve etkinliğin JSON olarak',
+                      onTap: _exportMyData),
                   _divider(c),
                   _tile(c, AppIcons.user, 'Profil bilgileri',
                       subtitle: 'Kullanıcı adı, durum, avatar',

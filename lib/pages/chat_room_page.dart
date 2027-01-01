@@ -16,6 +16,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/media_picker.dart';
 import '../services/chat_lock_service.dart';
+import 'conversation_gallery_page.dart';
 import '../widgets/group_avatar.dart';
 import '../widgets/desktop_title_bar.dart';
 import '../widgets/app_toast.dart';
@@ -1094,6 +1095,79 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
     return '$secs sn';
   }
 
+  /// Mesajı zamanla: tarih ve saat seçilir, mesaj şifreli olarak kaydedilir
+  Future<void> _scheduleFlow() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty) return;
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(now.add(const Duration(minutes: 10))),
+    );
+    if (time == null || !mounted) return;
+    final when = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    try {
+      await _service.scheduleMessage(widget.conversationId, text, when);
+      _controller.clear();
+      _showSnack('Mesaj zamanlandı');
+    } catch (e) {
+      _showSnack('Zamanlanamadı: $e', isError: true);
+    }
+  }
+
+  /// Bu sohbetteki bekleyen zamanlanmış mesajları listeler, iptal edilebilir
+  Future<void> _showScheduledList() async {
+    final items = await _service.listScheduled(widget.conversationId);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('Zamanlanmış mesajlar'),
+          content: SizedBox(
+            width: 320,
+            child: items.isEmpty
+                ? const Text('Bekleyen zamanlanmış mesaj yok.')
+                : ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final it in items)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(_fmtDate(DateTime.parse(it['scheduled_at'].toString()).toLocal())),
+                          subtitle: const Text('Şifreli mesaj'),
+                          trailing: IconButton(
+                            icon: Icon(AppIcons.x, color: context.appColors.textSecondary),
+                            onPressed: () async {
+                              await _service.cancelScheduled(it['id'].toString());
+                              items.remove(it);
+                              setD(() {});
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Kapat')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _fmtDate(DateTime d) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(d.day)}.${two(d.month)}.${d.year} ${two(d.hour)}:${two(d.minute)}';
+  }
+
   /// Bu sohbeti / grubu kilitler ya da kilidini kaldırır
   Future<void> _toggleRoomLock() async {
     final now = await ChatLock.instance.toggleConversationLock(context, widget.conversationId);
@@ -1122,6 +1196,31 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
                   color: context.appColors.border,
                   borderRadius: AppR.r2,
                 ),
+              ),
+              ListTile(
+                leading: Icon(AppIcons.clock, color: context.appColors.primary),
+                title: Text('Zamanlanmış mesajlar', style: TextStyle(color: context.appColors.textPrimary)),
+                subtitle: Text('Bekleyen mesajları gör ya da iptal et',
+                    style: TextStyle(color: context.appColors.textSecondary)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _showScheduledList();
+                },
+              ),
+              ListTile(
+                leading: Icon(AppIcons.image, color: context.appColors.primary),
+                title: Text('Medya galerisi', style: TextStyle(color: context.appColors.textPrimary)),
+                subtitle: Text('Bu sohbetteki fotoğraf ve videolar',
+                    style: TextStyle(color: context.appColors.textSecondary)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => ConversationGalleryPage(
+                      conversationId: widget.conversationId,
+                      items: List<Message>.from(_messages),
+                    ),
+                  ));
+                },
               ),
               ListTile(
                 leading: Icon(AppIcons.lock, color: context.appColors.primary),
@@ -4255,6 +4354,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
                       onTap: hasText
                           ? (_isSending ? null : () => _send())
                           : () => _startRecording(),
+                      onLongPress: hasText && !_isSending ? () => _scheduleFlow() : null,
                       child: SizedBox(
                         width: 40,
                         height: 40,

@@ -18,6 +18,7 @@ import '../pages/video_feed_page.dart';
 import '../core/design_tokens.dart';
 import '../core/theme.dart';
 import '../pages/post_composer_page.dart';
+import '../pages/saved_posts_page.dart';
 import 'desktop_title_bar.dart';
 
 /// Gönderi akışı bölümü (Sosyal sekmesinde hikaye halkalarının altında)
@@ -95,6 +96,13 @@ class _SocialFeedSectionState extends ConsumerState<SocialFeedSection> {
                       fontWeight: FontWeight.w700, letterSpacing: 1.1)),
             ),
             IconButton(
+              tooltip: 'Kaydedilenler',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SavedPostsPage()),
+              ),
+              icon: Icon(AppIcons.bookmark, color: c.textSecondary, size: 20),
+            ),
+            IconButton(
               tooltip: 'Gönderi ara',
               onPressed: () => setState(() {
                 _showSearch = !_showSearch;
@@ -162,6 +170,40 @@ class PostCard extends ConsumerWidget {
     if (d == null) return '';
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(d.day)}.${two(d.month)}.${d.year} ${two(d.hour)}:${two(d.minute)}';
+  }
+
+  /// Gönderi açıklamasını düzenler (yalnızca kendi gönderim)
+  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    final ctl = TextEditingController(text: (post['caption'] ?? '').toString());
+    final text = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Gönderiyi düzenle'),
+        content: TextField(
+          controller: ctl,
+          maxLength: 2200,
+          maxLines: 5,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'Açıklama'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
+          TextButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: const Text('Kaydet')),
+        ],
+      ),
+    );
+    if (text == null || text == (post['caption'] ?? '').toString()) return;
+    try {
+      await Supabase.instance.client.from('posts').update({
+        'caption': text.isEmpty ? null : text,
+        'edited_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', post['id']);
+      ref.invalidate(postsFeedProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Düzenlenemedi: $e')));
+      }
+    }
   }
 
   /// Çift dokunuşla beğeni (zaten beğenilmişse bir şey yapmaz)
@@ -268,8 +310,17 @@ class PostCard extends ConsumerWidget {
                     color: c.surface,
                     onSelected: (v) {
                       if (v == 'delete') _delete(context, ref);
+                      if (v == 'edit') _edit(context, ref);
                     },
                     itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Row(children: [
+                          Icon(AppIcons.pencil, size: 18, color: c.textPrimary),
+                          const SizedBox(width: AppSpace.s8),
+                          Text('Düzenle', style: TextStyle(color: c.textPrimary)),
+                        ]),
+                      ),
                       PopupMenuItem(
                         value: 'delete',
                         child: Row(children: [
@@ -291,7 +342,17 @@ class PostCard extends ConsumerWidget {
           if (caption.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpace.s12, AppSpace.s10, AppSpace.s12, AppSpace.s4),
-              child: Text(caption, style: TextStyle(color: c.textPrimary, height: 1.4)),
+              child: Text.rich(TextSpan(
+                style: TextStyle(color: c.textPrimary, height: 1.4),
+                children: [
+                  TextSpan(text: caption),
+                  if (post['edited_at'] != null)
+                    TextSpan(
+                      text: '  · düzenlendi',
+                      style: TextStyle(color: c.textSecondary, fontSize: AppFont.f11),
+                    ),
+                ],
+              )),
             ),
 
           // Eylemler: beğeni, yorum, ses
@@ -443,11 +504,32 @@ class _ActionsRow extends ConsumerWidget {
           ),
           Text('$comments', style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
           const Spacer(),
+          Consumer(builder: (context, ref, _) {
+            final saved = ref.watch(savedPostIdsProvider).valueOrNull?.contains(postId) ?? false;
+            return IconButton(
+              tooltip: saved ? 'Kaydı kaldır' : 'Kaydet',
+              icon: Icon(saved ? AppIcons.bookmarkCheck : AppIcons.bookmark, color: c.textSecondary),
+              onPressed: me == null ? null : () => _toggleSave(ref, postId, saved),
+            );
+          }),
           if (audioPath != null && audioPath.isNotEmpty)
             _AudioButton(audioPath: audioPath, title: (post['audio_title'] ?? 'Ses').toString()),
         ],
       ),
     );
+  }
+
+  Future<void> _toggleSave(WidgetRef ref, String postId, bool saved) async {
+    final sb = Supabase.instance.client;
+    try {
+      if (saved) {
+        await sb.from('post_saves').delete().eq('post_id', postId).eq('user_id', me!);
+      } else {
+        await sb.from('post_saves').insert({'post_id': postId, 'user_id': me});
+      }
+      ref.invalidate(savedPostIdsProvider);
+      ref.invalidate(savedPostsProvider);
+    } catch (_) {}
   }
 
   Future<void> _toggleLike(WidgetRef ref, String postId, bool liked) async {

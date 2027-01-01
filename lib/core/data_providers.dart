@@ -363,7 +363,7 @@ final notificationsRealtimeProvider = Provider<void>((ref) {
 // ---------- Gönderi araması (sunucu tarafı, tüm gönderilerde) ----------
 
 const String _kPostSelect =
-    'id, author_id, caption, audio_title, audio_path, visibility, created_at, '
+    'id, author_id, caption, audio_title, audio_path, visibility, created_at, edited_at, '
     'profiles!author_id(id, username, avatar_url), post_media(path, kind, position), '
     'post_likes(user_id), post_comments(id)';
 
@@ -403,3 +403,31 @@ final postSearchProvider =
 
 /// Sohbet listesindeki arama metni (ekran değişince de korunur)
 final chatSearchQueryProvider = StateProvider<String>((ref) => '');
+
+// ---------- Gönderi kaydetme ----------
+
+/// Kaydettiğim gönderilerin kimlikleri (kart üzerinde işaret için)
+final savedPostIdsProvider = FutureProvider.autoDispose<Set<String>>((ref) async {
+  final sb = ref.watch(supabaseProvider);
+  final me = sb.auth.currentUser?.id;
+  if (me == null) return <String>{};
+  final rows = await sb.from('post_saves').select('post_id').eq('user_id', me);
+  return {for (final r in rows) r['post_id'].toString()};
+});
+
+/// Kaydettiğim gönderiler (en yeni kaydedilen önce)
+final savedPostsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final sb = ref.watch(supabaseProvider);
+  final me = sb.auth.currentUser?.id;
+  if (me == null) return [];
+  final rows = await sb
+      .from('post_saves')
+      .select('posts!post_id!inner($_kPostSelect)')
+      .eq('user_id', me)
+      .order('created_at', ascending: false)
+      .limit(50);
+  return [
+    for (final r in rows)
+      if (r['posts'] is Map) Map<String, dynamic>.from(r['posts'] as Map),
+  ];
+});

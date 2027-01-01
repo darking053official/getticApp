@@ -1,5 +1,5 @@
 // lib/services/supabase_service.dart
-// (.txt olarak verildi. Projeye eklerken adını supabase_service.dart yapın
+// (.txt olarak verildi. Projeye eklerken adını supabase_service.dart yapın.)
 
 import 'dart:async';
 import 'dart:math';
@@ -351,6 +351,25 @@ class SupabaseService {
         .eq('id', conversationId);
   }
 
+  /// Yardımcı yöneticilerin kullanıcı kimlikleri
+  Future<Set<String>> getCoAdminIds(String conversationId) async {
+    final rows = await _client
+        .from(AppConstants.tableConversationMembers)
+        .select('user_id')
+        .eq('conversation_id', conversationId)
+        .eq('role', 'co_admin');
+    return {for (final r in rows) r['user_id'].toString()};
+  }
+
+  /// Üyeyi yardımcı yönetici yapar ya da yardımcılıktan çıkarır (yalnızca grup sahibi)
+  Future<void> setCoAdmin(String conversationId, String userId, bool on) async {
+    await _client
+        .from(AppConstants.tableConversationMembers)
+        .update({'role': on ? 'co_admin' : 'member'})
+        .eq('conversation_id', conversationId)
+        .eq('user_id', userId);
+  }
+
   Future<void> removeGroupMember(String conversationId, String userId) async {
     await _client
         .from(AppConstants.tableConversationMembers)
@@ -430,6 +449,43 @@ class SupabaseService {
           return Future.wait(recent.map((j) =>
               E2eeChat.instance.toMessage(Map<String, dynamic>.from(j))));
         });
+  }
+
+  /// Zamanlanmış metin mesajı: şifreli olarak saklanır, vakti gelince sunucu gönderir
+  Future<void> scheduleMessage(String conversationId, String content, DateTime when) async {
+    if (currentUser == null) throw Exception('Giriş yapmalısınız');
+    final text = content.trim();
+    if (text.isEmpty) throw Exception('Boş mesaj zamanlanamaz');
+    if (!when.isAfter(DateTime.now().add(const Duration(minutes: 1)))) {
+      throw Exception('Zaman şu andan en az 1 dakika sonra olmalı');
+    }
+    final enc = await E2eeChat.instance.encrypt(conversationId, text);
+    await _client.from('scheduled_messages').insert({
+      'sender_id': currentUser!.id,
+      'conversation_id': conversationId,
+      'enc': enc,
+      'content': enc == null ? text : null,
+      'scheduled_at': when.toUtc().toIso8601String(),
+    });
+  }
+
+  /// Bu sohbetteki bekleyen zamanlanmış mesajlar (kendi gönderdiklerim)
+  Future<List<Map<String, dynamic>>> listScheduled(String conversationId) async {
+    final me = currentUser?.id;
+    if (me == null) return [];
+    final rows = await _client
+        .from('scheduled_messages')
+        .select('id, scheduled_at, status')
+        .eq('conversation_id', conversationId)
+        .eq('sender_id', me)
+        .eq('status', 'pending')
+        .order('scheduled_at', ascending: true);
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  /// Zamanlanmış mesajı iptal eder (gönderilmez)
+  Future<void> cancelScheduled(String id) async {
+    await _client.from('scheduled_messages').update({'status': 'cancelled'}).eq('id', id);
   }
 
   /// Metin mesajı gönderir

@@ -23,6 +23,7 @@ import '../core/app_state.dart';
 import '../core/theme.dart';
 import '../core/data_providers.dart';
 import 'notifications_page.dart';
+import '../services/session_alerts.dart';
 import '../core/design_tokens.dart';
 import '../core/utils.dart';
 import '../models/profile.dart';
@@ -455,6 +456,8 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
   @override
   void initState() {
     super.initState();
+    // Yeni oturum kontrolü (ilk açılışta bir kez, sessizce)
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkSessions());
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkUpdateOnStart();
@@ -524,6 +527,14 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
   // ==========================================
   // KALICI AYARLAR (sabitlenen / arşivlenen)
   // ==========================================
+  /// Oturum listesini alıp yeni oturum uyarısını kontrol eder
+  Future<void> _checkSessions() async {
+    try {
+      final list = await ref.read(mySessionsProvider.future);
+      await SessionAlerts.check(list);
+    } catch (_) {}
+  }
+
   Future<void> _loadPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();

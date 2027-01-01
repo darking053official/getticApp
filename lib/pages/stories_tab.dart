@@ -24,6 +24,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import '../services/media_picker.dart';
+import '../services/supabase_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 
@@ -1077,7 +1078,88 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
     _video?.dispose();
     _clipTimer?.cancel();
     _bgm?.dispose();
+    _replyCtl.dispose();
     super.dispose();
+  }
+
+  // ---- Hikaye yanıtı ve tepki: sahibine birebir sohbette mesaj olarak gider ----
+  final TextEditingController _replyCtl = TextEditingController();
+  bool _sendingReply = false;
+
+  Future<void> _sendReply(String text) async {
+    final owner = _cur['owner_id']?.toString();
+    final body = text.trim();
+    if (owner == null || body.isEmpty || _sendingReply) return;
+    setState(() => _sendingReply = true);
+    try {
+      final svc = SupabaseService();
+      final convId = await svc.findDirectConversation(owner) ?? await svc.createConversation(owner);
+      await svc.sendMessage(convId, 'Hikayene yanıt: $body');
+      _replyCtl.clear();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Yanıt gönderildi')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gönderilemedi: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _sendingReply = false);
+    }
+  }
+
+  Widget _replyBar(AppColors c) {
+    const emojis = ['❤️', '😂', '😮', '😢', '👏', '🔥'];
+    return Material(
+      color: Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpace.s12, 0, AppSpace.s12, AppSpace.s12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                for (final e in emojis)
+                  GestureDetector(
+                    onTap: _sendingReply ? null : () => _sendReply(e),
+                    child: Text(e, style: const TextStyle(fontSize: 24)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.s8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _replyCtl,
+                    maxLength: 300,
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      hintText: 'Yanıt ver…',
+                      hintStyle: const TextStyle(color: Colors.white60),
+                      counterText: '',
+                      isDense: true,
+                      filled: true,
+                      fillColor: Colors.black54,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: const BorderSide(color: Colors.white24),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.s8),
+                IconButton(
+                  onPressed: _sendingReply ? null : () => _sendReply(_replyCtl.text),
+                  icon: Icon(AppIcons.send, color: Colors.white),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<String?> _signedFor(String path) async {
@@ -1438,6 +1520,13 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                       ),
                     ],
                   ),
+                ),
+              if (!widget.isMine)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: SafeArea(top: false, child: _replyBar(c)),
                 ),
               Positioned(
                 top: AppSpace.s8,

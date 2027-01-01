@@ -59,6 +59,9 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
 
   String? get _myId => _service.currentUser?.id;
   bool get _isAdmin => _adminId != null && _adminId == _myId;
+  // Yardımcı yöneticiler (sahip dışında) ve üye çıkarma yetkisi
+  Set<String> _coAdmins = {};
+  bool get _canRemoveMembers => _isAdmin || _coAdmins.contains(_myId);
 
   @override
   void initState() {
@@ -77,6 +80,7 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
     try {
       final info = await _service.getGroupInfo(widget.conversationId);
       final members = await ref.refresh(groupMembersProvider(widget.conversationId).future);
+      final coAdmins = await _service.getCoAdminIds(widget.conversationId);
       String? avatar;
       final path = info?['group_avatar_url']?.toString();
       if (path != null && path.isNotEmpty) {
@@ -85,6 +89,7 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
       if (!mounted) return;
       setState(() {
         _adminId = info?['created_by']?.toString() ?? _adminId;
+        _coAdmins = coAdmins;
         _avatarUrl = avatar;
         _members = members;
         _isLoading = false;
@@ -185,6 +190,19 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
       _snack('${member.username} artık yönetici');
     } catch (e) {
       _snack('Devredilemedi: $e', isError: true);
+    }
+  }
+
+  /// Yardımcı yönetici ata ya da kaldır (yalnızca grup sahibi)
+  Future<void> _toggleCoAdmin(Profile member) async {
+    final on = !_coAdmins.contains(member.id);
+    try {
+      await _service.setCoAdmin(widget.conversationId, member.id, on);
+      if (!mounted) return;
+      setState(() => on ? _coAdmins.add(member.id) : _coAdmins.remove(member.id));
+      _snack(on ? '${member.username} yardımcı yönetici' : '${member.username} yardımcılıktan çıkarıldı');
+    } catch (e) {
+      _snack('Değiştirilemedi: $e', isError: true);
     }
   }
 
@@ -337,16 +355,29 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
                 _makeAdmin(member);
               },
             ),
-            ListTile(
-              leading: Icon(AppIcons.userMinus,
-                  color: context.appColors.danger),
-              title: Text('Gruptan çıkar',
-                  style: TextStyle(color: context.appColors.danger)),
-              onTap: () {
-                Navigator.pop(ctx);
-                _removeMember(member);
-              },
-            ),
+            if (_isAdmin && member.id != _adminId)
+              ListTile(
+                leading: Icon(AppIcons.shieldCheck, color: context.appColors.primary),
+                title: Text(
+                  _coAdmins.contains(member.id) ? 'Yardımcılıktan çıkar' : 'Yardımcı yönetici yap',
+                  style: TextStyle(color: context.appColors.textPrimary),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _toggleCoAdmin(member);
+                },
+              ),
+            if (_canRemoveMembers && member.id != _myId && member.id != _adminId)
+              ListTile(
+                leading: Icon(AppIcons.userMinus,
+                    color: context.appColors.danger),
+                title: Text('Gruptan çıkar',
+                    style: TextStyle(color: context.appColors.danger)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _removeMember(member);
+                },
+              ),
           ],
         ),
       ),
@@ -549,6 +580,15 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
                                   fontWeight: FontWeight.w500),
                             ),
                           ),
+                          if (_coAdmins.contains(member.id) && !isAdminMember)
+                            Padding(
+                              padding: EdgeInsets.only(left: AppSpace.s8),
+                              child: Text('Yardımcı',
+                                  style: TextStyle(
+                                      color: context.appColors.primary,
+                                      fontSize: AppFont.f11,
+                                      fontWeight: FontWeight.bold)),
+                            ),
                           if (isAdminMember)
                             Padding(
                               padding: EdgeInsets.only(left: AppSpace.s8),
