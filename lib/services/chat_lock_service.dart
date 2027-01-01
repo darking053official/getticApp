@@ -60,6 +60,24 @@ class ChatLock {
 
   // ---------- PIN ----------
 
+  /// Sohbeti ya da grubu kilitler/kilidini açar. Yeni durumu döndürür (true = kilitli).
+  /// İşlem iptal edilirse null döner.
+  Future<bool?> toggleConversationLock(BuildContext context, String convId) async {
+    final locked = await isLocked(convId);
+    if (locked) {
+      final ok = await askPin(context);
+      if (!ok) return null;
+      await setLocked(convId, false);
+      return false;
+    }
+    if (!await hasPin()) {
+      final created = await createPin(context);
+      if (!created) return null;
+    }
+    await setLocked(convId, true);
+    return true;
+  }
+
   Future<bool> hasPin() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.containsKey(_kPinHash);
