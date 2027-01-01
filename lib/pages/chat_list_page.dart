@@ -241,7 +241,9 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
   int _unreadDirect = 0;
   int _unreadGroups = 0;
 
-  String _query = '';
+  // Arama metni sağlayıcıda (data_providers.dart); aşağıdakiler ona köprü
+  String get _query => ref.read(chatSearchQueryProvider);
+  set _query(String v) => ref.read(chatSearchQueryProvider.notifier).state = v;
   // Sohbet filtresi: all | unread | groups | direct | online
   String _filter = 'all';
   bool _loading = true;
@@ -1292,6 +1294,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
   // ==========================================
   @override
   Widget build(BuildContext context) {
+    ref.watch(chatSearchQueryProvider); // arama değişince listeyi yenile
     if (_currentIndex == 3 && !isWideLayout(context)) {
       return SettingsPage(
         onBack: () => setState(() {

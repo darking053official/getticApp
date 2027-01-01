@@ -497,7 +497,7 @@ class _PostComposerPageState extends ConsumerState<PostComposerPage> {
           child: Container(
             padding: const EdgeInsets.all(3),
             decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-            child: const Icon(Icons.close, size: 14, color: Colors.white),
+            child: const Icon(AppIcons.x, size: 14, color: Colors.white),
           ),
         ),
       ),

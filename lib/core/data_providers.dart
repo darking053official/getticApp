@@ -16,10 +16,6 @@ import '../models/profile.dart';
 import '../services/friend_service.dart';
 import '../services/supabase_service.dart';
 
-/// Hata olunca en fazla 3 kez, 2/4/8 saniye arayla yeniden dener (ağ kesintileri için)
-Duration? _retry(int retryCount, Object error) =>
-    retryCount < 3 ? Duration(seconds: 1 << (retryCount + 1)) : null;
-
 final supabaseProvider = Provider<SupabaseClient>((ref) => Supabase.instance.client);
 
 List<Map<String, dynamic>> _asMaps(dynamic res) =>
@@ -29,12 +25,12 @@ List<Map<String, dynamic>> _asMaps(dynamic res) =>
 final myFriendsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   // my_friends fonksiyonu id, username ve avatar_url alanlarını zaten döndürür
   return FriendService.instance.friends();
-}, retry: _retry);
+});
 
 /// Bana gelen arkadaşlık istekleri
 final incomingRequestsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   return FriendService.instance.incoming();
-}, retry: _retry);
+});
 
 /// Hikaye tablosundaki her değişiklikte (ekleme, silme, güncelleme) hikaye sağlayıcılarını yeniler.
 /// Ardışık değişiklikler için 400 ms bekler. Sayfa bunu izlediği sürece açık kalır.
@@ -92,13 +88,13 @@ final friendsRealtimeProvider = Provider<void>((ref) {
 final feedStoriesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final sb = ref.watch(supabaseProvider);
   return _asMaps(await sb.rpc('feed_stories'));
-}, retry: _retry);
+});
 
 /// Kendi hikayelerim
 final myStoriesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final sb = ref.watch(supabaseProvider);
   return _asMaps(await sb.rpc('my_stories'));
-}, retry: _retry);
+});
 
 // ---------- Aşama 2: sohbet listesi ve mesajlar ----------
 
@@ -108,13 +104,13 @@ final supabaseServiceProvider = Provider<SupabaseService>((ref) => SupabaseServi
 /// Sohbet listesi: okunmamış sayılarıyla birlikte (chat_list_summary)
 final chatConversationsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   return ref.watch(supabaseServiceProvider).getMyConversationsWithUnread();
-}, retry: _retry);
+});
 
 /// Bir sohbetin mesajları: canlı akış (yeni mesajlar otomatik gelir)
 final messagesStreamProvider =
     StreamProvider.autoDispose.family<List<Message>, String>((ref, conversationId) {
   return ref.watch(supabaseServiceProvider).streamMessages(conversationId);
-}, retry: _retry);
+});
 
 // ---------- Aşama 1: ayarlar ve profil ----------
 
@@ -124,7 +120,7 @@ final appSettingsProvider = ChangeNotifierProvider<AppSettings>((ref) => AppSett
 /// Oturum açmış kullanıcının profili (yoksa null)
 final myProfileProvider = FutureProvider.autoDispose<Profile?>((ref) async {
   return ref.watch(supabaseServiceProvider).getMyProfile();
-}, retry: _retry);
+});
 
 // ---------- Aşama 3: yerel durum (ses kaydı) ----------
 
@@ -247,19 +243,19 @@ final callLiveProvider = NotifierProvider<CallLiveNotifier, CallLiveState>(CallL
 final groupMembersProvider =
     FutureProvider.autoDispose.family<List<Profile>, String>((ref, conversationId) {
   return ref.watch(supabaseServiceProvider).getGroupMembers(conversationId);
-}, retry: _retry);
+});
 
 /// Engellenen kullanıcılar
 final blockedUsersProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final sb = ref.watch(supabaseProvider);
   return _asMaps(await sb.rpc('my_blocked_users'));
-}, retry: _retry);
+});
 
 /// Açık oturumlar (cihazlar)
 final mySessionsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final sb = ref.watch(supabaseProvider);
   return _asMaps(await sb.rpc('my_sessions'));
-}, retry: _retry);
+});
 
 /// Son aramalar (kendi gönderdiğim ve bana gelen davetler, en yeni 50)
 final callHistoryProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
@@ -273,7 +269,7 @@ final callHistoryProvider = FutureProvider.autoDispose<List<Map<String, dynamic>
       .order('created_at', ascending: false)
       .limit(50);
   return List<Map<String, dynamic>>.from(rows);
-}, retry: _retry);
+});
 
 // ---------- Sosyal: gönderi akışı ----------
 
@@ -288,7 +284,7 @@ final postsFeedProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>
       .order('created_at', ascending: false)
       .limit(30);
   return List<Map<String, dynamic>>.from(rows);
-}, retry: _retry);
+});
 
 /// Bir gönderinin yorumları (en eskiden en yeniye)
 final postCommentsProvider =
@@ -300,7 +296,7 @@ final postCommentsProvider =
       .eq('post_id', postId)
       .order('created_at', ascending: true);
   return List<Map<String, dynamic>>.from(rows);
-}, retry: _retry);
+});
 
 // ---------- Bildirimler (beğeni ve yorum) ----------
 
@@ -334,7 +330,7 @@ final notificationsProvider = FutureProvider.autoDispose<List<Map<String, dynami
   return List<Map<String, dynamic>>.from(rows)
       .where((n) => _notifAllowed(n['kind']?.toString(), settings))
       .toList();
-}, retry: _retry);
+});
 
 /// Okunmamış bildirim sayısı
 final unreadNotificationsProvider = Provider.autoDispose<int>((ref) {
@@ -363,3 +359,47 @@ final notificationsRealtimeProvider = Provider<void>((ref) {
       .subscribe();
   ref.onDispose(() => sb.removeChannel(channel));
 });
+
+// ---------- Gönderi araması (sunucu tarafı, tüm gönderilerde) ----------
+
+const String _kPostSelect =
+    'id, author_id, caption, audio_title, audio_path, visibility, created_at, '
+    'profiles!author_id(id, username, avatar_url), post_media(path, kind, position), '
+    'post_likes(user_id), post_comments(id)';
+
+/// Gönderi araması: açıklama, ses adı ve kullanıcı adında. RLS sayesinde yalnızca görebildiklerin gelir.
+final postSearchProvider =
+    FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, query) async {
+  final sb = ref.watch(supabaseProvider);
+  // Filtre sözdizimini bozan karakterleri temizle
+  final q = query.replaceAll(RegExp(r'[,()*%]'), ' ').trim();
+  if (q.isEmpty) return [];
+
+  final byText = await sb
+      .from('posts')
+      .select(_kPostSelect)
+      .or('caption.ilike.*$q*,audio_title.ilike.*$q*')
+      .order('created_at', ascending: false)
+      .limit(30);
+
+  final byUser = await sb
+      .from('posts')
+      .select(_kPostSelect.replaceFirst('profiles!author_id(', 'profiles!author_id!inner('))
+      .ilike('profiles.username', '%$q%')
+      .order('created_at', ascending: false)
+      .limit(30);
+
+  // İki sonucu birleştir (aynı gönderi iki kez gelmesin), en yeni önce
+  final merged = <String, Map<String, dynamic>>{};
+  for (final row in [...List<Map<String, dynamic>>.from(byText), ...List<Map<String, dynamic>>.from(byUser)]) {
+    merged[row['id'].toString()] = Map<String, dynamic>.from(row);
+  }
+  final out = merged.values.toList()
+    ..sort((a, b) => (b['created_at'] ?? '').toString().compareTo((a['created_at'] ?? '').toString()));
+  return out.take(30).toList();
+});
+
+// ---------- Aşama 4: sohbet listesi arama metni ----------
+
+/// Sohbet listesindeki arama metni (ekran değişince de korunur)
+final chatSearchQueryProvider = StateProvider<String>((ref) => '');

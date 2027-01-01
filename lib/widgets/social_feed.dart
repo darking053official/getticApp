@@ -115,7 +115,7 @@ class _SocialFeedSectionState extends ConsumerState<SocialFeedSection> {
           ],
         ),
         const SizedBox(height: AppSpace.s10),
-        posts.when(
+        (_query.trim().length >= 2 ? ref.watch(postSearchProvider(_query.trim())) : posts).when(
           loading: () => const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
