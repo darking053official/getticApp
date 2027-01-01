@@ -8,8 +8,8 @@
 
 import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme.dart';
 import '../services/e2ee_chat.dart';
@@ -203,7 +203,7 @@ class _DeviceLinkPageState extends State<DeviceLinkPage> {
         elevation: 0,
       ),
       body: _loading
-          ? Center(child: AppLoader())
+          ? const Center(child: AppLoader())
           : ListView(
               padding: const EdgeInsets.all(AppSpace.s16),
               children: _approved ? _approvedView() : _pendingView(),
@@ -270,8 +270,8 @@ class _DeviceLinkPageState extends State<DeviceLinkPage> {
       const SizedBox(height: AppSpace.s16),
       Row(
         children: [
-          SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
-          SizedBox(width: AppSpace.s10),
+          const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: AppSpace.s10),
           Text('Onay bekleniyor...', style: TextStyle(color: context.appColors.textSecondary)),
         ],
       ),

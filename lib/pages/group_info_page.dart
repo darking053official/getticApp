@@ -11,7 +11,6 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../services/media_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -231,7 +230,7 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
             padding: const EdgeInsets.only(bottom: AppSpace.s12),
             children: [
               Padding(
-                padding: EdgeInsets.all(AppSpace.s16),
+                padding: const EdgeInsets.all(AppSpace.s16),
                 child: Text(
                   'Yöneticiliği kime devretmek istersiniz?',
                   style: TextStyle(
@@ -244,7 +243,7 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
                     leading: CircleAvatar(
                       backgroundColor: context.appColors.primary,
                       child: Text(m.initial,
-                          style: TextStyle(color: Colors.white)),
+                          style: const TextStyle(color: Colors.white)),
                     ),
                     title: Text(m.username,
                         style: TextStyle(color: context.appColors.textPrimary)),
@@ -379,7 +378,7 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
       child: Scaffold(
         backgroundColor: context.appColors.background,
         appBar: AppBar(
-          title: Text('Grup bilgileri'),
+          title: const Text('Grup bilgileri'),
           backgroundColor: context.appColors.background,
           elevation: 0,
           leading: BackButton(
@@ -387,7 +386,7 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
           ),
         ),
         body: _isLoading
-            ? Center(child: AppLoader())
+            ? const Center(child: AppLoader())
             : ListView(
                 padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
                 children: [
@@ -412,7 +411,7 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
                               right: 0,
                               bottom: 0,
                               child: Container(
-                                padding: EdgeInsets.all(AppSpace.s6),
+                                padding: const EdgeInsets.all(AppSpace.s6),
                                 decoration: BoxDecoration(
                                   color: context.appColors.surface,
                                   shape: BoxShape.circle,
@@ -508,8 +507,8 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
                         if (_isAdmin)
                           TextButton.icon(
                             onPressed: _addMember,
-                            icon: Icon(AppIcons.userPlus, size: 18),
-                            label: Text('Ekle'),
+                            icon: const Icon(AppIcons.userPlus, size: 18),
+                            label: const Text('Ekle'),
                             style: TextButton.styleFrom(
                                 foregroundColor: context.appColors.primary),
                           ),
@@ -551,7 +550,7 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
                           ),
                           if (isAdminMember)
                             Padding(
-                              padding: EdgeInsets.only(left: AppSpace.s8),
+                              padding: const EdgeInsets.only(left: AppSpace.s8),
                               child: Text('Yönetici',
                                   style: TextStyle(
                                       color: context.appColors.primary,
@@ -575,8 +574,8 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
                     padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
                     child: OutlinedButton.icon(
                       onPressed: _isBusy ? null : _leaveGroup,
-                      icon: Icon(AppIcons.logOut),
-                      label: Text('Gruptan ayrıl'),
+                      icon: const Icon(AppIcons.logOut),
+                      label: const Text('Gruptan ayrıl'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: context.appColors.danger,
                         side: BorderSide(color: context.appColors.danger),
@@ -638,7 +637,7 @@ class _AddMemberSheetState extends State<_AddMemberSheet> {
       height: MediaQuery.of(context).size.height * 0.75,
       decoration: BoxDecoration(
         color: context.appColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
         top: AppSpace.s16,
@@ -661,7 +660,7 @@ class _AddMemberSheetState extends State<_AddMemberSheet> {
                   fontSize: AppFont.f18,
                   fontWeight: FontWeight.bold,
                   color: context.appColors.textPrimary)),
-          SizedBox(height: AppSpace.s12),
+          const SizedBox(height: AppSpace.s12),
           TextField(
             controller: _searchController,
             autofocus: true,
@@ -672,10 +671,10 @@ class _AddMemberSheetState extends State<_AddMemberSheet> {
             ),
             onChanged: _search,
           ),
-          SizedBox(height: AppSpace.s12),
+          const SizedBox(height: AppSpace.s12),
           Expanded(
             child: _isSearching
-                ? Center(child: AppLoader())
+                ? const Center(child: AppLoader())
                 : _results.isEmpty
                     ? Center(
                         child: Text('Kullanıcı yazarak arayın',

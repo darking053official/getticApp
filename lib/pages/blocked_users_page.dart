@@ -8,7 +8,6 @@ import '../widgets/app_loader.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/data_providers.dart';
 
 import '../core/theme.dart';
@@ -80,7 +79,7 @@ class _BlockedUsersPageState extends ConsumerState<BlockedUsersPage> {
         elevation: 0,
       ),
       body: _loading
-          ? Center(child: AppLoader())
+          ? const Center(child: AppLoader())
           : _error != null
               ? Center(
                   child: Padding(

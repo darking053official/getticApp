@@ -19,7 +19,6 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../core/theme.dart';
 import '../pages/incoming_call_page.dart';
 import '../pages/group_call_page.dart';
 import '../pages/meet_page.dart';

@@ -6,7 +6,6 @@
 // ============================================================
 
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/theme.dart';
 import '../pages/chat_room_page.dart';

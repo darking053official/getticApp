@@ -149,7 +149,7 @@ class _FriendsPageState extends ConsumerState<FriendsPage> with SingleTickerProv
         ),
       ),
       body: _loading
-          ? Center(child: AppLoader())
+          ? const Center(child: AppLoader())
           : TabBarView(
               controller: _tabs,
               children: [

@@ -20,7 +20,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import '../services/media_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -227,7 +226,7 @@ class _StoriesTabState extends ConsumerState<StoriesTab> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: _loading
-            ? Center(child: AppLoader())
+            ? const Center(child: AppLoader())
             : RefreshIndicator(
                 color: c.primary,
                 onRefresh: _load,
@@ -1906,7 +1905,7 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
             ),
             Expanded(
               child: _loading
-                  ? Center(child: AppLoader())
+                  ? const Center(child: AppLoader())
                   : _error != null
                       ? Center(child: Text(_error!, style: TextStyle(color: c.textSecondary)))
                       : _results.isEmpty
@@ -1954,7 +1953,7 @@ class _MusicPickerSheetState extends State<_MusicPickerSheet> {
                 height: 46,
                 child: OutlinedButton.icon(
                   onPressed: _pickDevice,
-                  icon: Icon(AppIcons.folder, size: 18),
+                  icon: const Icon(AppIcons.folder, size: 18),
                   label: const Text('Cihazdan seç'),
                 ),
               ),

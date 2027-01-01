@@ -103,8 +103,9 @@ Future<void> _openChatFromPush(String convId) async {
       }
     }
 
+    if (!nav.mounted) return;
     final unlocked = await ChatLock.instance.ensureUnlocked(nav.context, convId);
-    if (!unlocked) return;
+    if (!unlocked || !nav.mounted) return;
     nav.push(MaterialPageRoute(
       builder: (_) => ChatRoomPage(
         conversationId: convId,

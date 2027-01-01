@@ -8,7 +8,6 @@
 import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/data_providers.dart';
@@ -141,7 +140,7 @@ class _SessionsPageState extends ConsumerState<SessionsPage> {
         ],
       ),
       body: _loading
-          ? Center(child: AppLoader())
+          ? const Center(child: AppLoader())
           : _error != null
               ? Center(child: Padding(padding: const EdgeInsets.all(AppSpace.s24), child: Text(_error!, style: TextStyle(color: c.danger))))
               : ListView(

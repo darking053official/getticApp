@@ -14,7 +14,6 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -24,7 +23,6 @@ import '../core/theme.dart';
 import '../core/data_providers.dart';
 import 'notifications_page.dart';
 import '../core/design_tokens.dart';
-import '../core/utils.dart';
 import '../models/profile.dart';
 import '../services/notification_service.dart';
 import '../services/supabase_service.dart';
@@ -44,6 +42,7 @@ import '../services/safety_service.dart';
 import '../core/app_settings.dart';
 import '../services/app_lock.dart';
 import '../widgets/desktop_title_bar.dart';
+import '../core/message_format.dart';
 import 'package:flutter/services.dart';
 import '../services/update_service.dart';
 import '../widgets/story_ring.dart';
@@ -608,7 +607,8 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
           body = 'GIF';
           break;
         default:
-          body = (rec['content'] ?? '').toString();
+          // Bildirimde biçim işaretleri gösterilmez
+          body = stripMessageFormatting((rec['content'] ?? '').toString());
       }
     }
 
@@ -629,6 +629,8 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
     try {
       if (await _service.getMuted(convId)) return;
     } catch (_) {}
+    // Sessiz saatler: masaüstünde de mesaj bildirimi gösterilmez
+    if (AppSettings.instance.quietHours.isActiveAt(DateTime.now())) return;
 
     Map<String, dynamic>? conv;
     for (final c in _all) {
@@ -971,6 +973,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
       _snack('Sohbet kilidi kaldırıldı');
     } else {
       if (!await ChatLock.instance.hasPin()) {
+        if (!mounted) return;
         final created = await ChatLock.instance.createPin(context);
         if (!created || !mounted) return;
       }
@@ -1266,7 +1269,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
             return null;
           }),
           _OpenNthIntent: CallbackAction<_OpenNthIntent>(onInvoke: (intent) {
-            _openNth((intent as _OpenNthIntent).n);
+            _openNth((intent).n);
             return null;
           }),
           _LockIntent: CallbackAction<_LockIntent>(onInvoke: (_) {
@@ -1298,15 +1301,15 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
             return null;
           }),
           _ZoomIntent: CallbackAction<_ZoomIntent>(onInvoke: (intent) {
-            _zoom((intent as _ZoomIntent).delta);
+            _zoom((intent).delta);
             return null;
           }),
           _NextChatIntent: CallbackAction<_NextChatIntent>(onInvoke: (intent) {
-            _stepChat((intent as _NextChatIntent).step);
+            _stepChat((intent).step);
             return null;
           }),
           _TabIntent: CallbackAction<_TabIntent>(onInvoke: (intent) {
-            final i = (intent as _TabIntent).index;
+            final i = (intent).index;
             if (_currentIndex != i) setState(() { _currentIndex = i; _rebuildView(); });
             return null;
           }),
@@ -2014,6 +2017,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
     }
   }
 
+  // Geliştirici: anbu141 <anbu141@disroot.org> — önizlemede biçim işaretleri gizlenir (GPL v3)
   String _previewText(dynamic lastMsg) {
     if (lastMsg == null) return 'Sohbeti başlatın';
     if (lastMsg['is_deleted'] == true) return 'Bu mesaj silindi';
@@ -2032,7 +2036,8 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
       default:
         final raw = (lastMsg['content'] ?? '').toString();
         if (RegExp(r'^:(sticker:[a-z]+|stk:[^\s:]+):$').hasMatch(raw)) return 'Çıkartma';
-        return raw;
+        // Önizlemede biçim işaretleri gösterilmez: "**kalın**" -> "kalın"
+        return stripMessageFormatting(raw);
     }
   }
 
@@ -2139,7 +2144,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
             onLongPress: () => _showConversationMenu(item),
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s6),
-            shape: RoundedRectangleBorder(
+            shape: const RoundedRectangleBorder(
                 borderRadius: AppR.r16),
             leading: Stack(
               clipBehavior: Clip.none,
@@ -2279,9 +2284,8 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
     );
   }
 
-  /// Grup satırı: grup adı ve son mesaj. Grup sohbet ekranı henüz yok.
+  /// Grup satırı: grup adı ve son mesaj; dokununca grup sohbeti açılır.
   Widget _buildGroupTile(AppColors c, Map<String, dynamic> item) {
-    final id = _idOf(item);
     final unread = (item['unread_count'] as int?) ?? 0;
     final name = (item['group_name'] ?? 'Grup').toString();
     final lastMsg = item['last_message'];
@@ -2298,7 +2302,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
           onLongPress: () => _showConversationMenu(item),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s6),
-          shape: RoundedRectangleBorder(borderRadius: AppR.r16),
+          shape: const RoundedRectangleBorder(borderRadius: AppR.r16),
           leading: GroupAvatar(path: groupAvatar, radius: 28),
           title: Text(
             name,
@@ -2596,7 +2600,7 @@ class _UserSearchSheetState extends State<UserSearchSheet> {
 
   Widget _buildBody(AppColors c) {
     if (_loading) {
-      return Center(child: AppLoader());
+      return const Center(child: AppLoader());
     }
     if (_error) {
       return Center(

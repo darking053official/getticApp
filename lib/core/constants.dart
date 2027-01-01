@@ -7,6 +7,17 @@ class AppConstants {
   // --- UYGULAMA BİLGİLERİ ---
   static const String appName = 'Gettic';
   static const String appVersion = '1.1.0';
+  static const String appTagline = 'Gizlilik önce gelir';
+
+  // Geliştirici: anbu141 <anbu141@disroot.org> — Hakkında bağlantıları (GPL v3)
+  // --- BAĞLANTILAR (Ayarlar > Hakkında) ---
+  static const String websiteUrl = 'https://gettic.com.tr';
+  static const String downloadUrl = 'https://gettic.com.tr/download.html';
+  static const String supportEmail = 'support@gettic.com.tr';
+  /// Resmi depo (Disroot Forgejo)
+  static const String sourceUrl = 'https://git.disroot.org/darking053/getticApp';
+  /// GitHub aynası: sürüm paketleri ve derleme iş akışları burada
+  static const String sourceMirrorUrl = 'https://github.com/darking053official/getticApp';
   
   // --- LİMİTLER ---
   static const int messageMaxLength = 2000;

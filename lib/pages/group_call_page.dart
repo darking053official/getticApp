@@ -11,11 +11,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../core/app_settings.dart';
 import '../core/design_tokens.dart';
 import '../core/data_providers.dart';
 import '../core/theme.dart';
@@ -26,7 +24,7 @@ import '../widgets/floating_audio_controls.dart';
 
 const int kGroupMaxParticipants = 8;
 
-class GroupCallPage extends StatefulWidget {
+class GroupCallPage extends ConsumerStatefulWidget {
   final String groupId;
   final List<String> members; // arayan dahil tüm katılımcılar
   final bool video;
@@ -41,7 +39,7 @@ class GroupCallPage extends StatefulWidget {
   });
 
   @override
-  State<GroupCallPage> createState() => _GroupCallPageState();
+  ConsumerState<GroupCallPage> createState() => _GroupCallPageState();
 }
 
 class _Peer {
@@ -732,7 +730,7 @@ class _GroupCallPageState extends ConsumerState<GroupCallPage> {
               ),
               Expanded(
                 child: !_ready
-                    ? Center(child: AppLoader())
+                    ? const Center(child: AppLoader())
                     : Padding(
                         padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12),
                         child: GridView.count(

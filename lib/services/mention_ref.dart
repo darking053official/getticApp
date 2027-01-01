@@ -8,7 +8,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../core/design_tokens.dart';
 
 /// Kısa numara başvurusu: <@12>
 String mentionRefFor(int shortId) => '<@$shortId>';

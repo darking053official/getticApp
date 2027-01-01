@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/gestures.dart';
 import 'legal_pages.dart';
 import 'package:flutter/services.dart';
@@ -8,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/theme.dart';
 import 'password_reset_page.dart';
-import '../core/constants.dart';
 import '../core/utils.dart';
 import '../core/security.dart';
 import '../services/supabase_service.dart';

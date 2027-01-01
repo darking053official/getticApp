@@ -11,7 +11,6 @@
 
 import 'dart:convert';
 import 'dart:math' show Random;
-import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart' as crypto;
 import 'package:flutter/foundation.dart';

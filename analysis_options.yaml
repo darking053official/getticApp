@@ -1,0 +1,24 @@
+# ------------------------------------------------------------
+# GELİŞTİRİCİ İBARESİ: Bu dosya anbu141 <anbu141@disroot.org> tarafından
+# Gettic projesi için geliştirilmiştir (Ocak 2027).
+# LİSANS BİLDİRİSİ: Bu dosya, Gettic uygulamasının parçası olarak GNU Genel
+# Kamu Lisansı v3.0 kapsamında dağıtılır; ayrıntılar için kök dizindeki
+# LICENSE dosyasına bakın.
+# ------------------------------------------------------------
+
+# This file configures the analyzer and lints for the project.
+# Read more: https://dart.dev/tools/analysis
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # Keep the default flutter_lints rule set. Project-specific additions
+    # can be listed here once the existing code base has caught up.
+
+analyzer:
+  errors:
+    # These always indicate a real defect, so never let them slip through.
+    unused_import: warning
+    unused_local_variable: warning
+    unused_field: warning
+    dead_code: warning

@@ -16,9 +16,39 @@ import '../models/profile.dart';
 import '../services/friend_service.dart';
 import '../services/supabase_service.dart';
 
-/// Hata olunca en fazla 3 kez, 2/4/8 saniye arayla yeniden dener (ağ kesintileri için)
-Duration? _retry(int retryCount, Object error) =>
-    retryCount < 3 ? Duration(seconds: 1 << (retryCount + 1)) : null;
+const _maxRetries = 3;
+
+// Retry failed requests after 2, 4, and 8 seconds, then propagate the last error.
+Duration _retryDelay(int retryCount) => Duration(seconds: 2 << retryCount);
+
+Future<T> _withRetry<T>(Future<T> Function() operation) async {
+  for (var retryCount = 0;; retryCount++) {
+    try {
+      return await operation();
+    } catch (error, stackTrace) {
+      if (retryCount >= _maxRetries) {
+        Error.throwWithStackTrace(error, stackTrace);
+      }
+      await Future<void>.delayed(_retryDelay(retryCount));
+    }
+  }
+}
+
+Stream<T> _withStreamRetry<T>(Stream<T> Function() stream) async* {
+  for (var retryCount = 0;; retryCount++) {
+    try {
+      await for (final value in stream()) {
+        yield value;
+      }
+      return;
+    } catch (error, stackTrace) {
+      if (retryCount >= _maxRetries) {
+        Error.throwWithStackTrace(error, stackTrace);
+      }
+      await Future<void>.delayed(_retryDelay(retryCount));
+    }
+  }
+}
 
 final supabaseProvider = Provider<SupabaseClient>((ref) => Supabase.instance.client);
 
@@ -26,15 +56,15 @@ List<Map<String, dynamic>> _asMaps(dynamic res) =>
     (res as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
 
 /// Arkadaş listesi; her arkadaşa profil kimliği ve avatar eklenir (short_id ile)
-final myFriendsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+final myFriendsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   // my_friends fonksiyonu id, username ve avatar_url alanlarını zaten döndürür
-  return FriendService.instance.friends();
-}, retry: _retry);
+  return _withRetry(FriendService.instance.friends);
+});
 
 /// Bana gelen arkadaşlık istekleri
-final incomingRequestsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  return FriendService.instance.incoming();
-}, retry: _retry);
+final incomingRequestsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
+  return _withRetry(FriendService.instance.incoming);
+});
 
 /// Hikaye tablosundaki her değişiklikte (ekleme, silme, güncelleme) hikaye sağlayıcılarını yeniler.
 /// Ardışık değişiklikler için 400 ms bekler. Sayfa bunu izlediği sürece açık kalır.
@@ -89,16 +119,20 @@ final friendsRealtimeProvider = Provider<void>((ref) {
 });
 
 /// Arkadaşların hikayeleri (feed)
-final feedStoriesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+final feedStoriesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final sb = ref.watch(supabaseProvider);
-  return _asMaps(await sb.rpc('feed_stories'));
-}, retry: _retry);
+  return _withRetry(() async {
+    return _asMaps(await sb.rpc('feed_stories'));
+  });
+});
 
 /// Kendi hikayelerim
-final myStoriesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+final myStoriesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final sb = ref.watch(supabaseProvider);
-  return _asMaps(await sb.rpc('my_stories'));
-}, retry: _retry);
+  return _withRetry(() async {
+    return _asMaps(await sb.rpc('my_stories'));
+  });
+});
 
 // ---------- Aşama 2: sohbet listesi ve mesajlar ----------
 
@@ -106,15 +140,19 @@ final myStoriesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>
 final supabaseServiceProvider = Provider<SupabaseService>((ref) => SupabaseService());
 
 /// Sohbet listesi: okunmamış sayılarıyla birlikte (chat_list_summary)
-final chatConversationsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  return ref.watch(supabaseServiceProvider).getMyConversationsWithUnread();
-}, retry: _retry);
+final chatConversationsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
+  final service = ref.watch(supabaseServiceProvider);
+  return _withRetry(service.getMyConversationsWithUnread);
+});
 
 /// Bir sohbetin mesajları: canlı akış (yeni mesajlar otomatik gelir)
 final messagesStreamProvider =
     StreamProvider.autoDispose.family<List<Message>, String>((ref, conversationId) {
-  return ref.watch(supabaseServiceProvider).streamMessages(conversationId);
-}, retry: _retry);
+  final service = ref.watch(supabaseServiceProvider);
+  return _withStreamRetry(
+    () => service.streamMessages(conversationId),
+  );
+});
 
 // ---------- Aşama 1: ayarlar ve profil ----------
 
@@ -122,9 +160,10 @@ final messagesStreamProvider =
 final appSettingsProvider = ChangeNotifierProvider<AppSettings>((ref) => AppSettings.instance);
 
 /// Oturum açmış kullanıcının profili (yoksa null)
-final myProfileProvider = FutureProvider.autoDispose<Profile?>((ref) async {
-  return ref.watch(supabaseServiceProvider).getMyProfile();
-}, retry: _retry);
+final myProfileProvider = FutureProvider.autoDispose<Profile?>((ref) {
+  final service = ref.watch(supabaseServiceProvider);
+  return _withRetry(service.getMyProfile);
+});
 
 // ---------- Aşama 3: yerel durum (ses kaydı) ----------
 
@@ -246,61 +285,74 @@ final callLiveProvider = NotifierProvider<CallLiveNotifier, CallLiveState>(CallL
 /// Bir grubun üyeleri (conversationId'ye göre ayrı önbellek)
 final groupMembersProvider =
     FutureProvider.autoDispose.family<List<Profile>, String>((ref, conversationId) {
-  return ref.watch(supabaseServiceProvider).getGroupMembers(conversationId);
-}, retry: _retry);
+  final service = ref.watch(supabaseServiceProvider);
+  return _withRetry(
+    () => service.getGroupMembers(conversationId),
+  );
+});
 
 /// Engellenen kullanıcılar
-final blockedUsersProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+final blockedUsersProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final sb = ref.watch(supabaseProvider);
-  return _asMaps(await sb.rpc('my_blocked_users'));
-}, retry: _retry);
+  return _withRetry(() async {
+    return _asMaps(await sb.rpc('my_blocked_users'));
+  });
+});
 
 /// Açık oturumlar (cihazlar)
-final mySessionsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+final mySessionsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final sb = ref.watch(supabaseProvider);
-  return _asMaps(await sb.rpc('my_sessions'));
-}, retry: _retry);
+  return _withRetry(() async {
+    return _asMaps(await sb.rpc('my_sessions'));
+  });
+});
 
 /// Son aramalar (kendi gönderdiğim ve bana gelen davetler, en yeni 50)
-final callHistoryProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+final callHistoryProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final sb = ref.watch(supabaseProvider);
-  final me = sb.auth.currentUser?.id;
-  if (me == null) return [];
-  final rows = await sb
-      .from('meet_invites')
-      .select()
-      .or('from_id.eq.$me,to_id.eq.$me')
-      .order('created_at', ascending: false)
-      .limit(50);
-  return List<Map<String, dynamic>>.from(rows);
-}, retry: _retry);
+  return _withRetry(() async {
+    final me = sb.auth.currentUser?.id;
+    if (me == null) return [];
+    final rows = await sb
+        .from('meet_invites')
+        .select()
+        .or('from_id.eq.$me,to_id.eq.$me')
+        .order('created_at', ascending: false)
+        .limit(50);
+    return List<Map<String, dynamic>>.from(rows);
+  });
+});
 
 // ---------- Sosyal: gönderi akışı ----------
 
 /// Gönderi akışı (en yeni 30): yazarın profili ve medyalar birlikte
-final postsFeedProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+final postsFeedProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final sb = ref.watch(supabaseProvider);
-  final rows = await sb
-      .from('posts')
-      .select('id, author_id, caption, audio_title, audio_path, visibility, created_at, '
-          'profiles!author_id(id, username, avatar_url), post_media(path, kind, position), '
-          'post_likes(user_id), post_comments(id)')
-      .order('created_at', ascending: false)
-      .limit(30);
-  return List<Map<String, dynamic>>.from(rows);
-}, retry: _retry);
+  return _withRetry(() async {
+    final rows = await sb
+        .from('posts')
+        .select('id, author_id, caption, audio_title, audio_path, visibility, created_at, '
+            'profiles!author_id(id, username, avatar_url), post_media(path, kind, position), '
+            'post_likes(user_id), post_comments(id)')
+        .order('created_at', ascending: false)
+        .limit(30);
+    return List<Map<String, dynamic>>.from(rows);
+  });
+});
 
 /// Bir gönderinin yorumları (en eskiden en yeniye)
 final postCommentsProvider =
-    FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, postId) async {
+    FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, postId) {
   final sb = ref.watch(supabaseProvider);
-  final rows = await sb
-      .from('post_comments')
-      .select('id, author_id, body, created_at, profiles!author_id(username, avatar_url)')
-      .eq('post_id', postId)
-      .order('created_at', ascending: true);
-  return List<Map<String, dynamic>>.from(rows);
-}, retry: _retry);
+  return _withRetry(() async {
+    final rows = await sb
+        .from('post_comments')
+        .select('id, author_id, body, created_at, profiles!author_id(username, avatar_url)')
+        .eq('post_id', postId)
+        .order('created_at', ascending: true);
+    return List<Map<String, dynamic>>.from(rows);
+  });
+});
 
 // ---------- Bildirimler (beğeni ve yorum) ----------
 
@@ -319,22 +371,24 @@ bool _notifAllowed(String? kind, AppSettings s) {
   }
 }
 
-final notificationsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+final notificationsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final sb = ref.watch(supabaseProvider);
   // Ayar değişince liste yeniden süzülür
   final settings = ref.watch(appSettingsProvider);
-  final me = sb.auth.currentUser?.id;
-  if (me == null) return [];
-  final rows = await sb
-      .from('notifications')
-      .select('id, kind, post_id, is_read, created_at, actor:profiles!actor_id(username, avatar_url)')
-      .eq('user_id', me)
-      .order('created_at', ascending: false)
-      .limit(50);
-  return List<Map<String, dynamic>>.from(rows)
-      .where((n) => _notifAllowed(n['kind']?.toString(), settings))
-      .toList();
-}, retry: _retry);
+  return _withRetry(() async {
+    final me = sb.auth.currentUser?.id;
+    if (me == null) return [];
+    final rows = await sb
+        .from('notifications')
+        .select('id, kind, post_id, is_read, created_at, actor:profiles!actor_id(username, avatar_url)')
+        .eq('user_id', me)
+        .order('created_at', ascending: false)
+        .limit(50);
+    return List<Map<String, dynamic>>.from(rows)
+        .where((n) => _notifAllowed(n['kind']?.toString(), settings))
+        .toList();
+  });
+});
 
 /// Okunmamış bildirim sayısı
 final unreadNotificationsProvider = Provider.autoDispose<int>((ref) {

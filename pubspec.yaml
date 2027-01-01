@@ -16,6 +16,7 @@ dependencies:
   flutter_secure_storage: ^9.0.0
   intl: ^0.18.1
   cached_network_image: ^3.3.1
+  flutter_cache_manager: ^3.3.1
   image_picker: ^1.1.2
   flutter_riverpod: ^2.5.1
   shared_preferences: 2.2.3
@@ -49,7 +50,8 @@ dependencies:
   device_info_plus: ^10.1.0
   mobile_scanner: ^5.1.1
   lucide_icons_flutter: ^3.1.25
-  
+  image: ^4.3.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -101,7 +103,9 @@ flutter:
     - assets/ringback.ogg
     - assets/notification.ogg
     - assets/loading.webm
-    
+    # Yüklü sürümün değişiklik listesi (Ayarlar > Hakkında > Sürüm notları)
+    - version.json
+
 dependency_overrides:
   flutter_secure_storage_windows: 3.1.2
   record: 5.1.0

@@ -10,7 +10,6 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../services/media_picker.dart';
 
 import '../core/theme.dart';
@@ -296,7 +295,7 @@ class _NewGroupPageState extends State<NewGroupPage> {
 
   Widget _buildResults() {
     if (_searching) {
-      return Center(child: AppLoader());
+      return const Center(child: AppLoader());
     }
     if (_searchCtl.text.trim().length < 2) {
       return Center(
