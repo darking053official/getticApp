@@ -16,8 +16,11 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'accessibility_page.dart';
+import 'about_page.dart';
+import 'privacy_report_page.dart';
+import '../core/developers.dart';
+import '../widgets/developer_card.dart';
 import '../services/account_service.dart';
 import 'blocked_users_page.dart';
 import 'package:flutter/services.dart';
@@ -250,6 +253,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (ok != true) return;
 
     // Güvenlik doğrulaması (Turnstile), giriş ekranıyla aynı akış
+    if (!mounted) return;
     final captchaToken = await CaptchaGate.solve(context);
     if (!mounted) return;
     if (captchaToken == null) {
@@ -526,7 +530,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   /// Varsayılan e-posta uygulamasında destek adresine yeni mail açar.
   /// Açılamazsa adresi panoya kopyalar.
   Future<void> _openMail({required String subject, required String body}) async {
-    const address = 'support@gettic.com.tr';
+    const address = AppConstants.supportEmail;
     final uri = Uri(
       scheme: 'mailto',
       path: address,
@@ -557,41 +561,49 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
-  Future<void> _showAbout() async {
+  // Geliştirici: anbu141 <anbu141@disroot.org> — Ayarlar > Hakkında bölümü ve geliştirici listesi (GPL v3)
+  /// Ayarlar > Hakkında: tam sayfa (geliştiriciler, bağlantılar, sürüm notları).
+  void _openAbout() {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutPage()));
+  }
+
+  /// Geliştirici listesini alt sayfa olarak açar. Kartta dokunma e-posta yazar,
+  /// uzun basma adresi kopyalar (bkz. DeveloperCard).
+  void _showDevelopers() {
     final c = context.appColors;
-    await showDialog<void>(
+    showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: c.surface,
-        title: Row(
-          children: [
-            Image.asset('assets/logo.png', width: 32, height: 32),
-            const SizedBox(width: AppSpace.s10),
-            Text('Gettic', style: TextStyle(color: c.textPrimary)),
-          ],
-        ),
-        content: Column(
+      backgroundColor: c.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Sürüm: ${AppConstants.appVersion}',
-                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
+            const SizedBox(height: AppSpace.s12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+              child: Text('Geliştiriciler',
+                  style: TextStyle(
+                      color: c.textPrimary,
+                      fontSize: AppFont.f16,
+                      fontWeight: FontWeight.w700)),
+            ),
             const SizedBox(height: AppSpace.s4),
-            Text('Kullanıcı: ${_profile?.username ?? '-'}',
-                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
+            for (var i = 0; i < kDevelopers.length; i++) ...[
+              if (i > 0) _divider(c),
+              DeveloperCard(developer: kDevelopers[i]),
+            ],
+            const SizedBox(height: AppSpace.s8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+              child: Text('Dokun: e-posta yaz · Uzun bas: adresi kopyala',
+                  style: TextStyle(color: c.textHint, fontSize: AppFont.f11)),
+            ),
             const SizedBox(height: AppSpace.s12),
-            Text('Gizlilik odaklı mesajlaşma. Flutter ve Supabase ile geliştirildi.',
-                style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
-            const SizedBox(height: AppSpace.s12),
-            Text('© 2026 Gettic', style: TextStyle(color: c.textHint, fontSize: AppFont.f11)),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Kapat'),
-          ),
-        ],
       ),
     );
   }
@@ -655,6 +667,33 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  // Geliştirici: anbu141 <anbu141@disroot.org> — Sessiz saatler (GPL v3)
+  /// Sessiz saatlerin başlangıç ve bitişini saat seçiciyle belirler.
+  /// İki saat de seçilmeden kaydedilmez.
+  Future<void> _pickQuietHours() async {
+    final q = _s.quietHours;
+    DateTime at(int minute) => DateTime(2000, 1, 1, minute ~/ 60, minute % 60);
+    final start = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(at(q.startMinute)),
+      helpText: 'Sessiz saatler başlangıç',
+    );
+    if (start == null || !mounted) return;
+    final end = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(at(q.endMinute)),
+      helpText: 'Sessiz saatler bitiş',
+    );
+    if (end == null || !mounted) return;
+    _s.update(() => _s.quietHours = q.copyWith(
+          startMinute: start.hour * 60 + start.minute,
+          endMinute: end.hour * 60 + end.minute,
+        ));
+    _snack(_s.quietHours.isEmpty
+        ? 'Başlangıç ve bitiş aynı: sessiz saatler etkin olmaz'
+        : 'Sessiz saatler: ${_s.quietHours.label}');
   }
 
   void _showFontDialog() {
@@ -872,8 +911,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               padding: const EdgeInsets.only(bottom: AppSpace.s32),
               children: [
                 if (_loadingProfile)
-                  Padding(
-                    padding: const EdgeInsets.all(AppSpace.s24),
+                  const Padding(
+                    padding: EdgeInsets.all(AppSpace.s24),
                     child: Center(child: AppLoader()),
                   )
                 else if (_profile != null)
@@ -972,6 +1011,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
                 _section('Gizlilik', c),
                 _card(c, [
+                  // Geliştirici: anbu141 <anbu141@disroot.org> — Gizlilik raporu (GPL v3)
+                  _tile(c, AppIcons.shieldCheck, 'Gizlilik raporu',
+                      subtitle: 'Güvenlik ve gizlilik ayarlarının özeti ve puanı',
+                      onTap: () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const PrivacyReportPage()))),
+                  _divider(c),
                   _switch(c, AppIcons.eye, 'Çevrimiçi durumu göster',
                       subtitle: 'Kapalıyken çevrimiçi görünmezsin',
                       value: _showOnline, onChanged: (v) {
@@ -1079,6 +1124,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       subtitle: 'Açıkken sana mesaj bildirimi gelmez',
                       value: _muteAll,
                       onChanged: _setMuteAll),
+                  _divider(c),
+                  _switch(c, AppIcons.alarmClockOff, 'Sessiz saatler',
+                      subtitle: 'Bu saat aralığında mesaj bildirimi gelmez. Aramalar her zaman bildirilir.',
+                      value: _s.quietHoursEnabled,
+                      onChanged: (v) => _s.update(() => _s.quietHoursEnabled = v)),
+                  if (_s.quietHoursEnabled) ...[
+                    _divider(c),
+                    _tile(c, AppIcons.clock, 'Saat aralığı',
+                        subtitle: _s.quietHours.isEmpty
+                            ? 'Başlangıç ve bitiş aynı; sessiz saatler etkin olmaz'
+                            : _s.quietHours.label,
+                        onTap: _pickQuietHours),
+                  ],
                   _divider(c),
                   _switch(c, AppIcons.bell,
                       'Uygulama içi bildirimler',
@@ -1221,14 +1279,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   _tile(c, AppIcons.share2, 'Arkadaşlarını davet et',
                       subtitle: 'Uygulama bağlantısını kopyala',
                       onTap: () => _copy(
-                          'Gettic - Gizlilik odaklı mesajlaşma. İndir: https://gettic.com.tr/download.html',
+                          'Gettic - Gizlilik odaklı mesajlaşma. İndir: ${AppConstants.downloadUrl}',
                           'Davet bağlantısı kopyalandı')),
                 ]),
 
                 _section('Hakkında', c),
                 _card(c, [
                   _tile(c, AppIcons.info, 'Gettic hakkında',
-                      subtitle: 'v${AppConstants.appVersion}', onTap: _showAbout),
+                      subtitle: 'v${AppConstants.appVersion} · Sürüm notları, bağlantılar, lisanslar',
+                      onTap: _openAbout),
+                  _divider(c),
+                  _tile(c, AppIcons.users, 'Geliştiriciler',
+                      subtitle: developerNamesSummary(), onTap: _showDevelopers),
                   _divider(c),
                   _tile(c, AppIcons.newspaper, 'Açık kaynak lisansları',
                       onTap: _showLicenses),
@@ -1273,7 +1335,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           if (_busy)
             Container(
               color: Colors.black26,
-              child: Center(child: AppLoader()),
+              child: const Center(child: AppLoader()),
             ),
         ],
       ),
@@ -1336,7 +1398,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ),
                       const SizedBox(height: AppSpace.s2),
                       Text(
-                        p.status ?? 'Durum belirtilmemiş',
+                        (p.statusText?.isNotEmpty ?? false)
+                            ? p.statusText!
+                            : 'Durum belirtilmemiş',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13),

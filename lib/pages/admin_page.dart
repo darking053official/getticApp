@@ -11,7 +11,6 @@ import '../widgets/app_loader.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/design_tokens.dart';
@@ -179,7 +178,7 @@ class _UsersTabState extends State<_UsersTab> {
           ),
         Expanded(
           child: _loading
-              ? Center(child: AppLoader())
+              ? const Center(child: AppLoader())
               : ListView.builder(
                   itemCount: _results.length,
                   itemBuilder: (_, i) {
@@ -270,7 +269,7 @@ class _ReportsTabState extends State<_ReportsTab> {
   Widget build(BuildContext context) {
     final c = context.appColors;
     if (_loading) {
-      return Center(child: AppLoader());
+      return const Center(child: AppLoader());
     }
     if (_error != null) {
       return Center(
@@ -484,7 +483,7 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet> {
                 style: TextStyle(color: c.textSecondary, fontSize: AppFont.f13)),
             const SizedBox(height: AppSpace.s12),
             if (_loading)
-              Center(child: AppLoader())
+              const Center(child: AppLoader())
             else
               Flexible(
                 child: ListView(

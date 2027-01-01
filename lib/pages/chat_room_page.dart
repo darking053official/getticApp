@@ -9,7 +9,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -18,11 +17,11 @@ import '../services/media_picker.dart';
 import '../services/chat_lock_service.dart';
 import '../widgets/group_avatar.dart';
 import '../widgets/desktop_title_bar.dart';
+import '../widgets/message_text.dart';
 import '../widgets/app_toast.dart';
 import '../services/meet_service.dart';
 import 'package:flutter/gestures.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter/services.dart';
 import '../services/sticker_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:record/record.dart';
@@ -38,12 +37,10 @@ import '../core/design_tokens.dart';
 import '../models/message.dart';
 import '../models/profile.dart';
 import '../services/supabase_service.dart';
-import '../services/storage_service.dart';
 import 'profile_preview.dart';
 import 'group_info_page.dart';
 import '../services/chat_outbox.dart';
 import '../services/e2ee_media.dart';
-import '../services/e2ee_chat.dart';
 import '../services/chat_cache.dart';
 import '../services/mention_ref.dart';
 import '../services/chat_prefs_service.dart';
@@ -373,7 +370,6 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
   static const int _minRecordSeconds = 1;
 
   final _service = SupabaseService();
-  final _storage = StorageService();
   final _controller = TextEditingController();
   final _scroll = ScrollController();
   /// Kullanıcı en altta iken yeni içerik (yükleme, mesaj) geldikçe en alta sabitle
@@ -1439,7 +1435,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
           padding: const EdgeInsets.only(bottom: AppSpace.s12),
           children: [
             Padding(
-              padding: EdgeInsets.all(AppSpace.s16),
+              padding: const EdgeInsets.all(AppSpace.s16),
               child: Text('Şuraya ilet',
                   style: TextStyle(
                       color: context.appColors.textPrimary,
@@ -1448,7 +1444,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
             ),
             if (convs.isEmpty)
               Padding(
-                padding: EdgeInsets.all(AppSpace.s16),
+                padding: const EdgeInsets.all(AppSpace.s16),
                 child: Text('İletilecek başka sohbet yok',
                     style: TextStyle(color: context.appColors.textSecondary)),
               ),
@@ -3030,7 +3026,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
           _buildPinnedBanner(),
           Expanded(
             child: _isLoading
-                ? Center(child: AppLoader())
+                ? const Center(child: AppLoader())
                 : Container(
                     decoration: _wallpaperDecoration(),
                     child: _buildMessagesList(),
@@ -3050,7 +3046,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: context.appColors.primary),
                   ),
-                  SizedBox(width: AppSpace.s12),
+                  const SizedBox(width: AppSpace.s12),
                   Text('Medya yükleniyor...',
                       style: TextStyle(
                           color: context.appColors.textSecondary, fontSize: AppFont.f13)),
@@ -3313,7 +3309,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
       key: _keyFor(msg.id),
       child: Column(
         children: [
-          if (showDate && createdAt != null) _buildDateChip(createdAt),
+          if (showDate) _buildDateChip(createdAt),
           AnimatedContainer(
             duration: const Duration(milliseconds: 300),
             color: highlighted
@@ -3592,60 +3588,26 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
     );
   }
 
-  /// Metin: bağlantılar tıklanınca varsayılan tarayıcıda açılır, @etiket ve <@id> çalışır
+  // Geliştirici: anbu141 <anbu141@disroot.org> — Metin biçimlendirme (GPL v3)
+  /// Metin: hafif biçimlendirme (**kalın**, *italik*, ~~üstü çizik~~, `kod`),
+  /// bağlantılar tıklanınca varsayılan tarayıcıda açılır, @etiket ve <@id> çalışır.
+  /// Mantık buildMessageSpans içinde (widgets/message_text.dart).
   Widget _richText(String text, Color color) {
     final base = TextStyle(color: color, fontSize: 15);
-    final urlRe = RegExp(
-      r'https?://[^\s]+|(?<=^|\s)@all\b|[\w.+-]+@[\w-]+(?:\.[\w-]+)+',
-      caseSensitive: false,
-    );
-    final spans = <InlineSpan>[];
-    void addMentions(String part) {
-      spans.addAll(buildMentionSpans(
-        part,
+    return Text.rich(TextSpan(
+      style: base,
+      children: buildMessageSpans(
+        text,
         base,
+        accent: context.appColors.primary,
+        onOpenUrl: (url) => openExternalLink(context, url),
+        onOpenMail: (email) => openMailTo(context, email),
         onTapProfile: (id) => _openShortIdProfile(id),
         onResolved: () {
           if (mounted) setState(() {});
         },
-      ));
-    }
-
-    var last = 0;
-    for (final m in urlRe.allMatches(text)) {
-      if (m.start > last) addMentions(text.substring(last, m.start));
-      final url = m.group(0)!;
-      if (url.contains('@') && !url.startsWith('http')) {
-        // E-posta adresi: mail uygulamasında yeni mesaj
-        spans.add(TextSpan(
-          text: url,
-          style: base.copyWith(decoration: TextDecoration.underline),
-          recognizer: TapGestureRecognizer()..onTap = () => openMailTo(context, url),
-        ));
-        last = m.end;
-        continue;
-      }
-      if (url.toLowerCase() == '@all') {
-        // @all etiketi: kalın, ana renk
-        spans.add(TextSpan(
-          text: url,
-          style: base.copyWith(
-            color: context.appColors.primary,
-            fontWeight: FontWeight.w800,
-          ),
-        ));
-        last = m.end;
-        continue;
-      }
-      spans.add(TextSpan(
-        text: url,
-        style: base.copyWith(decoration: TextDecoration.underline),
-        recognizer: TapGestureRecognizer()..onTap = () => openExternalLink(context, url),
-      ));
-      last = m.end;
-    }
-    if (last < text.length) addMentions(text.substring(last));
-    return Text.rich(TextSpan(style: base, children: spans));
+      ),
+    ));
   }
 
   Widget _mentionText(String text, Color color) {
@@ -3902,7 +3864,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
       child: Container(
         width: 220,
         height: 140,
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           color: Colors.black87,
           borderRadius: AppR.r12,
         ),
@@ -4917,7 +4879,7 @@ class _VideoPlayerPageState extends State<_VideoPlayerPage> {
                   style: TextStyle(color: Colors.white70)),
             )
           : !ready
-              ? Center(child: AppLoader())
+              ? const Center(child: AppLoader())
               : GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: _toggleControls,
@@ -5064,7 +5026,7 @@ class _GifSearchSheetState extends State<_GifSearchSheet> {
         height: height,
         decoration: BoxDecoration(
           color: context.appColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
           children: [
@@ -5115,7 +5077,7 @@ class _GifSearchSheetState extends State<_GifSearchSheet> {
 
   Widget _buildResults() {
     if (_loading) {
-      return Center(child: AppLoader());
+      return const Center(child: AppLoader());
     }
     if (_error) {
       return Center(

@@ -8,20 +8,15 @@
 // ============================================================
 
 import '../widgets/app_loader.dart';
-import 'dart:convert';
-import 'dart:math' show Random;
 
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/security.dart';
 import '../core/theme.dart';
 import 'vault_gate.dart';
 import '../services/cloud_notebook.dart';
-import '../services/cloud_vaults.dart';
 import '../services/web_crypto.dart';
 import '../services/secure_screen.dart';
 import '../core/design_tokens.dart';
@@ -388,7 +383,7 @@ class _NotebookBodyState extends State<_NotebookBody> {
             ),
             Expanded(
               child: _loading
-                  ? Center(child: AppLoader())
+                  ? const Center(child: AppLoader())
                   : visible.isEmpty
                       ? Center(
                           child: Text(

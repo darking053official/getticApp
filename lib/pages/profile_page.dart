@@ -10,7 +10,6 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -403,7 +402,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     if (_isLoading) {
       return Scaffold(
         backgroundColor: c.background,
-        body: Center(child: AppLoader()),
+        body: const Center(child: AppLoader()),
       );
     }
 

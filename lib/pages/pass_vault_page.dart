@@ -12,13 +12,11 @@
 // ============================================================
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' show Random;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/security.dart';
 import '../core/theme.dart';
@@ -125,7 +123,7 @@ class PassGenerator {
   static const String _lower = 'abcdefghijkmnopqrstuvwxyz';
   static const String _upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   static const String _digits = '23456789';
-  static final String _symbols = r'!@#$%^&*-_=+?';
+  static const String _symbols = r'!@#$%^&*-_=+?';
 
   static String generate({int length = 20, bool symbols = true}) {
     final pools = <String>[_lower, _upper, _digits, if (symbols) _symbols];
@@ -642,7 +640,7 @@ class _EntryCardState extends State<_EntryCard> {
     final c = context.appColors;
     final e = widget.entry;
     final initial = e.title.isEmpty ? '?' : e.title[0].toUpperCase();
-    final mono = const TextStyle(fontFamily: 'monospace', fontSize: AppFont.f14);
+    const mono = TextStyle(fontFamily: 'monospace', fontSize: AppFont.f14);
 
     return Container(
       padding: const EdgeInsets.all(AppSpace.s16),

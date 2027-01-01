@@ -17,7 +17,7 @@ class LocalCache {
   LocalCache._();
 
   static const String _keyName = 'local_cache_key_v1';
-  static final FlutterSecureStorage _store = const FlutterSecureStorage(
+  static const FlutterSecureStorage _store = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true, resetOnError: true),
   );
   static final Xchacha20 _aead = Xchacha20.poly1305Aead();

@@ -10,7 +10,6 @@
 
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -115,6 +114,7 @@ class ChatLock {
     if (!await isLocked(convId)) return true;
     _expireIfIdle();
     if (_sessionUnlocked.contains(convId)) return true;
+    if (!context.mounted) return false;
     final ok = await askPin(context);
     if (ok) _sessionUnlocked.add(convId);
     return ok;

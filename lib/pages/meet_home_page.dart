@@ -10,14 +10,12 @@
 import '../widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/data_providers.dart';
 
 import '../core/theme.dart';
 import '../services/meet_service.dart';
-import '../services/supabase_service.dart';
 import '../core/design_tokens.dart';
 
 const String _kMeetLogo = 'assets/getticmeet_logo.png';
@@ -30,7 +28,6 @@ class MeetHomePage extends ConsumerStatefulWidget {
 }
 
 class _MeetHomePageState extends ConsumerState<MeetHomePage> {
-  final SupabaseService _service = SupabaseService();
   SupabaseClient get _sb => Supabase.instance.client;
 
   bool _loading = true;
@@ -140,7 +137,7 @@ class _MeetHomePageState extends ConsumerState<MeetHomePage> {
         onRefresh: _load,
         color: c.primary,
         child: _loading
-            ? Center(child: AppLoader())
+            ? const Center(child: AppLoader())
             : _error != null
                 ? ListView(children: [
                     const SizedBox(height: 120),
