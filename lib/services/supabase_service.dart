@@ -451,6 +451,24 @@ class SupabaseService {
         });
   }
 
+  /// Oyun etkinliğini başlatır (name) ya da bitirir (null)
+  Future<void> setGameActivity(String? name) async {
+    final me = currentUser?.id;
+    if (me == null) return;
+    final clean = name?.trim();
+    await _client.from('profiles').update({
+      'game_name': (clean == null || clean.isEmpty) ? null : clean,
+      'game_started_at': (clean == null || clean.isEmpty) ? null : DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', me);
+  }
+
+  /// Oyun etkinliğinin diğerlerine gösterilip gösterilmeyeceği
+  Future<void> setShowActivity(bool on) async {
+    final me = currentUser?.id;
+    if (me == null) return;
+    await _client.from('profiles').update({'show_activity': on}).eq('id', me);
+  }
+
   /// Zamanlanmış metin mesajı: şifreli olarak saklanır, vakti gelince sunucu gönderir
   Future<void> scheduleMessage(String conversationId, String content, DateTime when) async {
     if (currentUser == null) throw Exception('Giriş yapmalısınız');

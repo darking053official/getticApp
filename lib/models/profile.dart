@@ -17,6 +17,20 @@ class Profile {
   final bool showLastSeen;
   final DateTime? lastSeenAt;
   final DateTime? createdAt;
+  final String? gameName; // elle belirlenen oyun adı (game_name)
+  final DateTime? gameStartedAt; // oyuna başlama zamanı (game_started_at)
+  final bool showActivity; // oyun etkinliğini göster (show_activity)
+
+  /// "Oynuyor: X · 20 dk" metni; gösterilmemeli ya da oyun yoksa null
+  String? get activityText {
+    final name = gameName;
+    if (!showActivity || name == null || name.isEmpty) return null;
+    final started = gameStartedAt;
+    if (started == null) return 'Oynuyor: $name';
+    final mins = DateTime.now().toUtc().difference(started.toUtc()).inMinutes;
+    final dur = mins < 60 ? '$mins dk' : '${mins ~/ 60} sa ${mins % 60} dk';
+    return 'Oynuyor: $name · $dur';
+  }
 
   Profile({
     required this.id,
@@ -33,6 +47,9 @@ class Profile {
     this.showLastSeen = true,
     this.lastSeenAt,
     this.createdAt,
+    this.gameName,
+    this.gameStartedAt,
+    this.showActivity = true,
   });
 
   factory Profile.fromJson(Map<String, dynamic> json) {
@@ -60,6 +77,11 @@ class Profile {
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString())
           : null,
+      gameName: json['game_name'] as String?,
+      gameStartedAt: json['game_started_at'] != null
+          ? DateTime.tryParse(json['game_started_at'].toString())
+          : null,
+      showActivity: json['show_activity'] != false,
     );
   }
 

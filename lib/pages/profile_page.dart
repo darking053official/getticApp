@@ -654,6 +654,25 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   Text('<@${_profile!.shortId}>',
                       style: TextStyle(color: c.textHint, fontSize: 12)),
                 ],
+                if (_profile?.activityText != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: c.surface.withOpacity(0.8),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: c.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(AppIcons.gauge, size: 14, color: c.primary),
+                        const SizedBox(width: 6),
+                        Text(_profile!.activityText!, style: TextStyle(color: c.textPrimary, fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                ],
                 if (statusText != null && statusText.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Container(

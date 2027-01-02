@@ -9,6 +9,7 @@
 // ============================================================
 
 import '../widgets/app_loader.dart';
+import 'dart:io';
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -29,6 +30,7 @@ import '../core/utils.dart';
 import '../models/profile.dart';
 import '../services/notification_service.dart';
 import '../services/supabase_service.dart';
+import '../services/game_detector.dart';
 import 'chat_room_page.dart';
 import 'new_group_page.dart';
 import '../services/chat_lock_service.dart';
@@ -255,6 +257,8 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
 
   RealtimeChannel? _channel;
   Timer? _reloadTimer;
+  Timer? _gameTimer; // Windows: oyun algılama
+  String? _autoGame; // otomatik algılanıp başlatılan oyun (elle ayarlananı ezmez)
   DateTime? _lastReloadAt;
   bool _loadInFlight = false;
   bool _loadQueued = false;
@@ -458,6 +462,10 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
     super.initState();
     // Yeni oturum kontrolü (ilk açılışta bir kez, sessizce)
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkSessions());
+    if (Platform.isWindows) {
+      _tickGame();
+      _gameTimer = Timer.periodic(const Duration(seconds: 60), (_) => _tickGame());
+    }
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkUpdateOnStart();
@@ -502,6 +510,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
 
   @override
   void dispose() {
+    _gameTimer?.cancel();
     _persistTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _reloadTimer?.cancel();
@@ -527,6 +536,25 @@ class _ChatListPageState extends ConsumerState<ChatListPage>
   // ==========================================
   // KALICI AYARLAR (sabitlenen / arşivlenen)
   // ==========================================
+  /// Windows: çalışan oyunu bulup etkinliği günceller. Bitince yalnızca kendi başlattığını temizler.
+  Future<void> _tickGame() async {
+    if (!mounted || !AppSettings.instance.gameAutoDetect) return;
+    try {
+      final found = await GameDetector.detect();
+      final current = ref.read(myProfileProvider).valueOrNull?.gameName;
+      final svc = SupabaseService();
+      if (found != null && found != current) {
+        await svc.setGameActivity(found);
+        _autoGame = found;
+        ref.invalidate(myProfileProvider);
+      } else if (found == null && _autoGame != null && current == _autoGame) {
+        await svc.setGameActivity(null);
+        _autoGame = null;
+        ref.invalidate(myProfileProvider);
+      }
+    } catch (_) {}
+  }
+
   /// Oturum listesini alıp yeni oturum uyarısını kontrol eder
   Future<void> _checkSessions() async {
     try {

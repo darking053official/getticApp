@@ -143,6 +143,35 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
   }
 
+  /// Oyun etkinliğini başlatır ya da bitirir
+  Future<void> _gameActivityTap() async {
+    if (_profile?.gameName != null) {
+      await _service.setGameActivity(null);
+      await _loadProfile();
+      return;
+    }
+    final ctl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Şu an hangi oyunu oynuyorsun?'),
+        content: TextField(
+          controller: ctl,
+          autofocus: true,
+          maxLength: 60,
+          decoration: const InputDecoration(hintText: 'Oyun adı'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
+          TextButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: const Text('Başlat')),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty) return;
+    await _service.setGameActivity(name);
+    await _loadProfile();
+  }
+
   Future<void> _loadProfile() async {
     try {
       // Profil veri sağlayıcıdan yenilenir
@@ -992,6 +1021,31 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                 ]),
 
+                if (Platform.isWindows) ...[
+                _section('Oyun etkinlikleri', c),
+                _card(c, [
+                  _switch(c, AppIcons.eye, 'Oyun etkinliğimi göster',
+                      subtitle: 'Profilinde ve sohbette oynadığın oyun görünsün',
+                      value: _profile?.showActivity ?? true,
+                      onChanged: (v) async {
+                        await _service.setShowActivity(v);
+                        await _loadProfile();
+                      }),
+                  _divider(c),
+                  _tile(c, AppIcons.gauge,
+                      _profile?.gameName != null ? 'Oyunu bitir' : 'Şu an oynuyorum',
+                      subtitle: _profile?.gameName != null
+                          ? 'Şu an: ${_profile!.gameName}'
+                          : 'Oynadığın oyunu elle ekle',
+                      onTap: _gameActivityTap),
+                  _divider(c),
+                  _switch(c, AppIcons.gauge, 'Oyunu otomatik algıla',
+                      subtitle: 'Bilinen bir oyun açıkken otomatik gösterilir',
+                      value: AppSettings.instance.gameAutoDetect,
+                      onChanged: (v) => _s.update(() => AppSettings.instance.gameAutoDetect = v)),
+                ]),
+                const SizedBox(height: AppSpace.s24),
+                ],
                 _section('Gizlilik', c),
                 _card(c, [
                   _switch(c, AppIcons.eye, 'Çevrimiçi durumu göster',

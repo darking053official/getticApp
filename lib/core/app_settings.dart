@@ -60,6 +60,7 @@ class AppSettings extends ChangeNotifier {
   bool notifSocialLikes = true;
   bool notifSocialComments = true;
   bool notifSocialShared = true;
+  bool gameAutoDetect = true; // Windows: oyunu otomatik algıla
 
   // ---- Güvenlik ----
   int autoLockMinutes = 2; // 0 = kapalı
@@ -147,6 +148,7 @@ class AppSettings extends ChangeNotifier {
     notifSocialLikes = true;
     notifSocialComments = true;
     notifSocialShared = true;
+    gameAutoDetect = true;
     autoLockMinutes = 2;
     boldText = false;
     highContrast = false;
@@ -180,6 +182,7 @@ class AppSettings extends ChangeNotifier {
         'notifSocialLikes': notifSocialLikes,
         'notifSocialComments': notifSocialComments,
         'notifSocialShared': notifSocialShared,
+        'gameAutoDetect': gameAutoDetect,
         'autoLockMinutes': autoLockMinutes,
         'boldText': boldText,
         'highContrast': highContrast,
@@ -218,6 +221,7 @@ class AppSettings extends ChangeNotifier {
     notifSocialLikes = b('notifSocialLikes', notifSocialLikes);
     notifSocialComments = b('notifSocialComments', notifSocialComments);
     notifSocialShared = b('notifSocialShared', notifSocialShared);
+    gameAutoDetect = b('gameAutoDetect', gameAutoDetect);
     autoLockMinutes = const [0, 1, 2, 5, 15].contains(lock) ? lock : autoLockMinutes;
     boldText = b('boldText', boldText);
     highContrast = b('highContrast', highContrast);
@@ -261,6 +265,7 @@ class AppSettings extends ChangeNotifier {
       notifSocialLikes = b('notifSocialLikes', notifSocialLikes);
       notifSocialComments = b('notifSocialComments', notifSocialComments);
       notifSocialShared = b('notifSocialShared', notifSocialShared);
+      gameAutoDetect = b('gameAutoDetect', gameAutoDetect);
       autoLockMinutes = p.getInt('${_p}autoLockMinutes') ?? autoLockMinutes;
       boldText = b('boldText', boldText);
       highContrast = b('highContrast', highContrast);
@@ -300,6 +305,7 @@ class AppSettings extends ChangeNotifier {
       await p.setBool('${_p}notifSocialLikes', notifSocialLikes);
       await p.setBool('${_p}notifSocialComments', notifSocialComments);
       await p.setBool('${_p}notifSocialShared', notifSocialShared);
+      await p.setBool('${_p}gameAutoDetect', gameAutoDetect);
       await p.setInt('${_p}autoLockMinutes', autoLockMinutes);
       await p.setBool('${_p}boldText', boldText);
       await p.setBool('${_p}highContrast', highContrast);

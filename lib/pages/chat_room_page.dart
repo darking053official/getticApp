@@ -11,12 +11,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/media_picker.dart';
 import '../services/chat_lock_service.dart';
 import 'conversation_gallery_page.dart';
+import '../core/code_languages.dart';
 import '../widgets/group_avatar.dart';
 import '../widgets/desktop_title_bar.dart';
 import '../widgets/app_toast.dart';
@@ -3196,13 +3198,16 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
 
   PreferredSizeWidget _buildAppBar() {
     final title = _title;
+    final game = widget.isGroup ? null : widget.otherUser.activityText;
     final subtitle = widget.isGroup
         ? '${_memberNames.length} üye'
         : (_isOtherTyping
             ? 'yazıyor...'
-            : (widget.otherUser.showOnlineStatus && widget.otherUser.isOnline
-                ? 'Çevrimiçi'
-                : 'Çevrimdışı'));
+            : (game != null
+                ? game
+                : (widget.otherUser.showOnlineStatus && widget.otherUser.isOnline
+                    ? 'Çevrimiçi'
+                    : 'Çevrimdışı')));
     return AppBar(
       backgroundColor: context.appColors.surface,
       elevation: 0,
@@ -3692,17 +3697,190 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
   }
 
   /// Metin: bağlantılar tıklanınca varsayılan tarayıcıda açılır, @etiket ve <@id> çalışır
+  /// Kod bloğu: dil rozeti (ya da dosya simgesi), monospace metin, kopyalama düğmesi
+  Widget _codeBlock(String raw, Color color) {
+    final c = context.appColors;
+    // İlk satır kısa bir etiketse (örn. "py", "dart") dil olarak al
+    var code = raw;
+    var lang = '';
+    final nl = raw.indexOf('\n');
+    if (nl >= 0) {
+      final first = raw.substring(0, nl).trim();
+      if (RegExp(r'^[A-Za-z0-9+#.-]{1,15}$').hasMatch(first)) {
+        lang = first.toLowerCase();
+        code = raw.substring(nl + 1);
+      }
+    }
+    code = code.trimRight();
+
+    Widget? header;
+    if (lang.isNotEmpty) {
+      final info = kCodeLangInfo[lang];
+      final slug = kCodeDeviconName[lang];
+      // Renkli etiket: logo yüklenemezse ya da bilinmeyen dilde görünen yedek
+      final badge = info == null
+          ? null
+          : Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: info[1] as Color,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                info[0] as String,
+                style: TextStyle(
+                  color: info[2] as Color,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            );
+      header = Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (slug != null)
+              SizedBox(
+                width: 16,
+                height: 16,
+                child: SvgPicture.network(
+                  'https://cdn.jsdelivr.net/gh/devicon/devicon/icons/$slug/$slug-original.svg',
+                  width: 16,
+                  height: 16,
+                  placeholderBuilder: (_) => badge ?? const SizedBox(width: 16, height: 16),
+                ),
+              )
+            else if (info != null)
+              badge!
+            else ...[
+              // Bilinmeyen uzantı: dosya simgesi
+              Icon(AppIcons.file, size: 14, color: c.textSecondary),
+              const SizedBox(width: 4),
+              Text(lang.toUpperCase(),
+                  style: TextStyle(color: c.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
+            ],
+            if (info != null) ...[
+              const SizedBox(width: 6),
+              Text(lang, style: TextStyle(color: c.textSecondary, fontSize: 11)),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+      decoration: BoxDecoration(
+        color: c.background.withOpacity(0.6),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (header != null) header,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  code,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 13,
+                    fontFamily: 'monospace',
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Kopyala',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(AppIcons.copy, size: 16, color: c.textSecondary),
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: code));
+                  if (mounted) _showSnack('Kod kopyalandı');
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Açılmış gizli (spoiler) metinler
+  final Set<String> _revealedSpoilers = {};
+
+  /// Mesaj metni: satır bazlı biçimler (# başlık, > alıntı, - liste) + satır içi biçimler
   Widget _richText(String text, Color color) {
-    final base = TextStyle(color: color, fontSize: 15);
+    // Kod blokları: ``` ... ``` (kopyalama düğmeli)
+    final fence = RegExp(r'```([\s\S]*?)```');
+    if (fence.hasMatch(text)) {
+      final parts = <Widget>[];
+      var i = 0;
+      for (final m in fence.allMatches(text)) {
+        if (m.start > i) parts.add(_richText(text.substring(i, m.start), color));
+        parts.add(_codeBlock(m.group(1)!, color));
+        i = m.end;
+      }
+      if (i < text.length) parts.add(_richText(text.substring(i), color));
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: parts,
+      );
+    }
+    final c = context.appColors;
+    final rows = <Widget>[];
+    for (final raw in text.split('\n')) {
+      if (raw.startsWith('# ')) {
+        rows.add(_richLine(raw.substring(2), color,
+            style: TextStyle(color: color, fontSize: 19, fontWeight: FontWeight.w800)));
+      } else if (raw.startsWith('> ')) {
+        rows.add(Container(
+          padding: const EdgeInsets.only(left: 8),
+          decoration: BoxDecoration(
+            border: Border(left: BorderSide(color: c.primary, width: 3)),
+          ),
+          child: _richLine(raw.substring(2), color,
+              style: TextStyle(
+                  color: color.withOpacity(0.8), fontSize: 15, fontStyle: FontStyle.italic)),
+        ));
+      } else if (raw.startsWith('- ')) {
+        rows.add(Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('• ', style: TextStyle(color: color, fontSize: 15)),
+            Expanded(child: _richLine(raw.substring(2), color)),
+          ],
+        ));
+      } else {
+        rows.add(_richLine(raw, color));
+      }
+    }
+    if (rows.length == 1) return rows.first;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: rows,
+    );
+  }
+
+  Widget _richLine(String text, Color color, {TextStyle? style}) {
+    final base = style ?? TextStyle(color: color, fontSize: 15);
     final urlRe = RegExp(
       r'https?://[^\s]+|(?<=^|\s)@all\b|[\w.+-]+@[\w-]+(?:\.[\w-]+)+',
       caseSensitive: false,
     );
     final spans = <InlineSpan>[];
-    void addMentions(String part) {
+    void addMentions(String part, [TextStyle? style]) {
       spans.addAll(buildMentionSpans(
         part,
-        base,
+        style ?? base,
         onTapProfile: (id) => _openShortIdProfile(id),
         onResolved: () {
           if (mounted) setState(() {});
@@ -3710,9 +3888,48 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
       ));
     }
 
+    // Biçimlendirme: **kalın**, *italik*, ~~üstü çizili~~, `kod`
+    final mdRe = RegExp(r'\*\*(.+?)\*\*|\*(.+?)\*|~~(.+?)~~|`([^`]+)`|\|\|(.+?)\|\|');
+    void addFormatted(String part) {
+      var i = 0;
+      for (final m in mdRe.allMatches(part)) {
+        if (m.start > i) addMentions(part.substring(i, m.start));
+        if (m.group(1) != null) {
+          addMentions(m.group(1)!, base.copyWith(fontWeight: FontWeight.w800));
+        } else if (m.group(2) != null) {
+          addMentions(m.group(2)!, base.copyWith(fontStyle: FontStyle.italic));
+        } else if (m.group(3) != null) {
+          addMentions(m.group(3)!, base.copyWith(decoration: TextDecoration.lineThrough));
+        } else if (m.group(4) != null) {
+          addMentions(
+            m.group(4)!,
+            base.copyWith(fontFamily: 'monospace', backgroundColor: Colors.white12),
+          );
+        } else if (m.group(5) != null) {
+          // Gizli metin: üzerine dokununca açılır/kapanır
+          final key = '${part.hashCode}:${m.start}';
+          final shown = _revealedSpoilers.contains(key);
+          spans.add(TextSpan(
+            text: m.group(5)!,
+            style: shown ? base : base.copyWith(color: color, backgroundColor: color),
+            recognizer: TapGestureRecognizer()
+              ..onTap = () => setState(() {
+                    if (shown) {
+                      _revealedSpoilers.remove(key);
+                    } else {
+                      _revealedSpoilers.add(key);
+                    }
+                  }),
+          ));
+        }
+        i = m.end;
+      }
+      if (i < part.length) addMentions(part.substring(i));
+    }
+
     var last = 0;
     for (final m in urlRe.allMatches(text)) {
-      if (m.start > last) addMentions(text.substring(last, m.start));
+      if (m.start > last) addFormatted(text.substring(last, m.start));
       final url = m.group(0)!;
       if (url.contains('@') && !url.startsWith('http')) {
         // E-posta adresi: mail uygulamasında yeni mesaj
@@ -3743,7 +3960,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage>
       ));
       last = m.end;
     }
-    if (last < text.length) addMentions(text.substring(last));
+    if (last < text.length) addFormatted(text.substring(last));
     return Text.rich(TextSpan(style: base, children: spans));
   }
 
